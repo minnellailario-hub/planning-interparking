@@ -2679,7 +2679,7 @@ function renderLog() {
   if (!L || L.date !== logDate) { $('#logList').innerHTML = '<p class="muted">Chargement…</p>'; return; }
   const ro = document.body.classList.contains('readonly');
   const edit = L.editable && !ro;
-  $('#lState').textContent = L.editable ? "Aujourd'hui · modifiable" : 'Journée figée';
+  $('#lState').textContent = !L.editable ? 'Journée figée' : L.date === L.today ? "Aujourd'hui · modifiable" : 'Jour passé · modifiable (administrateur)';
   $('#lState').className = 'chip ' + (L.editable ? 'z-Z2' : 'empty');
   $('#logNew').hidden = !edit;
   $('#logTypes').innerHTML = L.types.map(t => `<button data-type="${t.id}" class="${logForm && logForm.type === t.id ? 'on' : ''}"><span>${LOG_ICONS[t.id] || '📝'}</span>${esc(t.label)}</button>`).join('');
