@@ -110,6 +110,15 @@ html.dark .li-st.active { background: #134127; color: #bff8db; }
 html.dark .li-st.trial { background: #12213e; color: #7d9bee; }
 html.dark .li-st.suspended { background: #401613; color: #f19a93; }
 html.dark .li-late { color: #f19a93; }
+html.dark .support-bar { background: #483c15; color: #ffecc8; }
+html.dark .lintel-app { background: var(--bg, #362e1c); }
+html.dark .li-top { background: var(--bg, #362e1c); }
+html.dark .li-count { color: #ffffff; }
+html.dark .li-linkbox { background: #134127; color: #dcf8e9; }
+html.dark .li-linkbox p { color: #c9e4d4; }
+html.dark .li-sw { background: #2a303a; }
+html.dark .li-sw::after { background: var(--surface); }
+html.dark .li-prev-nav { color: #e2e6e1; }
 
 /* ----- depuis theme-shyfter.css ----- */
 html.dark.theme-new button, html.dark.theme-new .btn { color: #cdd4e0; }

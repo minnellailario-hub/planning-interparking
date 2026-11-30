@@ -113,6 +113,9 @@ function render() {
   document.body.classList.remove('employee');
   document.body.classList.toggle('platform', !!(data.account && data.account.platformAdmin));
   renderSite();
+  applyWorkspace();
+  // Propriétaire de l'outil : à l'ouverture, l'espace Lintel (sauf s'il était dans son outil la dernière fois).
+  if (data.account.platformAdmin && !render.lintelBoot) { render.lintelBoot = true; let w = '1'; try { w = localStorage.getItem('lintel') || '1'; } catch {} if (w === '1' && !data.account.support) setTimeout(() => openLintel(true)); }
   const v = data.view;
   const [y, m] = month.split('-').map(Number);
   $('#monthTitle').textContent = `${MONTHS[m - 1]} ${y}`;
@@ -725,6 +728,7 @@ const niceTimes = w => String(w).replace('⚽', '').trim().replace(/(\d{1,2})\s*
 
 function renderEmployee() {
   document.body.classList.add('employee');
+  applyWorkspace();
   document.body.classList.remove('readonly');
   $('#accountBtn').hidden = data.account.mode !== 'cloud';
   if (!EMP_PAGES.includes(document.body.dataset.page)) go('me');
@@ -3662,53 +3666,134 @@ function mePunchHtml() {
     <div class="card"><h3>Ce mois-ci</h3>${myPunch.days.length ? `<ul class="me-hlist">${myPunch.days.map(d => `<li><span>${puDate(d.date)}</span><span class="pu-line">${d.punches.map(line).join(' ')}</span></li>`).join('')}</ul>` : '<p class="muted">Rien pour le moment.</p>'}</div>`;
 }
 
-// ----- Back-office Lintel (propriétaire de l'outil) : clients, demandes du site, contenu du site, chiffres -----
-let liTab = 'clients', li = null, liLeadFilter = 'open', liTextQ = '', liTexts = null, liEdit = null;
+// ----- Espace Lintel (propriétaire de l'outil) : tous les clients en cartes, leurs réglages, demandes du site, contenu, chiffres -----
+// Menus de l'outil qu'on allume ou éteint par entreprise (workspaces.modules ; null = tous, comme le Westland avant Lintel).
+const MODULES = [
+  { id: 'absences', label: 'Absences', desc: 'Maladie, formation, demandes', pages: ['sick', 'formation', 'requests'] },
+  { id: 'hr', label: 'RH', desc: 'Dossier de chaque personne', pages: ['hr'] },
+  { id: 'employee', label: 'Espace employé', desc: 'Comptes des employés sur téléphone', pages: ['access'] },
+  { id: 'reporting', label: 'Reporting', desc: 'Journal du jour et rapport PDF', pages: ['log'] },
+  { id: 'agenda', label: 'Agenda', desc: 'Tâches, livraisons, événements', pages: ['agenda'] },
+  { id: 'pointage', label: 'Pointage', desc: 'QR code de la tablette', pages: ['pointage'] },
+  { id: 'weekends', label: 'Groupes de week-end', desc: 'Roulement des week-ends', pages: ['groups'] },
+  { id: 'students', label: 'Étudiants', desc: 'Remplaçants et disponibilités', pages: ['students'] },
+  { id: 'stats', label: 'Statistiques', desc: 'Compteurs par personne', pages: ['stats'] },
+  { id: 'invoices', label: 'Factures', desc: 'Pièces jointes par mois', pages: ['invoices'] },
+  { id: 'zones', label: 'Zones & dispatch', desc: 'Tournantes par zone', pages: ['zones'], custom: 'Interparking' },
+  { id: 'fixed', label: 'Horaire fixe', desc: 'Feuilles à imprimer', pages: ['fixed'], custom: 'Interparking' },
+  { id: 'events', label: 'Matchs & dimanches', desc: 'Foot et ouvertures du centre', pages: ['calendar'], custom: 'Interparking' },
+  { id: 'salaires', label: 'Fiche salaires', desc: 'Modèle SALAIRES Interparking', pages: ['salaires'], custom: 'Interparking' },
+];
+const DEFAULT_MODULES = ['absences', 'hr', 'employee', 'reporting', 'agenda', 'pointage', 'weekends', 'stats'];
+const offPages = mods => mods ? MODULES.filter(m => !mods.includes(m.id)).flatMap(m => m.pages) : [];
+// Dans l'outil : menus éteints cachés, apparence de l'entreprise (nom, logo, couleur).
+function applyWorkspace() {
+  const acc = (data && data.account) || {}, off = offPages(acc.modules);
+  document.querySelectorAll('.side-nav .nav[data-go]').forEach(b => b.classList.toggle('mod-off', off.includes(b.dataset.go)));
+  document.querySelectorAll('.side-nav .nav-label').forEach(l => {
+    let n = l.nextElementSibling, any = false;
+    while (n && !n.classList.contains('nav-label')) { if (n.matches('.nav') && !n.classList.contains('mod-off')) any = true; n = n.nextElementSibling; }
+    l.classList.toggle('mod-off', !any);
+  });
+  // Autres boutons liés à un menu (ex. « Salaires » en haut de l'horaire).
+  document.querySelectorAll('[data-module]').forEach(el => el.classList.toggle('mod-off', !!acc.modules && !acc.modules.includes(el.dataset.module)));
+  if (off.includes(document.body.dataset.page)) go('dashboard');
+  const br = acc.branding || {}, img = document.querySelector('.side-brand .logo');
+  let txt = document.querySelector('.side-brand .brand-name');
+  if (!txt) { txt = document.createElement('b'); txt.className = 'brand-name'; img.after(txt); }
+  img.hidden = !br.logo && !!br.name; if (br.logo) img.src = br.logo; else img.src = 'logo.svg';
+  img.alt = br.name || 'Interparking';
+  txt.hidden = !(br.name && !br.logo); txt.textContent = br.name || '';
+  if (br.name) $('#sideSub').textContent = 'Planning';
+  const root = document.documentElement.style;
+  if (br.color) { root.setProperty('--accent', br.color); root.setProperty('--mint', br.color); } else { root.removeProperty('--accent'); root.removeProperty('--mint'); }
+  $('#supportBar').hidden = !acc.support;
+  if (acc.support) $('#supportName').textContent = acc.workspaceName || '';
+}
+
+let liTab = 'clients', li = null, liLeadFilter = 'open', liTextQ = '', liTexts = null;
+let liSel = null, liPTab = 'infos', liPWs = null, liMembers = null, liLinkOut = null, liNewLead = null;
 const LI_STATUS = { trial: 'Essai', active: 'Actif', suspended: 'Suspendu', ended: 'Terminé' };
 const LI_LEAD = { new: 'Nouvelle', contacted: 'Contactée', demo: 'Démo faite', quote: 'Devis envoyé', won: 'Signée', lost: 'Perdue' };
+const LI_ROLE = { admin: 'Administrateur', editor: 'Planning (modifie)', viewer: 'Lecture seule', employee: 'Employé' };
 const SITE_URL = 'https://lintel.be';
 const eur = n => (Number(n) || 0).toLocaleString('fr-BE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
 const dmyIso = d => d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('fr-BE') : '';
 const liToday = () => new Date().toLocaleDateString('sv', { timeZone: 'Europe/Brussels' });
 const liContent = key => { const c = li && li.content.find(x => x.key === key); return c ? c.value : undefined; };
+const usageOf = ws => (li.usage || []).find(u => u.workspace_id === ws);
+const wsOf = id => (li.workspaces || []).find(w => w.id === id);
+const sitesOf = c => (li.workspaces || []).filter(w => c.workspace_id && (w.id === c.workspace_id || w.group_id === c.workspace_id));
+function liMrr() { return li.clients.filter(c => c.status === 'active').reduce((s, c) => s + Number(c.monthly_price) * (c.sites || 1), 0); }
+
+// Ouvrir / fermer l'espace Lintel (écran à part, par-dessus l'outil).
+function openLintel(on) {
+  $('#lintelApp').hidden = !on;
+  document.body.classList.toggle('in-lintel', on);
+  try { localStorage.setItem('lintel', on ? '1' : '0'); } catch {}
+  if (on) { renderLintel(); loadLintel(); window.scrollTo(0, 0); }
+}
 async function loadLintel() {
   try { li = await getApi('/api/lintel', {}); } catch (e) { $('#liBody').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   renderLintel();
+  if (liSel && $('#liPanel').open) renderPanel();
 }
 function renderLintel() {
   document.querySelectorAll('#liTabs [data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === liTab));
-  if (!li) return;
+  if (!li) { $('#liBody').innerHTML = '<p class="muted">Chargement…</p>'; return; }
+  const n = li.leads.filter(l => l.status === 'new').length;
+  $('#liLeadCount').textContent = n || ''; $('#liLeadCount').hidden = !n;
   $('#liBody').innerHTML = liTab === 'clients' ? liClientsHtml() : liTab === 'leads' ? liLeadsHtml() : liTab === 'content' ? liContentHtml() : liStatsHtml();
   if (liTab === 'content') liLoadTexts();
 }
-const usageOf = ws => (li.usage || []).find(u => u.workspace_id === ws);
-function liMrr() { return li.clients.filter(c => c.status === 'active').reduce((s, c) => s + Number(c.monthly_price) * (c.sites || 1), 0); }
 function liClientsHtml() {
   const today = liToday();
   const active = li.clients.filter(c => c.status === 'active').length, trial = li.clients.filter(c => c.status === 'trial').length;
   const late = li.clients.filter(c => c.status === 'active' && c.paid_until && c.paid_until < today).length;
-  const rows = li.clients.map(c => {
-    const u = usageOf(c.workspace_id), lateC = c.status === 'active' && c.paid_until && c.paid_until < today;
-    return `<tr><td><b>${esc(c.company)}</b><small class="muted">${esc(c.sector || '')}</small></td>
-      <td>${esc(c.contact_name || '')}<small class="muted">${esc(c.contact_email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}</small></td>
-      <td>${Number(c.monthly_price) ? `${eur(c.monthly_price)} / mois${c.sites > 1 ? ` × ${c.sites} sites` : ''}` : `<span class="muted">${esc(c.plan || '—')}</span>`}</td>
-      <td><span class="li-st ${c.status}">${LI_STATUS[c.status] || c.status}</span></td>
-      <td>${c.paid_until ? `<span class="${lateC ? 'li-late' : ''}">${dmyIso(c.paid_until)}${lateC ? ' · en retard' : ''}</span>` : '<span class="muted">—</span>'}</td>
-      <td>${u ? `${u.team} pers. · ${u.members} compte${u.members > 1 ? 's' : ''}${u.employees ? ` + ${u.employees} employé${u.employees > 1 ? 's' : ''}` : ''}<small class="muted">${u.last_change ? 'actif le ' + dmyIso(u.last_change) : 'jamais ouvert'}</small>` : '<span class="muted">—</span>'}</td>
-      <td class="li-act"><button class="ghost" data-cedit="${c.id}">Modifier</button><button class="ghost" data-clink="${c.id}">🔗 Lien</button></td></tr>`;
-  }).join('');
+  const card = c => {
+    const u = usageOf(c.workspace_id), w = wsOf(c.workspace_id) || {}, br = w.branding || {}, sites = sitesOf(c);
+    const lateC = c.status === 'active' && c.paid_until && c.paid_until < today, mods = w.modules ? w.modules.length : MODULES.length;
+    return `<button class="li-card ${c.status}" data-client="${c.id}" style="${br.color ? `--brand:${esc(br.color)}` : ''}">
+      <div class="li-card-top">${br.logo ? `<img src="${esc(br.logo)}" alt="">` : `<i class="li-ini">${esc(initials(c.company))}</i>`}<span class="li-st ${c.status}">${LI_STATUS[c.status] || c.status}</span></div>
+      <b class="li-name">${esc(c.company)}</b><span class="li-sector">${esc(c.sector || '')}${sites.length > 1 ? ` · ${sites.length} sites` : ''}</span>
+      <div class="li-card-nums"><span><b>${Number(c.monthly_price) ? eur(c.monthly_price * (c.sites || 1)) : '—'}</b><small>par mois</small></span>
+        <span><b>${u ? u.team : 0}</b><small>personnes</small></span><span><b>${mods}</b><small>menus</small></span></div>
+      <div class="li-card-foot">${lateC ? `<span class="li-late">Paiement en retard · ${dmyIso(c.paid_until)}</span>` : c.paid_until ? `Payé jusqu'au ${dmyIso(c.paid_until)}` : 'Pas de date de paiement'}
+        <span class="muted">${u && u.last_change ? 'actif le ' + dmyIso(u.last_change) : 'jamais ouvert'}</span></div></button>`;
+  };
   return `<div class="hrx-stats li-kpis"><div><span>Clients actifs</span><b>${active}</b><small>${trial ? trial + ' en essai' : 'abonnement en cours'}</small></div>
       <div><span>Revenu mensuel</span><b>${eur(liMrr())}</b><small>abonnements actifs, HTVA</small></div>
       <div class="${late ? 'neg' : ''}"><span>Paiements en retard</span><b>${late}</b><small>« payé jusqu'au » dépassé</small></div></div>
-    <div class="card"><div class="card-head"><h3>Clients</h3><button class="primary" id="liNew">+ Nouveau client</button></div>
-      ${li.clients.length ? `<div class="li-scroll"><table class="list li-table"><tr><th>Entreprise</th><th>Contact</th><th>Abonnement</th><th>Statut</th><th>Payé jusqu'au</th><th>Utilisation</th><th></th></tr>${rows}</table></div>` : '<p class="muted">Pas encore de client.</p>'}
-      <p class="hint">« Nouveau client » crée son espace vierge et son compte : tu reçois un lien de connexion à lui envoyer. Quand il paie, avance « Payé jusqu'au ».</p></div>`;
+    <div class="li-cards">${li.clients.map(card).join('')}<button class="li-card li-add" id="liNew"><span>+</span><b>Nouveau client</b><small>Espace vierge + lien de connexion</small></button></div>`;
 }
-function liClientForm(c, lead) {
+
+// ----- Réglages d'un client (grande fenêtre) -----
+function openPanel(c, tab = 'infos') {
+  liSel = c; liPTab = tab; liMembers = null; liLinkOut = null; liPWs = c && c.workspace_id;
+  renderPanel();
+  if (!$('#liPanel').open) $('#liPanel').showModal();
+}
+function renderPanel() {
+  const c = liSel ? li.clients.find(x => x.id === liSel.id) || liSel : null;
+  const sites = c ? sitesOf(c) : [];
+  const tabs = c ? [['infos', 'Infos et abonnement'], ['accounts', 'Comptes et invitations'], ['menus', 'Menus'], ['look', 'Apparence']] : [];
+  const siteSel = sites.length > 1 && ['accounts', 'menus', 'look'].includes(liPTab)
+    ? `<div class="me-scope li-sites">${sites.map(w => `<button class="${w.id === liPWs ? 'on' : ''}" data-pws="${w.id}">${esc(w.name)}</button>`).join('')}</div>` : '';
+  $('#liPanelBody').innerHTML = `<div class="li-p-head"><div><span class="tag">${c ? esc(LI_STATUS[c.status] || c.status) : 'Nouveau'}</span><h2>${c ? esc(c.company) : 'Nouveau client'}</h2></div>
+      <button class="ghost" id="liPClose" aria-label="Fermer">✕</button></div>
+    ${tabs.length ? `<div class="viewswitch li-ptabs">${tabs.map(([k, l]) => `<button data-pt="${k}" class="${liPTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+    ${siteSel}
+    <div class="li-p-body">${!c || liPTab === 'infos' ? liInfosHtml(c) : liPTab === 'accounts' ? liAccountsHtml(c) : liPTab === 'menus' ? liMenusHtml() : liLookHtml()}</div>
+    ${c && c.workspace_id ? `<div class="li-p-foot"><span class="muted small">Dépannage : ouvre l'outil de l'entreprise comme son administrateur.</span><button id="liSupport">🛠 Ouvrir son outil</button></div>` : ''}`;
+  if (c && liPTab === 'accounts' && !liMembers) liLoadMembers();
+  if (c && liPTab === 'look') setTimeout(liPreview);
+}
+function liInfosHtml(c) {
+  const lead = !c ? liNewLead : null;
   const v = k => esc(c ? c[k] ?? '' : '');
   const price = c ? c.monthly_price : (liContent('price') ?? 149), setup = c ? c.setup_price : (liContent('setup') ?? 990);
-  $('#liDlgBody').innerHTML = `<h3>${c ? 'Modifier ' + esc(c.company) : 'Nouveau client'}</h3>
-    <form id="liClientForm" class="li-form">
+  if (liLinkOut && !c) return liLinkHtml(liLinkOut);
+  return `<form id="liClientForm" class="li-form">
       <label class="wide">Entreprise<input name="company" required maxlength="120" value="${c ? v('company') : esc(lead ? lead.company : '')}"></label>
       <label>Contact<input name="contact_name" maxlength="120" value="${c ? v('contact_name') : esc(lead ? lead.name : '')}"></label>
       <label>E-mail ${c ? '' : '(son identifiant)'}<input name="contact_email" type="email" required maxlength="200" value="${c ? v('contact_email') : esc(lead ? lead.email : '')}"></label>
@@ -3721,22 +3806,79 @@ function liClientForm(c, lead) {
       <label>Statut<select name="status">${Object.entries(LI_STATUS).map(([k, l]) => `<option value="${k}" ${(c ? c.status : 'active') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       ${c ? `<label>Client depuis<input name="started_on" type="date" value="${v('started_on')}"></label>` : ''}
       <label>Payé jusqu'au<input name="paid_until" type="date" value="${c ? v('paid_until') : ''}"></label>
+      ${c && c.paid_until ? `<div class="wide li-pay"><span class="muted small">Paiement reçu ?</span><button type="button" class="ghost" data-addm="1">+ 1 mois</button><button type="button" class="ghost" data-addm="12">+ 1 an</button></div>` : ''}
       <label class="wide">Notes<textarea name="notes" rows="3" maxlength="4000">${c ? v('notes') : esc(lead ? [lead.size && 'Taille : ' + lead.size, lead.interests && 'Intérêts : ' + lead.interests, lead.message].filter(Boolean).join('\n') : '')}</textarea></label>
-      <div class="row wide"><span style="flex:1"></span><button type="button" class="ghost" id="liCancel">Annuler</button><button class="primary">${c ? 'Enregistrer' : 'Créer son espace'}</button></div>
+      ${!c ? `<p class="hint wide">L'espace est créé vierge, avec les menus de base (${DEFAULT_MODULES.length}) : tu pourras en allumer d'autres dans « Menus ».</p>` : ''}
+      <div class="row wide"><span style="flex:1"></span><button class="primary">${c ? 'Enregistrer' : 'Créer son espace'}</button></div>
     </form>`;
-  liEdit = { id: c ? c.id : null, leadId: lead ? lead.id : null };
-  $('#liDlg').showModal();
 }
-function liShowLink(r, company) {
-  const msg = `Bonjour,\n\nVotre espace Lintel${company ? ' pour ' + company : ''} est prêt. Ouvrez ce lien pour choisir votre mot de passe :\n${r.link}\n\nVous vous connecterez ensuite avec ${r.email} et ce mot de passe.\n\nÀ bientôt !`;
-  $('#liDlgBody').innerHTML = `<h3>Lien de connexion${company ? ' · ' + esc(company) : ''}</h3>
-    <p class="muted">Envoie ce lien à <b>${esc(r.email)}</b>. En l'ouvrant, la personne choisit son mot de passe et arrive dans son espace. Le lien ne sert qu'une fois : s'il ne marche plus, refais « 🔗 Lien ».</p>
-    <input id="liLink" readonly value="${esc(r.link)}">
+function liLinkHtml(r) {
+  const msg = `Bonjour,\n\nVotre espace Lintel${r.company ? ' pour ' + r.company : ''} est prêt. Ouvrez ce lien pour choisir votre mot de passe :\n${r.link}\n\nVous vous connecterez ensuite avec ${r.email} et ce mot de passe.\n\nÀ bientôt !`;
+  liLinkOut.msg = msg;
+  return `<div class="li-linkbox"><h3>✓ Lien de connexion pour ${esc(r.email)}</h3>
+    <p class="muted">En l'ouvrant, la personne choisit son mot de passe et arrive dans son espace. Le lien ne sert qu'une fois.${r.existing ? ' Ce compte existait déjà : le lien lui fait choisir un nouveau mot de passe.' : ''}</p>
+    <input readonly value="${esc(r.link)}">
     <div class="row"><a class="btn primary" href="mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent('Votre espace Lintel')}&body=${encodeURIComponent(msg)}">📧 Préparer l'e-mail</a>
-      <button id="liCopy">Copier le message</button><span style="flex:1"></span><button class="ghost" id="liCancel">Fermer</button></div>`;
-  $('#liCopy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copié'); } catch { $('#liLink').select(); } };
-  if (!$('#liDlg').open) $('#liDlg').showModal();
+      <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a>
+      <button type="button" id="liCopy">Copier le message</button></div></div>`;
 }
+async function liLoadMembers() {
+  try { liMembers = (await invApi('/api/lintel/members', { ws: liPWs })).members; } catch { liMembers = []; }
+  if (liPTab === 'accounts') renderPanel();
+}
+function liAccountsHtml(c) {
+  const people = Object.fromEntries(((data && data.account && data.account.workspaceId === liPWs && data.config) ? data.config.employees : []).map(e => [e.id, e.name]));
+  const list = liMembers;
+  return `${liLinkOut ? liLinkHtml(liLinkOut) : ''}
+    <form id="liInvite" class="li-invite"><b>Inviter quelqu'un</b>
+      <input name="email" type="email" required placeholder="adresse e-mail" maxlength="200">
+      <select name="role"><option value="admin">Administrateur (tout)</option><option value="editor">Planning (modifie l'horaire)</option><option value="viewer">Lecture seule</option></select>
+      <button class="primary">Créer le lien</button></form>
+    <p class="hint">Les employés s'invitent depuis l'outil de l'entreprise (Équipe › Espace employé), ou avec « Ouvrir son outil ».</p>
+    ${!list ? '<p class="muted">Chargement des comptes…</p>' : list.length ? `<table class="list li-table"><tr><th>Compte</th><th>Rôle</th><th>Dernière connexion</th><th></th></tr>
+      ${list.map(m => `<tr><td>${esc(m.email)}${m.employee_id ? `<small class="muted">${esc(people[m.employee_id] || m.employee_id)}</small>` : ''}</td>
+        <td>${m.role === 'employee' ? LI_ROLE.employee : `<select data-mrole="${m.user_id}">${['admin', 'editor', 'viewer'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${LI_ROLE[r]}</option>`).join('')}</select>`}</td>
+        <td>${m.last_sign_in ? dmyIso(m.last_sign_in) : '<span class="muted">jamais</span>'}</td>
+        <td class="li-act"><button class="ghost danger" data-mdel="${m.user_id}" data-email="${esc(m.email)}">Retirer</button></td></tr>`).join('')}</table>` : '<p class="muted">Aucun compte pour le moment.</p>'}`;
+}
+function liMenusHtml() {
+  const w = wsOf(liPWs) || {}, mods = w.modules, on = id => !mods || mods.includes(id);
+  const row = m => `<label class="li-mod"><input type="checkbox" data-mod="${m.id}" ${on(m.id) ? 'checked' : ''}><span class="li-sw"></span><span><b>${esc(m.label)}</b><small>${esc(m.desc)}</small></span></label>`;
+  return `<p class="muted">Toujours là : Tableau de bord, Horaire, Employés, Paramètres.${!mods ? ' <b>Tous les menus sont allumés</b> (réglage d\'avant Lintel).' : ''}</p>
+    <h4>Menus à la carte</h4><div class="li-mods">${MODULES.filter(m => !m.custom).map(row).join('')}</div>
+    <h4>Sur mesure</h4><div class="li-mods">${MODULES.filter(m => m.custom).map(m => row({ ...m, desc: `${m.desc} · fait pour ${m.custom}` })).join('')}</div>
+    <div class="row"><button class="ghost" id="liModsAll">Tout allumer</button><button class="ghost" id="liModsBase">Menus de base</button><span style="flex:1"></span><button class="primary" id="liModsSave">Enregistrer les menus</button></div>`;
+}
+function liLookHtml() {
+  const w = wsOf(liPWs) || {}, br = w.branding || {};
+  return `<form id="liLook" class="li-form">
+      <label class="wide">Nom affiché dans l'outil<input name="name" maxlength="80" value="${esc(br.name || '')}" placeholder="vide = logo Interparking (réglage d'avant Lintel)"></label>
+      <label>Logo (PNG, JPG ou SVG)<input name="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>
+      <label>Couleur principale<input name="color" type="color" value="${esc(br.color || '#22e58a')}"></label>
+      <label class="check wide"><input type="checkbox" name="nocolor" ${br.color ? '' : 'checked'}> Garder le vert Lintel</label>
+      <div class="wide li-preview"><span class="muted small">Aperçu du menu</span><div class="li-prev-brand" id="liPrev"></div></div>
+      ${br.logo ? '<label class="check wide"><input type="checkbox" name="nologo"> Enlever le logo</label>' : ''}
+      <div class="row wide"><span style="flex:1"></span><button class="primary">Enregistrer l'apparence</button></div>
+    </form>`;
+}
+function liPreview() {
+  const f = $('#liLook'); if (!f) return;
+  const w = wsOf(liPWs) || {}, br = w.branding || {};
+  const logo = liPreview.logo !== undefined ? liPreview.logo : (f.nologo && f.nologo.checked ? '' : br.logo);
+  const color = f.nocolor.checked ? '#22e58a' : f.color.value;
+  $('#liPrev').innerHTML = `${logo ? `<img src="${esc(logo)}" alt="">` : `<b>${esc(f.name.value || 'Interparking')}</b>`}<small>Planning</small><span class="li-prev-nav" style="background:${esc(color)}">Tableau de bord</span>`;
+}
+// Logo réduit (400 px de large au plus) pour rester léger.
+const shrinkLogo = file => new Promise((ok, ko) => {
+  if (file.type === 'image/svg+xml') { if (file.size > 250000) return ko(new Error('Logo trop lourd')); const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(file); return; }
+  const img = new Image(); img.onload = () => {
+    const k = Math.min(1, 400 / img.width, 160 / img.height), cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); ok(cv.toDataURL('image/png'));
+  }; img.onerror = () => ko(new Error('Image illisible')); img.src = URL.createObjectURL(file);
+});
+
+// ----- Demandes, contenu du site, chiffres -----
 function liLeadsHtml() {
   const open = l => !['won', 'lost'].includes(l.status);
   const list = li.leads.filter(l => liLeadFilter === 'all' || (liLeadFilter === 'open' ? open(l) : l.status === liLeadFilter));
@@ -3768,7 +3910,7 @@ function liContentHtml() {
 async function liLoadTexts() {
   if (!liTexts) {
     try { const r = await fetch(SITE_URL + '/textes.json', { cache: 'no-store' }); if (!r.ok) throw 0; liTexts = await r.json(); }
-    catch { if ($('#liTexts')) $('#liTexts').innerHTML = '<p class="muted">Les textes du site ne sont pas encore lisibles depuis le back-office (fichier textes.json de lintel.be).</p>'; return; }
+    catch { if ($('#liTexts')) $('#liTexts').innerHTML = '<p class="muted">Les textes du site ne sont pas encore lisibles depuis Lintel (fichier textes.json de lintel.be).</p>'; return; }
   }
   liRenderTexts();
 }
@@ -3795,23 +3937,19 @@ function liStatsHtml() {
       <div><span>Demandes ce mois</span><b>${leadsM.length}</b><small>${closed ? Math.round(100 * won / closed) + ' % signées (sur les demandes clôturées)' : 'pas encore de demande clôturée'}</small></div></div>
     <div class="card"><h3>Demandes par étape</h3>${byStatus.length ? `<div class="li-tags">${byStatus.map(([t, n]) => `<span class="tag">${t} : <b>${n}</b></span>`).join('')}</div>` : '<p class="muted">Pas encore de demande.</p>'}</div>
     <div class="card"><h3>Utilisation de l'outil</h3><div class="li-scroll"><table class="list li-table"><tr><th>Espace</th><th>Client</th><th>Équipe</th><th>Comptes</th><th>Employés invités</th><th>Dernière modification</th></tr>
-      ${(li.usage || []).map(u => { const c = li.clients.find(x => x.workspace_id === u.workspace_id); return `<tr><td><b>${esc(u.name)}</b></td><td>${c ? esc(c.company) : '<span class="muted">—</span>'}</td><td>${u.team}</td><td>${u.members}</td><td>${u.employees}</td><td>${u.last_change ? dmyIso(u.last_change) : '<span class="muted">jamais</span>'}</td></tr>`; }).join('')}</table></div></div>`;
+      ${(li.usage || []).map(u => { const w = wsOf(u.workspace_id) || {}, c = li.clients.find(x => x.workspace_id === u.workspace_id || x.workspace_id === w.group_id); return `<tr><td><b>${esc(u.name)}</b></td><td>${c ? esc(c.company) : '<span class="muted">—</span>'}</td><td>${u.team}</td><td>${u.members}</td><td>${u.employees}</td><td>${u.last_change ? dmyIso(u.last_change) : '<span class="muted">jamais</span>'}</td></tr>`; }).join('')}</table></div></div>`;
 }
-$('#lintelOpen').onclick = () => { go('lintel'); renderLintel(); loadLintel(); };
+
+// ----- Événements de l'espace Lintel -----
+$('#lintelOpen').onclick = () => openLintel(true);
+$('#liToTool').onclick = () => openLintel(false);
 $('#liTabs').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (b) { liTab = b.dataset.lt; renderLintel(); } });
 $('#liBody').addEventListener('click', async e => {
-  const t = e.target;
-  if (t.id === 'liNew') return liClientForm(null, null);
-  if (t.dataset.cedit) return liClientForm(li.clients.find(c => String(c.id) === t.dataset.cedit), null);
-  if (t.dataset.clink) {
-    const c = li.clients.find(x => String(x.id) === t.dataset.clink);
-    const email = prompt(`Lien de connexion pour ${c.company} : adresse e-mail de la personne`, c.contact_email || '');
-    if (!email) return;
-    try { liShowLink(await invApi('/api/lintel/client/link', { id: c.id, email }), c.company); } catch {}
-    return;
-  }
+  const t = e.target, card = t.closest('[data-client]');
+  if (t.closest('#liNew')) { liNewLead = null; liLinkOut = null; return openPanel(null); }
+  if (card) return openPanel(li.clients.find(c => String(c.id) === card.dataset.client));
   if (t.dataset.lf) { liLeadFilter = t.dataset.lf; return renderLintel(); }
-  if (t.dataset.lclient) return liClientForm(null, li.leads.find(l => String(l.id) === t.dataset.lclient));
+  if (t.dataset.lclient) { liNewLead = li.leads.find(l => String(l.id) === t.dataset.lclient); liLinkOut = null; return openPanel(null); }
   if (t.dataset.tsave) {
     const k = t.dataset.tsave;
     try {
@@ -3843,21 +3981,69 @@ $('#liBody').addEventListener('submit', async e => {
     toast('Contenu du site enregistré'); await loadLintel();
   } catch {}
 });
-$('#liDlg').addEventListener('click', e => { if (e.target.id === 'liCancel') $('#liDlg').close(); });
-$('#liDlg').addEventListener('submit', async e => {
-  if (e.target.id !== 'liClientForm') return;
-  e.preventDefault();
-  const client = Object.fromEntries(new FormData(e.target));
-  try {
-    if (liEdit.id) { await invApi('/api/lintel/client/save', { id: liEdit.id, client }); $('#liDlg').close(); toast('Client enregistré'); }
-    else {
-      const r = await invApi('/api/lintel/client/create', { leadId: liEdit.leadId, client: { company: client.company, contactName: client.contact_name, email: client.contact_email, phone: client.phone, sector: client.sector,
-        plan: client.plan, monthlyPrice: client.monthly_price, sites: client.sites, setupPrice: client.setup_price, status: client.status, paidUntil: client.paid_until, notes: client.notes } });
-      liShowLink(r, client.company);
-    }
-    await loadLintel();
-  } catch {}
+// Grande fenêtre d'un client.
+$('#liPanel').addEventListener('click', async e => {
+  const t = e.target;
+  if (t.id === 'liPClose') return $('#liPanel').close();
+  if (t.dataset.pt) { liPTab = t.dataset.pt; liLinkOut = null; liPreview.logo = undefined; renderPanel(); if (liPTab === 'look') liPreview(); return; }
+  if (t.dataset.pws) { liPWs = t.dataset.pws; liMembers = null; liLinkOut = null; liPreview.logo = undefined; renderPanel(); if (liPTab === 'look') liPreview(); return; }
+  if (t.id === 'liCopy') { try { await navigator.clipboard.writeText(liLinkOut.msg); toast('Message copié'); } catch {} return; }
+  if (t.dataset.addm) {
+    const f = $('#liClientForm'), d = new Date((f.paid_until.value || liToday()) + 'T12:00:00');
+    d.setMonth(d.getMonth() + Number(t.dataset.addm)); f.paid_until.value = d.toISOString().slice(0, 10); return;
+  }
+  if (t.dataset.mdel) {
+    if (!confirm(`Retirer l'accès de ${t.dataset.email} à cet espace ? (le compte n'est pas supprimé)`)) return;
+    try { await invApi('/api/lintel/member/set', { ws: liPWs, member: t.dataset.mdel }); toast('Accès retiré'); liMembers = null; renderPanel(); } catch {}
+    return;
+  }
+  if (t.id === 'liModsAll' || t.id === 'liModsBase') { document.querySelectorAll('#liPanel [data-mod]').forEach(x => { x.checked = t.id === 'liModsAll' || DEFAULT_MODULES.includes(x.dataset.mod); }); return; }
+  if (t.id === 'liModsSave') {
+    const mods = [...document.querySelectorAll('#liPanel [data-mod]')].filter(x => x.checked).map(x => x.dataset.mod), w = wsOf(liPWs);
+    try { await invApi('/api/lintel/settings', { ws: liPWs, modules: mods.length === MODULES.length ? null : mods, branding: w.branding || {}, name: w.name }); toast('Menus enregistrés'); await loadLintel(); } catch {}
+    return;
+  }
+  if (t.id === 'liSupport') {
+    const ws = liPWs || liSel.workspace_id;
+    try { await api('/api/lintel/support', { ws }); $('#liPanel').close(); openLintel(false); go('dashboard'); toast('Outil du client ouvert (dépannage)'); } catch {}
+  }
 });
+$('#liPanel').addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.mrole) { try { await invApi('/api/lintel/member/set', { ws: liPWs, member: t.dataset.mrole, role: t.value }); toast('Rôle changé'); } catch {} return; }
+  if ($('#liLook') && t.form && t.form.id === 'liLook') {
+    if (t.name === 'logo' && t.files[0]) { try { liPreview.logo = await shrinkLogo(t.files[0]); } catch (err) { toast(err.message); t.value = ''; } }
+    if (t.name === 'nologo') liPreview.logo = t.checked ? '' : undefined;
+    liPreview();
+  }
+});
+$('#liPanel').addEventListener('input', e => { if (e.target.form && e.target.form.id === 'liLook') liPreview(); });
+$('#liPanel').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'liClientForm') {
+    const client = Object.fromEntries(new FormData(f));
+    try {
+      if (liSel) { await invApi('/api/lintel/client/save', { id: liSel.id, client }); toast('Client enregistré'); }
+      else {
+        const r = await invApi('/api/lintel/client/create', { leadId: liNewLead ? liNewLead.id : null, client: { company: client.company, contactName: client.contact_name, email: client.contact_email, phone: client.phone, sector: client.sector,
+          plan: client.plan, monthlyPrice: client.monthly_price, sites: client.sites, setupPrice: client.setup_price, status: client.status, paidUntil: client.paid_until, notes: client.notes, modules: DEFAULT_MODULES } });
+        liLinkOut = { ...r, company: client.company }; liNewLead = null; renderPanel();
+      }
+      await loadLintel();
+    } catch {}
+  }
+  if (f.id === 'liInvite') {
+    try { const r = await invApi('/api/lintel/client/link', { id: liSel.id, ws: liPWs, email: f.email.value, role: f.role.value }); liLinkOut = { ...r, company: liSel.company }; liMembers = null; renderPanel(); } catch {}
+  }
+  if (f.id === 'liLook') {
+    const w = wsOf(liPWs) || {}, br = w.branding || {};
+    const logo = liPreview.logo !== undefined ? liPreview.logo : br.logo || '';
+    try { await invApi('/api/lintel/settings', { ws: liPWs, modules: w.modules || null, branding: { name: f.name.value.trim(), logo, color: f.nocolor.checked ? '' : f.color.value }, name: w.name }); liPreview.logo = undefined; toast('Apparence enregistrée'); await loadLintel(); } catch {}
+  }
+});
+// Dépannage : revenir à son propre outil, puis à Lintel.
+$('#supportBack').onclick = async () => { try { await api('/api/lintel/support/leave', {}); openLintel(true); } catch {} };
 
 // ----- Connexion -----
 const loginMsg = (text, ok) => { $('#lMsg').textContent = text || ''; $('#lMsg').classList.toggle('ok', !!ok); };
