@@ -1281,3 +1281,14 @@ html body button.li-card:hover { background: var(--surface); }
 
 /* Page Lintel seule : le planning n'est jamais affiché */
 html.lintel-only .app { display: none !important; }
+
+/* Adresse d'un client (app.lintel.be/<client>) */
+.li-url { font-family: 'Geist Mono', monospace; font-size: 11.5px; color: var(--muted); }
+.li-slug { display: flex; align-items: center; gap: 0; margin-top: 4px; }
+.li-slug > span { font-family: 'Geist Mono', monospace; font-size: 13px; color: var(--muted); padding: 0 6px 0 0; white-space: nowrap; }
+.li-slug input { flex: 1; margin: 0 !important; }
+.li-slug button { margin-left: 8px; }
+.li-slugform { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+#login .logo-wrap.client { background: transparent !important; box-shadow: none; padding: 0; }
+#login .client-logo { max-height: 56px; max-width: 220px; object-fit: contain; }
+#login .client-name { font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }

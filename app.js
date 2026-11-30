@@ -19,6 +19,11 @@ const backend = window.planningBackend || null;
 const LINTEL_ONLY = !!window.LINTEL_ONLY;
 // Adresse du planning (pour ouvrir l'outil d'un client depuis Lintel).
 const toolBase = () => location.origin + location.pathname.replace(/lintel(\.html)?\/?$/, '').replace(/index\.html$/, '');
+const ON_LINTEL = /(^|\.)lintel\.be$/.test(location.hostname);
+// Tableau de bord Lintel : la racine de app.lintel.be (ailleurs : /lintel).
+const lintelUrl = () => ON_LINTEL ? location.origin + '/' : toolBase() + 'lintel';
+// Outil d'un client : app.lintel.be/<son adresse> (ailleurs : la racine de l'outil).
+const clientUrl = slug => ON_LINTEL ? location.origin + '/' + (slug || 'espace') : toolBase();
 async function call(path, body, q = {}) {
   if (backend) return (await backend.handle(body ? 'POST' : 'GET', path, q, body || {})).json;
   const qs = new URLSearchParams(q).toString();
@@ -3691,6 +3696,8 @@ const MODULES = [
   { id: 'salaires', label: 'Fiche salaires', desc: 'Modèle SALAIRES Interparking', pages: ['salaires'], custom: 'Interparking' },
 ];
 const DEFAULT_MODULES = ['absences', 'hr', 'employee', 'reporting', 'agenda', 'pointage', 'weekends', 'stats'];
+// « Société Démo SA » → « societe-demo-sa » (adresse app.lintel.be/…).
+const slugify = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 const offPages = mods => mods ? MODULES.filter(m => !mods.includes(m.id)).flatMap(m => m.pages) : [];
 // Dans l'outil : menus éteints cachés, apparence de l'entreprise (nom, logo, couleur).
 function applyWorkspace() {
@@ -3763,7 +3770,7 @@ function liClientsHtml() {
     const lateC = c.status === 'active' && c.paid_until && c.paid_until < today, mods = w.modules ? w.modules.length : MODULES.length;
     return `<button class="li-card ${c.status}" data-client="${c.id}" style="${br.color ? `--brand:${esc(br.color)}` : ''}">
       <div class="li-card-top">${br.logo ? `<img src="${esc(br.logo)}" alt="">` : `<i class="li-ini">${esc(initials(c.company))}</i>`}<span class="li-st ${c.status}">${LI_STATUS[c.status] || c.status}</span></div>
-      <b class="li-name">${esc(c.company)}</b><span class="li-sector">${esc(c.sector || '')}${sites.length > 1 ? ` · ${sites.length} sites` : ''}</span>
+      <b class="li-name">${esc(c.company)}</b>${w.slug ? `<span class="li-url">app.lintel.be/${esc(w.slug)}</span>` : ''}<span class="li-sector">${esc(c.sector || '')}${sites.length > 1 ? ` · ${sites.length} sites` : ''}</span>
       <div class="li-card-nums"><span><b>${Number(c.monthly_price) ? eur(c.monthly_price * (c.sites || 1)) : '—'}</b><small>par mois</small></span>
         <span><b>${u ? u.team : 0}</b><small>personnes</small></span><span><b>${mods}</b><small>menus</small></span></div>
       <div class="li-card-foot">${lateC ? `<span class="li-late">Paiement en retard · ${dmyIso(c.paid_until)}</span>` : c.paid_until ? `Payé jusqu'au ${dmyIso(c.paid_until)}` : 'Pas de date de paiement'}
@@ -3807,6 +3814,7 @@ function liInfosHtml(c) {
       <label>E-mail ${c ? '' : '(son identifiant)'}<input name="contact_email" type="email" required maxlength="200" value="${c ? v('contact_email') : esc(lead ? lead.email : '')}"></label>
       <label>Téléphone<input name="phone" maxlength="40" value="${c ? v('phone') : esc(lead ? lead.phone : '')}"></label>
       <label>Secteur<input name="sector" maxlength="80" value="${c ? v('sector') : esc(lead ? lead.sector : '')}"></label>
+      ${!c ? `<label class="wide">Adresse de connexion<span class="li-slug"><span>app.lintel.be/</span><input name="slug" maxlength="40" pattern="[a-z0-9][a-z0-9-]{1,39}" value="${esc(slugify(lead ? lead.company : ''))}" placeholder="nom-de-l-entreprise"></span></label>` : ''}
       <label>Formule<input name="plan" maxlength="40" value="${c ? v('plan') : 'standard'}"></label>
       <label>Prix / mois / site (€ HTVA)<input name="monthly_price" type="number" min="0" step="0.01" value="${esc(price)}"></label>
       <label>Nombre de sites<input name="sites" type="number" min="1" max="99" value="${c ? v('sites') : 1}"></label>
@@ -3859,7 +3867,9 @@ function liMenusHtml() {
 }
 function liLookHtml() {
   const w = wsOf(liPWs) || {}, br = w.branding || {};
-  return `<form id="liLook" class="li-form">
+  return `<form id="liSlugForm" class="li-form li-slugform"><label class="wide">Adresse de connexion de l'entreprise<span class="li-slug"><span>app.lintel.be/</span><input name="slug" maxlength="40" pattern="[a-z0-9][a-z0-9-]{1,39}" value="${esc(w.slug || '')}" placeholder="nom-de-l-entreprise"><button class="primary">Enregistrer</button></span></label>
+      ${w.slug ? `<p class="hint wide">Lien à donner à l'entreprise : <a href="https://app.lintel.be/${esc(w.slug)}" target="_blank" rel="noopener">app.lintel.be/${esc(w.slug)}</a> (son logo s'affiche dès la connexion).</p>` : '<p class="hint wide">Pas encore d\'adresse : choisis-en une (ex. le nom de l\'entreprise).</p>'}</form>
+    <form id="liLook" class="li-form">
       <label class="wide">Nom affiché dans l'outil<input name="name" maxlength="80" value="${esc(br.name || '')}" placeholder="vide = logo Interparking (réglage d'avant Lintel)"></label>
       <label>Logo (PNG, JPG ou SVG)<input name="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>
       <label>Couleur principale<input name="color" type="color" value="${esc(br.color || '#22e58a')}"></label>
@@ -4014,7 +4024,7 @@ $('#liPanel').addEventListener('click', async e => {
     const ws = liPWs || liSel.workspace_id;
     // Nouvel onglet : le planning de ce client, ouvert en dépannage (Lintel reste ouvert ici).
     try { localStorage.setItem('supportReq', JSON.stringify({ ws, at: Date.now() })); } catch {}
-    window.open(toolBase() + '#support=' + encodeURIComponent(ws), '_blank');
+    window.open(clientUrl((wsOf(ws) || {}).slug) + '#support=' + encodeURIComponent(ws), '_blank');
   }
 });
 $('#liPanel').addEventListener('change', async e => {
@@ -4026,7 +4036,12 @@ $('#liPanel').addEventListener('change', async e => {
     liPreview();
   }
 });
-$('#liPanel').addEventListener('input', e => { if (e.target.form && e.target.form.id === 'liLook') liPreview(); });
+$('#liPanel').addEventListener('input', e => {
+  const t = e.target, f = t.form;
+  if (f && f.id === 'liLook') liPreview();
+  // Nouveau client : l'adresse suit le nom de l'entreprise, tant qu'on ne l'a pas changée soi-même.
+  if (f && f.id === 'liClientForm' && f.slug) { if (t.name === 'slug') f.slug.dataset.touched = '1'; else if (t.name === 'company' && !f.slug.dataset.touched) f.slug.value = slugify(t.value); }
+});
 $('#liPanel').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target;
@@ -4036,14 +4051,18 @@ $('#liPanel').addEventListener('submit', async e => {
       if (liSel) { await invApi('/api/lintel/client/save', { id: liSel.id, client }); toast('Client enregistré'); }
       else {
         const r = await invApi('/api/lintel/client/create', { leadId: liNewLead ? liNewLead.id : null, client: { company: client.company, contactName: client.contact_name, email: client.contact_email, phone: client.phone, sector: client.sector,
-          plan: client.plan, monthlyPrice: client.monthly_price, sites: client.sites, setupPrice: client.setup_price, status: client.status, paidUntil: client.paid_until, notes: client.notes, modules: DEFAULT_MODULES } });
+          plan: client.plan, monthlyPrice: client.monthly_price, sites: client.sites, setupPrice: client.setup_price, status: client.status, paidUntil: client.paid_until, notes: client.notes, slug: client.slug, modules: DEFAULT_MODULES } });
         liLinkOut = { ...r, company: client.company }; liNewLead = null; renderPanel();
       }
       await loadLintel();
     } catch {}
   }
   if (f.id === 'liInvite') {
-    try { const r = await invApi('/api/lintel/client/link', { id: liSel.id, ws: liPWs, email: f.email.value, role: f.role.value }); liLinkOut = { ...r, company: liSel.company }; liMembers = null; renderPanel(); } catch {}
+    try { const r = await invApi('/api/lintel/client/link', { id: liSel.id, ws: liPWs, slug: (wsOf(liSel.workspace_id) || {}).slug, email: f.email.value, role: f.role.value }); liLinkOut = { ...r, company: liSel.company }; liMembers = null; renderPanel(); } catch {}
+  }
+  if (f.id === 'liSlugForm') {
+    try { await invApi('/api/lintel/slug', { ws: liPWs, slug: f.slug.value }); toast('Adresse enregistrée'); await loadLintel(); } catch {}
+    return;
   }
   if (f.id === 'liLook') {
     const w = wsOf(liPWs) || {}, br = w.branding || {};
@@ -4052,7 +4071,7 @@ $('#liPanel').addEventListener('submit', async e => {
   }
 });
 // Dépannage : revenir à son propre outil, puis à Lintel.
-$('#supportBack').onclick = async () => { try { await api('/api/lintel/support/leave', {}); } catch {} location.href = toolBase() + 'lintel'; };
+$('#supportBack').onclick = async () => { try { await api('/api/lintel/support/leave', {}); } catch {} location.href = lintelUrl(); };
 
 // ----- Connexion -----
 // Sur app.lintel.be (l'outil vendu par Lintel), la connexion est aux couleurs de Lintel ; le nom et le logo
@@ -4062,6 +4081,18 @@ if (LINTEL_HOST && !LINTEL_ONLY) {
   document.title = 'Lintel';
   $('#login .logo-wrap').innerHTML = '<svg viewBox="0 0 32 32" class="li-logo" width="44" height="44" aria-label="Lintel"><rect x="3" y="7" width="26" height="6" rx="1.5" fill="#22e58a"/><rect x="6" y="13" width="5" height="13" rx="1" fill="#f4f1ea"/><rect x="21" y="13" width="5" height="13" rx="1" fill="#f4f1ea"/></svg>';
   $('#login h2').textContent = 'Connexion à votre espace';
+}
+if (window.CLIENT_SLUG) {
+  authCall('/api/brand', { slug: window.CLIENT_SLUG }).then(r => {
+    const b = r && r.brand; if (!b) return;
+    document.title = b.name || 'Lintel';
+    // Espace d'avant Lintel (Interparking) : son logo habituel.
+    if (b.legacy) { document.title = 'Planning ' + (b.name || ''); $('#login h2').textContent = 'Planning du parking'; $('#login .logo-wrap').innerHTML = '<img src="logo.svg" alt="Interparking" class="logo">'; return; }
+    $('#login .logo-wrap').innerHTML = b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.name)}" class="client-logo">` : `<b class="client-name">${esc(b.name)}</b>`;
+    $('#login .logo-wrap').classList.add('client');
+    $('#login h2').textContent = 'Planning';
+    if (b.color) document.documentElement.style.setProperty('--accent', b.color);
+  }).catch(() => {});
 }
 if (LINTEL_ONLY) {
   document.title = 'Lintel';
