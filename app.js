@@ -3724,12 +3724,11 @@ function applyWorkspace() {
   if (acc.support) $('#supportName').textContent = acc.workspaceName || '';
 }
 
-let liTab = 'clients', li = null, liLeadFilter = 'open', liTextQ = '', liTexts = null;
+let liTab = 'clients', li = null, liLeadFilter = 'open';
 let liSel = null, liPTab = 'infos', liPWs = null, liMembers = null, liLinkOut = null, liNewLead = null;
 const LI_STATUS = { trial: 'Essai', active: 'Actif', suspended: 'Suspendu', ended: 'Terminé' };
 const LI_LEAD = { new: 'Nouvelle', contacted: 'Contactée', demo: 'Démo faite', quote: 'Devis envoyé', won: 'Signée', lost: 'Perdue' };
 const LI_ROLE = { admin: 'Administrateur', editor: 'Planning (modifie)', viewer: 'Lecture seule', employee: 'Employé' };
-const SITE_URL = 'https://lintel.be';
 const eur = n => (Number(n) || 0).toLocaleString('fr-BE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
 const dmyIso = d => d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('fr-BE') : '';
 const liToday = () => new Date().toLocaleDateString('sv', { timeZone: 'Europe/Brussels' });
@@ -3758,8 +3757,7 @@ function renderLintel() {
   if (!li) { $('#liBody').innerHTML = '<p class="muted">Chargement…</p>'; return; }
   const n = li.leads.filter(l => l.status === 'new').length;
   $('#liLeadCount').textContent = n || ''; $('#liLeadCount').hidden = !n;
-  $('#liBody').innerHTML = liTab === 'clients' ? liClientsHtml() : liTab === 'leads' ? liLeadsHtml() : liTab === 'content' ? liContentHtml() : liStatsHtml();
-  if (liTab === 'content') liLoadTexts();
+  $('#liBody').innerHTML = liTab === 'clients' ? liClientsHtml() : liTab === 'leads' ? liLeadsHtml() : liStatsHtml();
 }
 function liClientsHtml() {
   const today = liToday();
@@ -3925,39 +3923,6 @@ function liLeadsHtml() {
           ${l.client_id ? '<span class="li-st active">Client créé</span>' : `<button class="ghost" data-lclient="${l.id}">→ Créer le client</button>`}</div></div></div>`).join('')
       : `<div class="card hrx-empty"><span>📨</span><p>Aucune demande ici.</p><p class="muted">Les demandes envoyées par le formulaire de lintel.be arrivent ici.</p></div>`}`;
 }
-function liContentHtml() {
-  const price = liContent('price'), setup = liContent('setup'), email = liContent('email'), ref = liContent('showReference');
-  return `<div class="card"><h3>Prix et contact</h3>
-      <form id="liBasics" class="li-form">
-        <label>Abonnement « à partir de » (€ / mois / site)<input name="price" type="number" min="0" step="1" value="${esc(price ?? '')}" placeholder="valeur du site"></label>
-        <label>Mise en place « dès » (€)<input name="setup" type="number" min="0" step="1" value="${esc(setup ?? '')}" placeholder="valeur du site"></label>
-        <label>Adresse des demandes<input name="email" type="email" value="${esc(email ?? '')}" placeholder="valeur du site"></label>
-        <label class="check"><input type="checkbox" name="showReference" ${ref ? 'checked' : ''}> Citer Interparking / Westland comme référence (seulement avec leur accord)</label>
-        <div class="row wide"><span style="flex:1"></span><button class="primary">Enregistrer</button></div>
-      </form><p class="hint">Un champ vide garde la valeur écrite dans le site. Les changements sont visibles sur lintel.be au prochain chargement de la page.</p></div>
-    <div class="card"><div class="card-head"><h3>Textes du site</h3><input id="liTextQ" type="search" placeholder="Chercher un texte (ex. « prix », « démo »)…" value="${esc(liTextQ)}"></div>
-      <div id="liTexts"><p class="muted">Chargement des textes de lintel.be…</p></div></div>`;
-}
-async function liLoadTexts() {
-  if (!liTexts) {
-    if (liLoadTexts.failed) { if ($('#liTexts')) $('#liTexts').innerHTML = '<p class="muted">Les textes du site ne sont pas encore lisibles depuis Lintel (fichier textes.json de lintel.be).</p>'; return; }
-    try { const r = await fetch(SITE_URL + '/textes.json', { cache: 'no-store', signal: AbortSignal.timeout(5000) }); if (!r.ok) throw 0; liTexts = await r.json(); }
-    catch { liLoadTexts.failed = true; if ($('#liTexts')) $('#liTexts').innerHTML = '<p class="muted">Les textes du site ne sont pas encore lisibles depuis Lintel (fichier textes.json de lintel.be).</p>'; return; }
-  }
-  liRenderTexts();
-}
-function liRenderTexts() {
-  if (!$('#liTexts') || !liTexts) return;
-  const q = liTextQ.trim().toLowerCase(), fr = liTexts.fr || {};
-  const keys = Object.keys(fr).filter(k => !q || k.toLowerCase().includes(q) || ['fr', 'nl', 'en'].some(l => String((liTexts[l] || {})[k] || '').toLowerCase().includes(q) || String(liContent(`text.${l}.${k}`) || '').toLowerCase().includes(q)));
-  const changed = keys.filter(k => ['fr', 'nl', 'en'].some(l => liContent(`text.${l}.${k}`) !== undefined));
-  const show = (q ? keys : changed).slice(0, 40);
-  $('#liTexts').innerHTML = (q ? '' : `<p class="muted">${changed.length ? 'Textes modifiés :' : 'Aucun texte modifié. Cherche un texte pour le changer.'}</p>`)
-    + show.map(k => `<div class="li-text"><code>${esc(k)}</code>${['fr', 'nl', 'en'].map(l => { const o = liContent(`text.${l}.${k}`);
-      return `<label><span>${l.toUpperCase()}${o !== undefined ? ' · modifié' : ''}</span><textarea rows="2" data-tk="${esc(k)}" data-tl="${l}" placeholder="${esc((liTexts[l] || {})[k] || '')}">${esc(o ?? '')}</textarea></label>`; }).join('')}
-      <div class="row"><span class="muted small">Vide = texte d'origine du site.</span><span style="flex:1"></span><button class="primary" data-tsave="${esc(k)}">Enregistrer</button></div></div>`).join('')
-    + (q && keys.length > 40 ? `<p class="muted">${keys.length - 40} autres résultats : précise ta recherche.</p>` : '') + (q && !keys.length ? '<p class="muted">Aucun texte trouvé.</p>' : '');
-}
 function liStatsHtml() {
   const mrr = liMrr(), y = liToday().slice(0, 4), ym = liToday().slice(0, 7);
   const setupYear = li.clients.filter(c => String(c.started_on || '').startsWith(y)).reduce((s, c) => s + Number(c.setup_price), 0);
@@ -3981,35 +3946,12 @@ $('#liBody').addEventListener('click', async e => {
   if (card) return openPanel(li.clients.find(c => String(c.id) === card.dataset.client));
   if (t.dataset.lf) { liLeadFilter = t.dataset.lf; return renderLintel(); }
   if (t.dataset.lclient) { liNewLead = li.leads.find(l => String(l.id) === t.dataset.lclient); liLinkOut = null; return openPanel(null); }
-  if (t.dataset.tsave) {
-    const k = t.dataset.tsave;
-    try {
-      for (const ta of document.querySelectorAll(`#liTexts textarea[data-tk="${CSS.escape(k)}"]`)) {
-        const key = `text.${ta.dataset.tl}.${k}`, val = ta.value.trim(), old = liContent(key);
-        if ((old ?? '') === val) continue;
-        await invApi('/api/lintel/content/save', val ? { key, value: val } : { key });
-      }
-      toast('Texte enregistré'); await loadLintel();
-    } catch {}
-  }
 });
 $('#liBody').addEventListener('change', async e => {
   const t = e.target;
   try {
     if (t.dataset.lstatus) { await invApi('/api/lintel/lead/save', { id: t.dataset.lstatus, status: t.value }); li.leads.find(l => String(l.id) === t.dataset.lstatus).status = t.value; toast('Suivi enregistré'); }
     if (t.dataset.lnotes) { await invApi('/api/lintel/lead/save', { id: t.dataset.lnotes, notes: t.value }); li.leads.find(l => String(l.id) === t.dataset.lnotes).notes = t.value; toast('Note enregistrée'); }
-  } catch {}
-});
-$('#liBody').addEventListener('input', e => { if (e.target.id === 'liTextQ') { liTextQ = e.target.value; liRenderTexts(); } });
-$('#liBody').addEventListener('submit', async e => {
-  if (e.target.id !== 'liBasics') return;
-  e.preventDefault();
-  const f = new FormData(e.target);
-  try {
-    for (const k of ['price', 'setup']) { const v = String(f.get(k) || '').trim(); await invApi('/api/lintel/content/save', v === '' ? { key: k } : { key: k, value: Number(v) }); }
-    const em = String(f.get('email') || '').trim(); await invApi('/api/lintel/content/save', em ? { key: 'email', value: em } : { key: 'email' });
-    await invApi('/api/lintel/content/save', { key: 'showReference', value: f.get('showReference') === 'on' });
-    toast('Contenu du site enregistré'); await loadLintel();
   } catch {}
 });
 // Grande fenêtre d'un client.
