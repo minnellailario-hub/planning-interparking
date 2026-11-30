@@ -4057,7 +4057,7 @@ $('#supportBack').onclick = async () => { try { await api('/api/lintel/support/l
 // ----- Connexion -----
 if (LINTEL_ONLY) {
   document.title = 'Lintel';
-  $('#login .logo-wrap').innerHTML = '<svg viewBox="0 0 32 32" class="li-logo" width="44" height="44" aria-label="Lintel"><rect x="3" y="7" width="26" height="6" rx="1.5" fill="#22e58a"/><rect x="6" y="13" width="5" height="13" rx="1" fill="#141713"/><rect x="21" y="13" width="5" height="13" rx="1" fill="#141713"/></svg>';
+  $('#login .logo-wrap').innerHTML = '<svg viewBox="0 0 32 32" class="li-logo" width="44" height="44" aria-label="Lintel"><rect x="3" y="7" width="26" height="6" rx="1.5" fill="#22e58a"/><rect x="6" y="13" width="5" height="13" rx="1" fill="#f4f1ea"/><rect x="21" y="13" width="5" height="13" rx="1" fill="#f4f1ea"/></svg>';
   $('#login h2').textContent = 'Lintel · Tableau de bord';
 }
 const loginMsg = (text, ok) => { $('#lMsg').textContent = text || ''; $('#lMsg').classList.toggle('ok', !!ok); };
