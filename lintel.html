@@ -12,7 +12,10 @@
       var h = location.hostname, p = location.pathname, x = location.hash;
       if (!/(^|\.)lintel\.be$/.test(h)) return;
       if (p.length > 1 && /\/$/.test(p)) { location.replace(p.replace(/\/+$/, '') + location.search + x); return; }
-      if (/^\/(lintel(\.html)?)?$/.test(p) && !/(pointer|support|activer)=/.test(x)) { window.LINTEL_ONLY = true; document.documentElement.classList.add('lintel-only'); return; }
+      if (/^\/(lintel(\.html)?)?$/.test(p) && !/(pointer|support|activer)=/.test(x)) { window.LINTEL_ONLY = true; document.documentElement.classList.add('lintel-only');
+        // Icône de l'onglet : celle de Lintel (pas celle d'Interparking).
+        document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('link[rel~=icon], link[rel=apple-touch-icon]').forEach(function (l) { l.href = '/lintel-icon.svg'; l.type = 'image/svg+xml'; }); if (!document.querySelector('link[rel~=icon]')) { var l = document.createElement('link'); l.rel = 'icon'; l.href = '/lintel-icon.svg'; document.head.appendChild(l); } });
+        return; }
       var m = p.match(/^\/([a-z0-9][a-z0-9-]{1,39})$/);
       window.CLIENT_SLUG = m && m[1] !== 'lintel' ? m[1] : null;
     })();
@@ -21,15 +24,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261130172416">
+  <link rel="stylesheet" href="style.css?v=20261130173509">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261130172416">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261130172416">
-  <link rel="stylesheet" href="theme-site.css?v=20261130172416">
-  <link rel="stylesheet" href="theme-dark.css?v=20261130172416">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261130173509">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261130173509">
+  <link rel="stylesheet" href="theme-site.css?v=20261130173509">
+  <link rel="stylesheet" href="theme-dark.css?v=20261130173509">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
@@ -802,7 +805,7 @@
 
   <div id="toast" class="toast" hidden></div>
   <script src="vendor/qrcode.js"></script>
-  <script src="backend.js?v=20261130172416"></script>
-  <script src="app.js?v=20261130172416"></script>
+  <script src="backend.js?v=20261130173509"></script>
+  <script src="app.js?v=20261130173509"></script>
 </body>
 </html>
