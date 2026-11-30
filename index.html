@@ -8,15 +8,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261130115111">
+  <link rel="stylesheet" href="style.css?v=20261130164051">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261130115111">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261130115111">
-  <link rel="stylesheet" href="theme-site.css?v=20261130115111">
-  <link rel="stylesheet" href="theme-dark.css?v=20261130115111">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261130164051">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261130164051">
+  <link rel="stylesheet" href="theme-site.css?v=20261130164051">
+  <link rel="stylesheet" href="theme-dark.css?v=20261130164051">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
@@ -70,6 +70,7 @@
         <button class="nav emp-ok" id="zonesOpen" data-go="zones"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Zones &amp; dispatch</button>
         <button class="nav emp-ok" id="logOpen" data-go="log"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>Reporting</button>
         <button class="nav emp-ok" id="agOpen" data-go="agenda"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>Agenda</button>
+        <button class="nav admin-only no-bordet" id="punchOpen" data-go="pointage"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h3v-3"/></svg>Pointage</button>
         <div class="nav-label">Absences</div>
         <button class="nav" id="sickOpen" data-go="sick"><svg viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>Maladie</button>
         <button class="nav" id="formOpen" data-go="formation"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></svg>Formation</button>
@@ -291,10 +292,29 @@
       <section class="page" data-page="me" data-title="Mon espace" data-sub="Ton horaire, l'équipe, tes zones du jour et tes heures.">
         <div class="me-hero card" id="meHero"></div>
         <div class="viewswitch me-tabs" id="meTabs" role="tablist">
-          <button data-t="mine" class="on">Horaire</button><button data-t="team">Équipe</button><button data-t="zones">Aujourd'hui</button><button data-t="hours">Heures</button>
+          <button data-t="mine" class="on">Horaire</button><button data-t="team">Équipe</button><button data-t="zones">Aujourd'hui</button><button data-t="hours">Heures</button><button data-t="punch">Pointage</button>
         </div>
         <div id="meBody"></div>
       </section>
+
+      <dialog id="puDlg" class="invite-dlg punch-dlg"><form method="dialog" id="puForm">
+        <h3 id="puDlgTitle"></h3>
+        <label>Heure<input type="time" id="puTime" required></label>
+        <label>Raison (facultatif)<input type="text" id="puNote" maxlength="300" placeholder="ex. oubli de pointer, badge…"></label>
+        <div class="row"><button type="button" class="ghost danger" id="puDel">Enlever ce pointage</button><span style="flex:1"></span><button type="button" class="ghost" id="puCancel">Annuler</button><button class="primary" id="puSave">Enregistrer</button></div>
+      </form></dialog>
+      <dialog id="puKioskDlg" class="invite-dlg punch-dlg"><div>
+        <h3>Tablette de pointage</h3>
+        <div id="puKioskBody"></div>
+        <div class="row"><span style="flex:1"></span><button class="ghost" id="puKioskClose">Fermer</button></div>
+      </div></dialog>
+      <dialog id="puSetDlg" class="invite-dlg punch-dlg"><form method="dialog" id="puSetForm">
+        <h3>Alertes du pointage</h3>
+        <label>Retard à partir de (minutes après le début)<input type="number" id="puLate" min="0" max="240"></label>
+        <label>Oubli de pointer (minutes après le début ou la fin)<input type="number" id="puForgot" min="1" max="240"></label>
+        <label>Heures supp à partir de (minutes après la fin)<input type="number" id="puExtra" min="0" max="240"></label>
+        <div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="puSetCancel">Annuler</button><button class="primary">Enregistrer</button></div>
+      </form></dialog>
 
       <!-- RH -->
       <!-- Factures : stockage des factures envoyées chaque mois (administrateurs) -->
@@ -507,6 +527,16 @@
 
       <!-- Reporting -->
       <!-- Agenda : éléments pour l'agenda partagé Outlook des contrôleurs -->
+      <!-- Pointage : QR code de la tablette du local, alertes, corrections, export pour la RH -->
+      <section class="page" data-page="pointage" data-title="Pointage" data-sub="Les arrivées et départs pointés avec le QR code de la tablette du local, comparés à l'horaire : retards, oublis, heures supp. Clique sur une heure pour la corriger.">
+        <div class="punch-top">
+          <div class="me-weeknav"><button class="icon-btn" id="puPrev" aria-label="Mois précédent">‹</button><span id="puMonth"></span><button class="icon-btn" id="puNext" aria-label="Mois suivant">›</button></div>
+          <div class="row"><button id="puXlsx">⬇ Excel pour la RH</button><button class="ghost" id="puKioskBtn">📱 Tablette</button><button class="ghost" id="puSetBtn">⚙ Alertes</button></div>
+        </div>
+        <div id="puPeople"></div>
+        <div id="puDays"></div>
+      </section>
+
       <section class="page" data-page="agenda" data-title="Agenda" data-sub-emp="Interventions, livraisons, événements et tâches du parking." data-sub="Tickets PLANON, matériel, livraisons, événements, foot, tâches : le titre se fait tout seul, puis « Ajouter à Outlook » ouvre le rendez-vous déjà rempli pour l'agenda partagé EXPLOITATION.">
         <div class="planning-bar">
           <div class="monthnav">
@@ -745,7 +775,8 @@
   </dialog>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="backend.js?v=20261130115111"></script>
-  <script src="app.js?v=20261130115111"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="backend.js?v=20261130164051"></script>
+  <script src="app.js?v=20261130164051"></script>
 </body>
 </html>

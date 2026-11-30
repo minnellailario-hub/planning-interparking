@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Pointage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600&family=Urbanist:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #141713; --ink-2: #1d211c; --mint: #22e58a; --cream: #f4f1ea; --muted: #8d948a; --line: #2a2f29; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--ink); color: var(--cream); font-family: 'Inter Tight', system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; }
+    .brand { font-family: 'Urbanist', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+    .brand i { width: 12px; height: 12px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 0 rgba(34, 229, 138, .6); animation: pulse 2s infinite; }
+    @keyframes pulse { 70% { box-shadow: 0 0 0 12px rgba(34, 229, 138, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 229, 138, 0); } }
+    .tag { font-family: 'Geist Mono', monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    button { font: inherit; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+    main { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 56px; align-items: center; padding: 0 56px 40px; min-height: 0; }
+    .qr-card { background: #fff; border-radius: 28px; padding: 22px; position: relative; box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+    .qr-card canvas, .qr-card img { display: block; width: min(56vh, 46vw); height: min(56vh, 46vw); image-rendering: pixelated; }
+    .bar { height: 6px; border-radius: 3px; background: #e7e4dc; margin-top: 16px; overflow: hidden; }
+    .bar b { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; }
+    .side h1 { font-family: 'Urbanist', sans-serif; font-weight: 800; font-size: clamp(64px, 11vw, 150px); line-height: .9; margin: 0; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .side .date { font-size: 22px; color: var(--muted); margin: 10px 0 34px; text-transform: capitalize; }
+    .side h2 { font-family: 'Urbanist', sans-serif; font-size: 30px; margin: 0 0 8px; font-weight: 700; }
+    .side p { color: var(--muted); font-size: 18px; margin: 0 0 30px; max-width: 460px; line-height: 1.45; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 460px; }
+    li { display: flex; justify-content: space-between; align-items: center; background: var(--ink-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font-size: 18px; animation: rise .5s ease; }
+    li .k { font-family: 'Geist Mono', monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding: 4px 10px; border-radius: 999px; background: rgba(34, 229, 138, .14); color: var(--mint); }
+    li .k.out { background: rgba(255, 255, 255, .08); color: var(--cream); }
+    li time { font-family: 'Geist Mono', monospace; color: var(--muted); }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+    .msg { margin: auto; max-width: 560px; text-align: center; padding: 32px; }
+    .msg h2 { font-family: 'Urbanist', sans-serif; font-size: 34px; margin: 0 0 12px; }
+    .msg p { color: var(--muted); font-size: 18px; line-height: 1.5; }
+    .offline { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #b42318; color: #fff; padding: 10px 18px; border-radius: 999px; display: none; }
+    @media (max-width: 900px), (orientation: portrait) {
+      main { grid-template-columns: 1fr; justify-items: center; gap: 28px; padding: 0 24px 24px; text-align: center; }
+      .qr-card canvas, .qr-card img { width: min(70vw, 44vh); height: min(70vw, 44vh); }
+      .side .date { margin-bottom: 18px; } .side p { margin: 0 auto 18px; } ul { margin: 0 auto; }
+      ul li:nth-child(n+4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="brand"><i></i>Pointage</div><div><span class="tag" id="site"></span> <button id="fs">Plein écran</button></div></header>
+  <main id="main" hidden>
+    <div class="qr-card"><div id="qr"></div><div class="bar"><b id="bar"></b></div></div>
+    <div class="side">
+      <h1 id="clock">--:--</h1>
+      <div class="date" id="date"></div>
+      <h2>Scanne pour pointer</h2>
+      <p>Ouvre l'appareil photo de ton téléphone et vise le code : ton arrivée ou ton départ est enregistré tout de suite.</p>
+      <ul id="recent"></ul>
+    </div>
+  </main>
+  <div class="msg" id="msg" hidden></div>
+  <div class="offline" id="offline">Pas de connexion : nouvel essai…</div>
+  <script src="vendor/qrcode.js"></script>
+  <script src="kiosk-config.js" onerror="void 0"></script>
+  <script>
+    // Tablette du local : affiche un QR code qui change toutes les 5 secondes (le serveur le fabrique et le vérifie).
+    // Installée depuis la page Pointage de l'outil (lien avec #t=<jeton>), le jeton reste sur la tablette.
+    const CFG = window.KIOSK || null;
+    const APP = location.href.replace(/#.*$/, '').replace(/pointage\.html.*$/, '');
+    const $ = id => document.getElementById(id);
+    const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+    const m = location.hash.match(/t=([0-9a-f]{20,})/);
+    if (m) { store.set('kioskToken', m[1]); history.replaceState(null, '', location.pathname); }
+    const token = store.get('kioskToken');
+    let offset = 0, lastCode = '';
+
+    function message(title, text) { $('main').hidden = true; $('msg').hidden = false; $('msg').innerHTML = `<h2>${title}</h2><p>${text}</p>`; }
+    async function getCode() {
+      if (CFG) {
+        const r = await fetch(CFG.url + '/rest/v1/rpc/kiosk_code', { method: 'POST', headers: { apikey: CFG.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ token }), cache: 'no-store' });
+        const j = await r.json().catch(() => null);
+        if (!r.ok) { const e = new Error((j && j.message) || 'Erreur ' + r.status); e.refused = r.status < 500; throw e; }
+        return j;
+      }
+      const r = await fetch('/api/kiosk/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }), cache: 'no-store' });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || (j && j.error)) { const e = new Error((j && j.error) || 'Erreur ' + r.status); e.refused = true; throw e; }
+      return j;
+    }
+    function drawQr(code) {
+      const qr = qrcode(0, 'M');
+      qr.addData(APP + '#pointer=' + code);
+      qr.make();
+      $('qr').innerHTML = qr.createImgTag(8, 0);
+    }
+    function animateBar(left) {
+      const b = $('bar');
+      b.style.transition = 'none'; b.style.transform = `scaleX(${Math.min(1, left / 5)})`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transition = `transform ${left}s linear`; b.style.transform = 'scaleX(0)'; }));
+    }
+    const fmtTime = d => d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+    function renderRecent(list) {
+      $('recent').innerHTML = (list || []).map(p => `<li><span>${p.name.replace(/[<&>]/g, '')}</span><span class="k ${p.kind}">${p.kind === 'in' ? 'Arrivée' : 'Départ'}</span><time>${fmtTime(new Date(p.at))}</time></li>`).join('');
+    }
+    async function tick() {
+      try {
+        const r = await getCode();
+        offset = Date.parse(r.now) - Date.now();
+        $('offline').style.display = 'none'; $('msg').hidden = true; $('main').hidden = false;
+        if (r.code !== lastCode) { lastCode = r.code; drawQr(r.code); animateBar(r.left); }
+        renderRecent(r.recent);
+        setTimeout(tick, Math.max(300, r.left * 1000 + 80));
+      } catch (e) {
+        if (e.refused) return message('Tablette pas reconnue', "Dans l'outil, ouvre la page <b>Pointage</b> et appuie sur « Installer la tablette » pour obtenir le bon lien.");
+        $('offline').style.display = 'block';
+        setTimeout(tick, 3000);
+      }
+    }
+    function clock() {
+      const now = new Date(Date.now() + offset);
+      $('clock').textContent = fmtTime(now);
+      $('date').textContent = now.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Brussels' });
+    }
+    setInterval(clock, 1000); clock();
+    // Garde l'écran allumé.
+    let lock = null;
+    const wake = async () => { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch {} };
+    document.addEventListener('visibilitychange', wake); wake();
+    $('fs').onclick = () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen || d.webkitRequestFullscreen).call(d)).catch?.(() => {}); };
+    if (CFG && CFG.site) $('site').textContent = CFG.site;
+    if (!token) message('Tablette pas encore installée', "Dans l'outil, ouvre la page <b>Pointage</b> et appuie sur « Installer la tablette » : scanne le code qui s'affiche avec cette tablette.");
+    else tick();
+  </script>
+</body>
+</html>

@@ -757,7 +757,7 @@ function renderMe() {
         : c && c.w ? `Aujourd'hui : <b>${esc(niceTimes(c.w))}</b>${zone ? ` · ${zone}` : ''}`
         : `Aujourd'hui : <b>${c ? esc(ME_OFF[c.o] || c.o) : 'pas de travail'}</b>`}</p>
       ${next ? `<p class="muted">Prochain travail : ${DOW_FR[nd.getDay()]} ${nd.getDate()} ${MONTHS[nd.getMonth()]} · ${esc(niceTimes(next.c.w))}</p>` : ''}</div>`;
-  $('#meBody').innerHTML = meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meHoursHtml();
+  $('#meBody').innerHTML = meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meHoursHtml();
 }
 function meWeekNav() {
   const sw = `<div class="me-scope"><button class="${meScope === 'week' ? 'on' : ''}" data-ms="week">Semaine</button><button class="${meScope === 'month' ? 'on' : ''}" data-ms="month">Mois</button></div>`;
@@ -3525,6 +3525,142 @@ $('#generate').onclick = async e => {
   try { await api('/api/generate', {}); toast('Planning généré'); } finally { b.disabled = false; b.innerHTML = 'Générer<span class="long"> le mois</span>'; }
 };
 
+// ----- Pointage : QR code de la tablette du local (employés), page du chef (alertes, corrections, Excel) -----
+// Lecture sans redessiner le planning.
+async function getApi(path, q) { const j = await call(path, null, q); if (j.needLogin) { showLogin(); throw new Error(j.error); } if (j.error) { toast(j.error); throw new Error(j.error); } return j; }
+let puMonth = null, puData = null, puEdit = null, myPunch = null;
+const PU_KIND = { in: 'Arrivée', out: 'Départ' };
+const puDate = d => { const x = new Date(d + 'T12:00:00'); return `${DOW_LONG[x.getDay()]} ${x.getDate()} ${MONTHS[x.getMonth()]}`; };
+const appBase = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+async function loadPunches() {
+  if (!puMonth) puMonth = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Brussels' }).slice(0, 7);
+  const [y, m] = puMonth.split('-').map(Number);
+  $('#puMonth').textContent = `${MONTHS[m - 1]} ${y}`;
+  $('#puDays').innerHTML = '<p class="muted">Chargement…</p>';
+  try { puData = await getApi('/api/punches', { month: puMonth }); } catch (e) { $('#puDays').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  renderPunches();
+}
+function puCell(r, kind, date) {
+  const p = r[kind];
+  if (!p) return `<button class="pu-time empty" data-add="${kind}" data-emp="${esc(r.empId)}" data-date="${date}" title="Ajouter ce pointage">+ ajouter</button>`;
+  const fixed = p.fixed;
+  return `<button class="pu-time ${fixed ? 'fixed' : ''}" data-edit="${p.id}" data-kind="${kind}" data-emp="${esc(r.empId)}" data-date="${date}" data-time="${p.time}" data-note="${esc(p.note)}"
+    title="${fixed ? `Corrigé${p.by ? ' par ' + esc(personLabel(p.by)) : ''}${p.original ? ' (pointé à ' + p.original + ')' : ''}${p.note ? ' : ' + esc(p.note) : ''}` : 'Pointé avec le QR code'}">${p.time}${fixed ? '<small>✎</small>' : ''}</button>`;
+}
+function renderPunches() {
+  const v = puData; if (!v) return;
+  const s = v.settings;
+  $('#puPeople').innerHTML = v.people.length ? `<div class="pu-people">${v.people.map(p => `<div class="card pu-person"><i class="hrx-av ${hrAv(p.id)}">${esc(initials(p.name))}</i>
+      <div><b>${esc(p.name)}</b><small>${p.days ? `${p.days} jour${p.days > 1 ? 's' : ''} pointé${p.days > 1 ? 's' : ''} · ${hm(p.worked)}` : 'Pas de journée complète pointée'}</small></div>
+      <div class="pu-kpis">${p.late ? `<span class="pu-a late">${p.late} retard${p.late > 1 ? 's' : ''} · ${p.lateMin} min</span>` : ''}${p.forgot ? `<span class="pu-a forgot">${p.forgot} oubli${p.forgot > 1 ? 's' : ''}</span>` : ''}${p.extraMin ? `<span class="pu-a extra">+${hm(p.extraMin)} supp</span>` : ''}${!p.late && !p.forgot && !p.extraMin ? '<span class="pu-a ok">Rien à signaler</span>' : ''}</div></div>`).join('')}</div>` : '';
+  $('#puDays').innerHTML = v.days.length ? v.days.map(d => `<div class="card pu-day ${d.today ? 'today' : ''}">
+      <div class="card-head"><h3>${puDate(d.date)}${d.today ? ' <span class="chip">Aujourd\'hui</span>' : ''}</h3><span class="muted small">${d.rows.filter(r => r.alerts.length).length ? d.rows.filter(r => r.alerts.length).length + ' alerte(s)' : 'Tout est en ordre'}</span></div>
+      <table class="list pu-table"><tr><th>Personne</th><th>Horaire</th><th>Arrivée</th><th>Départ</th><th>Durée</th><th>Alertes</th></tr>
+      ${d.rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${r.planned ? esc(r.planned.label) : `<span class="muted">${esc(r.off || '—')}</span>`}</td>
+        <td>${puCell(r, 'in', d.date)}</td><td>${puCell(r, 'out', d.date)}</td><td>${r.worked ? hm(r.worked) : ''}${r.extra ? ` <small class="muted">(+${r.extra} pointage${r.extra > 1 ? 's' : ''})</small>` : ''}</td>
+        <td>${r.alerts.map(a => `<span class="pu-a ${a.kind}">${esc(a.text)}</span>`).join(' ') || '<span class="pu-a ok">OK</span>'}</td></tr>`).join('')}</table></div>`).join('')
+    : `<div class="card hrx-empty"><span>📱</span><p>Pas encore de pointage ce mois-ci.</p><p class="muted">Installe la tablette au local (bouton « Tablette ») : les employés scannent son QR code avec leur téléphone à l'arrivée et au départ.</p></div>`;
+  $('#puLate').value = s.late; $('#puForgot').value = s.forgot; $('#puExtra').value = s.extra;
+}
+$('#punchOpen').onclick = () => { go('pointage'); loadPunches(); };
+$('#puPrev').onclick = () => { puMonth = addMonth(puMonth, -1); loadPunches(); };
+$('#puNext').onclick = () => { puMonth = addMonth(puMonth, 1); loadPunches(); };
+$('#puXlsx').onclick = () => downloadXlsx('/api/export-pointage.xlsx', { month: puMonth });
+$('#puDays').addEventListener('click', e => {
+  const b = e.target.closest('[data-add],[data-edit]'); if (!b) return;
+  const name = (puData.days.flatMap(d => d.rows).find(r => r.empId === b.dataset.emp) || {}).name || '';
+  const kind = b.dataset.add || b.dataset.kind;
+  puEdit = { id: b.dataset.edit || null, kind, empId: b.dataset.emp, date: b.dataset.date };
+  $('#puDlgTitle').textContent = `${b.dataset.edit ? 'Corriger' : 'Ajouter'} : ${PU_KIND[kind].toLowerCase()} de ${name.split(' ')[0]}, ${puDate(b.dataset.date).toLowerCase()}`;
+  $('#puTime').value = b.dataset.time || ''; $('#puNote').value = b.dataset.note || '';
+  $('#puDel').hidden = !b.dataset.edit;
+  $('#puDlg').showModal(); $('#puTime').focus();
+});
+$('#puCancel').onclick = () => $('#puDlg').close();
+$('#puForm').onsubmit = async e => {
+  e.preventDefault();
+  const body = { date: puEdit.date, time: $('#puTime').value, note: $('#puNote').value };
+  try {
+    if (puEdit.id) await invApi('/api/punch/edit', { ...body, id: puEdit.id });
+    else await invApi('/api/punch/add', { ...body, empId: puEdit.empId, kind: puEdit.kind });
+    $('#puDlg').close(); toast('Pointage enregistré'); loadPunches();
+  } catch {}
+};
+$('#puDel').onclick = async () => {
+  if (!confirm('Enlever ce pointage ? (il reste gardé dans l\'historique, marqué « enlevé »)')) return;
+  try { await invApi('/api/punch/delete', { id: puEdit.id }); $('#puDlg').close(); toast('Pointage enlevé'); loadPunches(); } catch {}
+};
+$('#puSetBtn').onclick = () => $('#puSetDlg').showModal();
+$('#puSetCancel').onclick = () => $('#puSetDlg').close();
+$('#puSetForm').onsubmit = async e => {
+  e.preventDefault();
+  try { await invApi('/api/punch/settings', { late: $('#puLate').value, forgot: $('#puForgot').value, extra: $('#puExtra').value }); $('#puSetDlg').close(); toast('Alertes enregistrées'); loadPunches(); } catch {}
+};
+// Tablette : lien d'installation (avec son jeton) à ouvrir sur la tablette du local, ou à scanner avec elle.
+$('#puKioskBtn').onclick = () => {
+  $('#puKioskBody').innerHTML = `<p class="muted">La tablette du local affiche un QR code qui change toutes les 5 secondes. Les employés le scannent avec l'appareil photo de leur téléphone : impossible de pointer depuis chez soi.</p>
+    <p class="muted">Pour l'installer (ou la remplacer), appuie sur le bouton, puis scanne le code qui s'affiche avec la tablette, ou envoie-lui le lien.</p>
+    <div class="row"><button class="primary" id="puKioskGo">Installer la tablette</button></div>`;
+  $('#puKioskDlg').showModal();
+};
+$('#puKioskClose').onclick = () => $('#puKioskDlg').close();
+$('#puKioskBody').addEventListener('click', async e => {
+  if (e.target.id === 'puKioskCopy') { try { await navigator.clipboard.writeText($('#puKioskLink').value); toast('Lien copié'); } catch { $('#puKioskLink').select(); } return; }
+  if (e.target.id !== 'puKioskGo') return;
+  if (!confirm("Installer une nouvelle tablette ? Si une tablette était déjà installée, elle ne marchera plus (il faudra l'installer à nouveau avec ce lien).")) return;
+  try {
+    const { token } = await invApi('/api/punch/kiosk', {});
+    const link = appBase() + 'pointage.html#t=' + token;
+    let img = '';
+    try { const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); img = qr.createImgTag(5, 8); } catch {}
+    $('#puKioskBody').innerHTML = `<p><b>1.</b> Avec la tablette, scanne ce code (ou ouvre le lien ci-dessous sur la tablette).</p>
+      <div class="pu-kqr">${img}</div>
+      <input id="puKioskLink" readonly value="${esc(link)}"><div class="row"><button id="puKioskCopy">Copier le lien</button></div>
+      <p class="muted"><b>2.</b> Sur la tablette, appuie sur « Plein écran » et laisse la page ouverte (branchée au chargeur). Elle reste reconnue même après un redémarrage.</p>
+      <p class="muted">Garde ce lien pour toi : il sert à installer la tablette.</p>`;
+  } catch {}
+});
+
+// Employé : arrivée par le QR code (#pointer=<code>). Le code est vérifié tout de suite (il ne vit que quelques secondes) ;
+// le pointage est enregistré dès que la personne est connectée, à l'heure du scan.
+function punchSplash(ok, title, text) {
+  let el = $('#punchDone');
+  if (!el) { el = document.createElement('div'); el.id = 'punchDone'; document.body.appendChild(el); }
+  el.className = 'punch-done ' + (ok ? 'ok' : 'ko');
+  el.innerHTML = `<div class="pd-box"><div class="pd-ico">${ok ? '✓' : '!'}</div><h2>${esc(title)}</h2><p>${esc(text)}</p><button class="primary" id="pdOk">OK</button></div>`;
+  el.hidden = false;
+  $('#pdOk').onclick = () => { el.hidden = true; if (data && data.me) { meTab = 'punch'; go('me'); renderMe(); } };
+}
+async function claimPunch(code) {
+  try {
+    const r = await authCall('/api/punch/claim', { code });
+    try { localStorage.setItem('punchTicket', JSON.stringify({ ticket: r.ticket, at: Date.now() })); } catch {}
+    return true;
+  } catch (e) { punchSplash(false, 'Pointage refusé', e.message); return false; }
+}
+async function finishPunch() {
+  let t = null; try { t = JSON.parse(localStorage.getItem('punchTicket') || 'null'); localStorage.removeItem('punchTicket'); } catch {}
+  if (!t || Date.now() - t.at > 9.5 * 60e3) return;
+  try {
+    const r = await invApi('/api/punch', { ticket: t.ticket });
+    const time = new Date(r.at).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+    const first = data && data.me ? data.me.name.split(' ')[0] : '';
+    punchSplash(true, `${PU_KIND[r.kind]} enregistrée${r.again ? ' (déjà fait)' : ''}`, `${first ? first + ', ' : ''}${r.kind === 'in' ? 'bon travail' : 'bonne fin de journée'} ! Pointé à ${time}.`);
+    myPunch = null;
+  } catch (e) { punchSplash(false, 'Pointage pas enregistré', e.message); }
+}
+// Mon espace › Pointage : aujourd'hui et le mois.
+function mePunchHtml() {
+  if (!myPunch) { getApi('/api/my-punches', { month: data.me.today.slice(0, 7) }).then(j => { myPunch = j; if (meTab === 'punch') renderMe(); }).catch(() => {}); return '<p class="muted">Chargement…</p>'; }
+  const today = myPunch.days.find(d => d.date === data.me.today);
+  const last = today && today.punches[today.punches.length - 1];
+  const line = p => `<span class="pu-a ${p.kind === 'in' ? 'ok' : 'out'}">${PU_KIND[p.kind]} ${p.time}</span>`;
+  return `<div class="card pu-me"><h3>Aujourd'hui</h3>
+      ${today ? `<div class="pu-line">${today.punches.map(line).join(' ')}</div>` : '<p class="muted">Pas encore pointé aujourd\'hui.</p>'}
+      <p class="hint">${last && last.kind === 'in' ? 'En partant, scanne à nouveau le QR code de la tablette pour ton départ.' : 'Pour pointer, scanne le QR code de la tablette du local avec l\'appareil photo de ton téléphone.'}</p></div>
+    <div class="card"><h3>Ce mois-ci</h3>${myPunch.days.length ? `<ul class="me-hlist">${myPunch.days.map(d => `<li><span>${puDate(d.date)}</span><span class="pu-line">${d.punches.map(line).join(' ')}</span></li>`).join('')}</ul>` : '<p class="muted">Rien pour le moment.</p>'}</div>`;
+}
+
 // ----- Connexion -----
 const loginMsg = (text, ok) => { $('#lMsg').textContent = text || ''; $('#lMsg').classList.toggle('ok', !!ok); };
 function showLogin() {
@@ -3547,6 +3683,7 @@ $('#loginForm').onsubmit = e => {
     await api('/api/state');
     // Lien du PDF RH ouvert avant la connexion : on y va maintenant.
     try { if (sessionStorage.getItem('deepLink')) restorePage(); } catch {}
+    finishPunch();
   });
 };
 $('#lForgot').onclick = () => {
@@ -3626,6 +3763,12 @@ if (backend && 'serviceWorker' in navigator) navigator.serviceWorker.register('s
     try { sessionStorage.setItem('deepLink', JSON.stringify({ emp: p.get('rh'), note: p.get('note') || null, file: p.get('fichier') || null })); } catch {}
     history.replaceState(null, '', here + location.search);
   }
+  // QR code de la tablette de pointage (#pointer=<code>) : vérifié tout de suite, enregistré une fois connecté.
+  if (/(^|&)pointer=/.test(hash)) {
+    const code = new URLSearchParams(hash).get('pointer');
+    history.replaceState(null, '', here);
+    if (await claimPunch(code)) { const st = await authCall('/api/auth/status').catch(() => ({})); if (st.mode === 'cloud' && !st.loggedIn) { showLogin(); loginMsg('Scan reçu : connecte-toi pour enregistrer ton pointage.', true); return; } }
+  }
   // Lien d'invitation de l'outil : on garde le code, la personne choisit son mot de passe (le code sert à ce moment-là).
   if (backend && /(^|&)activer=/.test(hash)) {
     const p = new URLSearchParams(hash);
@@ -3656,7 +3799,7 @@ if (backend && 'serviceWorker' in navigator) navigator.serviceWorker.register('s
     showLogin();
     if (params.has('resetError')) loginMsg(params.get('resetError'));
     history.replaceState(null, '', here);
-  } else api('/api/state').then(restorePage).then(loadBell);
+  } else api('/api/state').then(restorePage).then(loadBell).then(finishPunch);
 })();
 function restorePage() {
   if (data && data.account.role === 'employee') return go('me');

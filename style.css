@@ -1116,3 +1116,52 @@ body.site-bordet .card:has(> .no-bordet-card) { display: none !important; }
 .zs-field textarea.zs-text { width: 100%; box-sizing: border-box; min-height: 130px; font: inherit; font-size: 16px; font-weight: 400; line-height: 1.5;
   padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); resize: vertical; }
 .zs-ai { margin: -4px 0 10px; font-size: 12.5px; color: var(--muted); }
+
+/* ----- Pointage (page du chef, Mon espace, écran de confirmation) ----- */
+.punch-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.punch-top .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pu-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.pu-person { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; margin: 0; }
+.pu-person small { display: block; color: var(--muted); font-size: 12px; }
+.pu-kpis { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.pu-day { margin-bottom: 12px; }
+.pu-day.today { border-color: var(--accent); }
+.pu-table td, .pu-table th { vertical-align: middle; }
+.pu-time { font: inherit; font-variant-numeric: tabular-nums; font-weight: 600; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; color: var(--text); }
+.pu-time:hover { border-color: var(--accent); }
+.pu-time.empty { font-weight: 400; color: var(--muted); border-style: dashed; background: transparent; }
+.pu-time.fixed { background: #fff6d6; border-color: #f3d36b; }
+.pu-time small { margin-left: 4px; font-size: 11px; }
+.pu-a { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; margin: 1px 0; white-space: nowrap; background: var(--off); color: var(--muted); }
+.pu-a.late, .pu-a.forgot { background: #fde3e1; color: #b42318; }
+.pu-a.extra { background: #fff1c2; color: #7a4e00; }
+.pu-a.early, .pu-a.unplanned { background: #eef0f4; color: #475467; }
+.pu-a.ok { background: #e3f8ec; color: #0b6b3a; }
+.pu-a.out { background: #eef0f4; color: #344054; }
+.pu-line { display: flex; flex-wrap: wrap; gap: 6px; }
+.pu-me .pu-line { margin: 6px 0 4px; }
+.pu-me .pu-a { font-size: 14px; padding: 4px 12px; }
+.me-hlist li:has(.pu-line) { grid-template-columns: 1fr auto; }
+.punch-dlg label { display: block; margin: 10px 0; font-size: 13px; color: var(--muted); }
+.punch-dlg label input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font-size: 15px; }
+.punch-dlg .row { margin-top: 12px; align-items: center; }
+.pu-kqr { display: grid; place-items: center; margin: 10px 0; }
+.pu-kqr img { border-radius: 10px; background: #fff; }
+.punch-done { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(15, 18, 16, .55); backdrop-filter: blur(6px); padding: 20px; }
+.punch-done[hidden] { display: none; }
+.punch-done .pd-box { background: var(--surface, #fff); color: var(--text); border-radius: 24px; padding: 34px 28px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 30px 80px rgba(0, 0, 0, .3); animation: pdIn .35s cubic-bezier(.2, .9, .3, 1.2); }
+.punch-done .pd-ico { width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; font-weight: 700; color: #fff; background: #12b76a; }
+.punch-done.ko .pd-ico { background: #d92d20; }
+.punch-done h2 { margin: 0 0 6px; font-size: 24px; }
+.punch-done p { color: var(--muted); margin: 0 0 20px; font-size: 16px; }
+.punch-done button { min-width: 140px; }
+@keyframes pdIn { from { opacity: 0; transform: scale(.85); } }
+@media (max-width: 700px) {
+  .pu-table th:nth-child(5), .pu-table td:nth-child(5) { display: none; }
+  .pu-table td, .pu-table th { padding: 6px 4px; font-size: 12.5px; }
+  .pu-time { padding: 3px 6px; }
+}
+html body button.pu-time { white-space: nowrap; border-radius: 10px; padding: 5px 12px; min-height: 0; }
+html body button.pu-time.empty { padding: 5px 10px; }
+html body button.pu-time.fixed { background: #fff6d6; border-color: #f3d36b; }
+.pu-table td:nth-child(2) { white-space: nowrap; }

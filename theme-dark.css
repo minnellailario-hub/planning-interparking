@@ -96,6 +96,16 @@ html.dark .pub-bar.ok { border-color: #2b6341; }
 html.dark .gap.plus { background: #3e1212; color: #f19a93; }
 html.dark .gap.minus { background: #134223; color: #b8fbdf; }
 html.dark .drop-msg.bad { color: #f19a93; }
+html.dark .pu-time.fixed { background: #423813; border-color: #746532; }
+html.dark .pu-a.late, html.dark .pu-a.forgot { background: #401613; color: #f19a93; }
+html.dark .pu-a.extra { background: #483c15; color: #ffe5b6; }
+html.dark .pu-a.early, html.dark .pu-a.unplanned { background: #202631; color: #c1c9d4; }
+html.dark .pu-a.ok { background: #134127; color: #bff8db; }
+html.dark .pu-a.out { background: #202631; color: #cdd4e0; }
+html.dark .pu-kqr img { background: var(--surface); }
+html.dark .punch-done .pd-box { background: var(--surface, var(--surface)); }
+html.dark .punch-done .pd-ico { color: #ffffff; }
+html.dark body button.pu-time.fixed { background: #423813; border-color: #746532; }
 
 /* ----- depuis theme-shyfter.css ----- */
 html.dark.theme-new button, html.dark.theme-new .btn { color: #cdd4e0; }
