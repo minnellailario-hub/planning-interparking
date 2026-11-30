@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <script>window.LINTEL_ONLY = true; document.documentElement.classList.add('lintel-only');</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lintel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261130171237">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261130171237">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261130171237">
+  <link rel="stylesheet" href="theme-site.css?v=20261130171237">
+  <link rel="stylesheet" href="theme-dark.css?v=20261130171237">
+  <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
+  <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
+  <script>document.documentElement.classList.add('theme-new', 'theme-site');
+    // Mode sombre choisi sur cet appareil (bouton lune / soleil), appliqué avant l'affichage pour éviter un flash blanc.
+    try { if (localStorage.getItem('dark') === '1') document.documentElement.classList.add('dark'); } catch (e) {}</script>
+</head>
+<body data-page="dashboard">
+  <div id="login" class="login" hidden>
+    <div class="login-card">
+      <span class="logo-wrap"><img src="logo.svg" alt="Interparking" class="logo"></span>
+      <h2>Planning du parking</h2>
+      <form id="loginForm">
+        <label class="field">Email<input type="email" id="lEmail" autocomplete="username" required></label>
+        <label class="field">Mot de passe<input type="password" id="lPass" autocomplete="current-password" required></label>
+        <button class="primary" type="submit" id="lSubmit">Se connecter</button>
+        <button class="link" type="button" id="lForgot">Mot de passe oublié ?</button>
+      </form>
+      <form id="forgotForm" hidden>
+        <p class="muted">Indique ton email : tu vas recevoir un lien « Reset password ». Clique sur le lien dans l'email : le planning s'ouvrira pour que tu choisisses un nouveau mot de passe.</p>
+        <label class="field">Email<input type="email" id="fEmail" autocomplete="username" required></label>
+        <button type="submit" id="fSend">Recevoir le lien</button>
+        <button class="link" type="button" id="fBack">← Retour à la connexion</button>
+      </form>
+      <form id="resetForm" hidden>
+        <p class="muted">Choisis ton nouveau mot de passe (6 caractères minimum).</p>
+        <label class="field">Nouveau mot de passe<input type="password" id="rPass" autocomplete="new-password" minlength="6" required></label>
+        <label class="field">Confirme le mot de passe<input type="password" id="rPass2" autocomplete="new-password" minlength="6" required></label>
+        <button class="primary" type="submit" id="rSave">Enregistrer et ouvrir le planning</button>
+      </form>
+      <p class="login-msg" id="lMsg"></p>
+    </div>
+  </div>
+
+  <div class="app">
+    <!-- ===== Barre latérale ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="side-brand">
+        <img src="logo.svg" alt="Interparking" class="logo">
+        <span class="side-sub" id="sideSub">Westland Shopping · Planning</span>
+        <div class="site-switch" id="siteSwitch" hidden></div>
+      </div>
+      <nav class="side-nav">
+        <button class="nav me-nav" data-go="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/></svg>Mon espace</button>
+        <button class="nav" data-go="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Tableau de bord</button>
+        <div class="nav-label">Planning</div>
+        <button class="nav" data-go="planning"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Horaire</button>
+        <button class="nav" id="fixedOpen" data-go="fixed"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Horaire fixe</button>
+        <button class="nav" id="openMatches" data-go="calendar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>Matchs &amp; dimanches</button>
+        <button class="nav" data-go="students"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c1-4.5 4.3-7 8-7s7 2.5 8 7"/></svg>Étudiants</button>
+        <div class="nav-label">Terrain</div>
+        <button class="nav emp-ok" id="zonesOpen" data-go="zones"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Zones &amp; dispatch</button>
+        <button class="nav emp-ok" id="logOpen" data-go="log"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>Reporting</button>
+        <button class="nav emp-ok" id="agOpen" data-go="agenda"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>Agenda</button>
+        <button class="nav admin-only no-bordet" id="punchOpen" data-go="pointage"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h3v-3"/></svg>Pointage</button>
+        <div class="nav-label">Absences</div>
+        <button class="nav" id="sickOpen" data-go="sick"><svg viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>Maladie</button>
+        <button class="nav" id="formOpen" data-go="formation"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></svg>Formation</button>
+        <button class="nav" id="reqOpen" data-go="requests"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>Demandes</button>
+        <div class="nav-label">Équipe</div>
+        <button class="nav" id="openTeam" data-go="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.5 3.5 5.2"/></svg>Employés</button>
+        <button class="nav no-bordet" id="grpOpen" data-go="groups"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="8" y="13" width="8" height="7" rx="1.5"/></svg>Groupes de week-end</button>
+        <button class="nav admin-only no-bordet" id="accessOpen" data-go="access"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/></svg>Espace employé</button>
+        <div class="nav-label">Gestion</div>
+        <button class="nav" data-go="hr"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="18" rx="2"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h7M8.5 19h4"/></svg>RH</button>
+        <button class="nav admin-only" id="payOpen" data-go="salaires"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Salaires</button>
+        <button class="nav admin-only" id="invOpen" data-go="invoices"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 15h7M9 19h4"/></svg>Factures</button>
+        <button class="nav emp-ok" data-go="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistiques</button>
+      </nav>
+      <div class="side-foot">
+        <button class="nav" id="openSettings" data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Paramètres</button>
+        <button class="nav" id="accountBtn" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/></svg><span id="accountLabel">Mon compte</span></button>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <!-- ===== Contenu ===== -->
+    <div class="main">
+      <header class="rf-head">
+        <div class="rf-brand">
+          <img src="logo.svg" alt="Interparking" class="rf-logo">
+          <span style="position:relative">
+            <button type="button" class="rf-site" id="rfSite">Westland <i>▾</i></button>
+            <div class="rf-site-menu" id="rfSiteMenu" hidden>
+              <button data-site="westland">Westland Shopping <small>✓</small></button>
+              <button data-site="bordet">Bordet <small>bientôt</small></button>
+            </div>
+          </span>
+        </div>
+        <nav class="rf-tabs" id="rfTabs" aria-label="Menu"></nav>
+        <div class="rf-right" id="rfRight"></div>
+      </header>
+      <div id="syncBar" class="syncbar" hidden></div>
+      <div id="roBar" class="robar" hidden>👁 Accès en lecture seule : tu peux consulter le planning, pas le modifier.</div>
+      <div id="updateBar" class="updatebar" hidden>
+        <span id="updateText"></span>
+        <button id="updateNow" class="primary">Redémarrer pour mettre à jour</button>
+        <button id="updateLater" class="ghost" title="Plus tard : la mise à jour s'installera à la fermeture">✕</button>
+      </div>
+
+      <div id="supportBar" class="support-bar" hidden>🛠 Dépannage : outil de <b id="supportName"></b> (tu es administrateur ici, le client ne voit rien). <button id="supportBack">← Revenir à Lintel</button></div>
+
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+        <div class="page-title">
+          <h1 id="pageTitle">Tableau de bord</h1>
+          <p id="pageSub"></p>
+        </div>
+        <div class="monthnav">
+          <button id="prev" class="icon-btn" aria-label="Mois précédent">‹</button>
+          <h2 id="monthTitle"></h2>
+          <button id="next" class="icon-btn" aria-label="Mois suivant">›</button>
+        </div>
+        <button id="undoBtn" class="undo-btn" hidden title="Annuler la dernière modification">↶ Annuler</button>
+        <button id="darkBtn" class="dark-btn" type="button" aria-label="Mode sombre" title="Mode sombre"></button>
+        <div class="bell-wrap">
+          <button id="bellBtn" class="bell-btn" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 16 6 10z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span id="bellCount" class="bell-count" hidden></span></button>
+          <div id="bellPanel" class="bell-panel" hidden></div>
+        </div>
+        <div class="actions">
+          <button id="generate" class="primary">Générer<span class="long"> le mois</span></button>
+          <a id="csv" class="btn">Excel</a>
+          <button id="payXlsx" class="admin-only" data-module="salaires" title="Fiche salaires du mois (codes du secrétariat social), remplie depuis l'horaire">Salaires</button>
+          <button id="print">Imprimer</button>
+        </div>
+      </header>
+
+      <!-- Refonte : page « Overview » de l'onglet choisi (encadrés cliquables) -->
+      <section class="rf-overview" id="rfOverview">
+        <div class="rf-titlebar">
+          <h1 id="rfTitle">Overview</h1><span class="rf-chip" title="Mois affiché">🗓</span>
+          <div class="rf-tools">
+            <div class="rf-pill"><button id="rfPrev" aria-label="Mois précédent">‹</button><span id="rfMonth"></span><button id="rfNext" aria-label="Mois suivant">›</button></div>
+          </div>
+        </div>
+        <div class="rf-grid" id="rfGrid"></div>
+      </section>
+      <div id="rfStore"></div>
+
+      <!-- Tableau de bord -->
+      <section class="page" data-page="dashboard" data-title="Tableau de bord" data-sub="Résumé du mois et points à régler.">
+        <div class="kpis" id="dashKpis"></div>
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-head"><h3 id="dashTodayTitle">Aujourd'hui</h3><span class="muted" id="dashTodayDate"></span></div>
+            <div id="dashToday"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Alertes du mois</h3></div>
+            <ul id="warnings" class="warnings"></ul>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>À venir</h3></div>
+            <div id="dashUpcoming"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Actions rapides</h3></div>
+            <div class="quick">
+              <button data-go="sick" class="q"><b>Déclarer une maladie</b><span>Recalcule l'horaire des autres</span></button>
+              <button data-go="formation" class="q"><b>Déclarer une formation</b><span>La personne n'est pas au parking</span></button>
+              <button data-go="requests" class="q"><b>Ajouter une demande</b><span>Horaire, congé, repos, RTT…</span></button>
+              <button data-go="planning" class="q"><b>Voir l'horaire</b><span>Tableau du mois ou jour par jour</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Horaire -->
+      <section class="page" data-page="planning" data-title="Horaire" data-sub="Clique sur une case pour la modifier ; « 🔒 Verrouiller » la garde quand tu régénères. Clique sur l'en-tête d'un jour pour le marquer fermé.">
+        <div class="planning-bar">
+          <div class="viewswitch" role="tablist">
+            <button id="vWeek" role="tab">Semaine</button>
+            <button id="vTable" role="tab">Mois</button>
+            <button id="vDays" role="tab">Jour par jour</button>
+          </div>
+          <div class="weeknav" id="weekNav" hidden>
+            <button id="wPrev" class="icon-btn" aria-label="Semaine précédente">‹</button>
+            <span id="weekTitle"></span>
+            <button id="wNext" class="icon-btn" aria-label="Semaine suivante">›</button>
+            <button id="wToday" class="ghost">Cette semaine</button>
+          </div>
+          <button class="alert-chip" id="alertChip" data-go="dashboard" hidden></button>
+        </div>
+        <div id="rotBar" class="pub-bar draft" hidden><span class="ic">↻</span><span><b>Les groupes de week-end ont changé.</b> Ce mois garde les groupes avec lesquels il a été fait : clique sur « Générer le mois » pour lui appliquer les nouveaux.</span></div>
+        <div id="pubBar" class="pub-bar" hidden></div>
+        <div class="tablewrap card flat" id="tableView"><table id="grid"></table></div>
+        <div class="dayview" id="dayView" hidden></div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <!-- Maladie -->
+      <section class="page" id="sickDlg" data-page="sick" data-title="Maladie" data-sub="Les jours sont marqués « M » et l'horaire des autres est recalculé à partir du premier jour d'absence. Les jours passés et les cases verrouillées 🔒 ne bougent pas.">
+        <div class="card form-card">
+          <h3>Déclarer une maladie</h3>
+          <div id="sickRows" class="entries"></div>
+          <div class="row"><button id="sickAdd">+ Ajouter un autre employé malade</button></div>
+          <label class="check"><input type="checkbox" id="sickRegen" checked> Recalculer l'horaire automatiquement</label>
+          <div class="row"><button id="sickSave" class="primary">Valider</button></div>
+          <div id="sickResult"></div>
+        </div>
+        <div class="card form-card admin-only" id="sickCounterCard">
+          <div class="card-head"><h3>Compteur des maladies</h3><span class="muted" id="sickCounterInfo"></span></div>
+          <div id="sickCounter"></div>
+        </div>
+        <div class="card form-card">
+          <h3>Maladies en cours et à venir</h3>
+          <div id="sickList"></div>
+        </div>
+      </section>
+
+      <!-- Formation -->
+      <section class="page" id="formDlg" data-page="formation" data-title="Formation" data-sub="La personne n'est pas au parking ces jours-là ; l'horaire des autres est recalculé à partir du premier jour.">
+        <div class="card form-card">
+          <h3>Déclarer une formation</h3>
+          <div id="formRows" class="entries"></div>
+          <div class="row"><button id="formAdd">+ Ajouter un autre employé en formation</button></div>
+          <label class="check"><input type="checkbox" id="formRegen" checked> Recalculer l'horaire automatiquement</label>
+          <div class="row"><button id="formSave" class="primary">Valider</button></div>
+          <div id="formResult"></div>
+        </div>
+        <div class="card form-card">
+          <h3>Formations en cours et à venir</h3>
+          <div id="formList"></div>
+        </div>
+      </section>
+
+      <!-- Demandes -->
+      <section class="page" id="reqDlg" data-page="requests" data-title="Demandes" data-sub="Ex. « Ilario voudrait faire 8-16 le jeudi 12 ». Pour un seul jour, mets la même date dans « Du » et « Au ». L'horaire des autres est recalculé en changeant le moins possible.">
+        <div class="card form-card">
+          <h3>Demandes des employés</h3>
+          <div id="reqRows" class="entries"></div>
+          <div class="row"><button id="reqAdd">+ Ajouter une autre demande</button></div>
+          <label class="check"><input type="checkbox" id="reqRegen" checked> Recalculer l'horaire automatiquement</label>
+          <div class="row"><button id="reqSave" class="primary">Valider</button></div>
+          <div id="reqResult"></div>
+        </div>
+      </section>
+
+      <!-- Équipe -->
+      <section class="page" id="teamDlg" data-page="team" data-title="Employés" data-sub="Prénoms et noms de l'équipe, chef terrain et chef de parc. Une personne qui part garde son historique.">
+        <div class="card">
+          <div class="card-head"><h3>Employés</h3></div>
+          <p class="muted" id="teamGroupsInfo">Prénom et nom de chaque personne. « Retirer » pour quelqu'un qui part. Les groupes de week-end se changent dans la carte au-dessus.</p>
+          <div class="emp-list" id="teamList"></div>
+          <div class="row"><button id="teamAdd">+ Ajouter un employé</button><button id="teamSave" class="primary">Enregistrer</button></div>
+          <p id="teamErr" class="team-err" hidden></p>
+          <input type="hidden" id="chefNameInput">
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Chef terrain &amp; chef de parc</h3><button id="teamChefBtn">Modifier</button></div>
+          <div id="teamChefInfo" class="muted"></div>
+        </div>
+      </section>
+
+      <!-- Groupes de week-end -->
+      <section class="page" data-page="groups" data-title="Groupes de week-end" data-sub="Qui est en week-end obligatoire avec qui. L'horaire déjà fait ne change pas : les nouveaux groupes s'appliquent avec « Générer le mois ».">
+        <div class="card grp-card no-bordet">
+          <div class="card-head"><h3>Groupes de week-end</h3><span class="muted" id="grpInfo"></span></div>
+          <p class="muted">Pour chaque groupe, choisis les personnes dans les listes (« + ajouter une personne » pour en mettre autant que tu veux). « + Créer un groupe » en ajoute un. <b>L'horaire déjà fait ne change pas</b> : les nouveaux groupes s'appliquent quand tu cliques sur « Générer le mois ».</p>
+          <div class="grp-board" id="grpBoard"></div>
+          <div class="row"><button id="grpSave" class="primary" disabled>Enregistrer les groupes</button><button id="grpReset" class="ghost" hidden>Annuler les changements</button><span class="team-err" id="grpErr" hidden></span></div>
+        </div>
+      </section>
+
+      <!-- Espace employé -->
+      <section class="page" data-page="access" data-title="Espace employé" data-sub="Inviter chacun dans son espace sur son téléphone : son horaire publié, ses zones et ses heures.">
+        <div class="card" id="teamAccessCard" hidden>
+          <div class="card-head"><h3>Espace employé</h3></div>
+          <p class="muted">Chacun peut avoir son espace sur son téléphone : son horaire publié, l'horaire de l'équipe, ses zones du jour et ses heures (jamais la RH). Invite la personne avec son adresse e-mail : l'outil te donne un lien à lui envoyer par WhatsApp ou SMS.</p>
+          <div class="scroll-x"><table class="list" id="teamAccess"></table></div>
+        </div>
+        <p class="muted access-off">L'espace employé se gère en ligne, avec un compte administrateur.</p>
+      </section>
+
+      <!-- Espace employé -->
+      <section class="page" data-page="me" data-title="Mon espace" data-sub="Ton horaire, l'équipe, tes zones du jour et tes heures.">
+        <div class="me-hero card" id="meHero"></div>
+        <div class="viewswitch me-tabs" id="meTabs" role="tablist">
+          <button data-t="mine" class="on">Horaire</button><button data-t="team">Équipe</button><button data-t="zones">Aujourd'hui</button><button data-t="hours">Heures</button><button data-t="punch">Pointage</button>
+        </div>
+        <div id="meBody"></div>
+      </section>
+
+      <dialog id="puDlg" class="invite-dlg punch-dlg"><form method="dialog" id="puForm">
+        <h3 id="puDlgTitle"></h3>
+        <label>Heure<input type="time" id="puTime" required></label>
+        <label>Raison (facultatif)<input type="text" id="puNote" maxlength="300" placeholder="ex. oubli de pointer, badge…"></label>
+        <div class="row"><button type="button" class="ghost danger" id="puDel">Enlever ce pointage</button><span style="flex:1"></span><button type="button" class="ghost" id="puCancel">Annuler</button><button class="primary" id="puSave">Enregistrer</button></div>
+      </form></dialog>
+      <dialog id="puKioskDlg" class="invite-dlg punch-dlg"><div>
+        <h3>Tablette de pointage</h3>
+        <div id="puKioskBody"></div>
+        <div class="row"><span style="flex:1"></span><button class="ghost" id="puKioskClose">Fermer</button></div>
+      </div></dialog>
+      <dialog id="puSetDlg" class="invite-dlg punch-dlg"><form method="dialog" id="puSetForm">
+        <h3>Alertes du pointage</h3>
+        <label>Retard à partir de (minutes après le début)<input type="number" id="puLate" min="0" max="240"></label>
+        <label>Oubli de pointer (minutes après le début ou la fin)<input type="number" id="puForgot" min="1" max="240"></label>
+        <label>Heures supp à partir de (minutes après la fin)<input type="number" id="puExtra" min="0" max="240"></label>
+        <div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="puSetCancel">Annuler</button><button class="primary">Enregistrer</button></div>
+      </form></dialog>
+
+      <!-- RH -->
+      <!-- Factures : stockage des factures envoyées chaque mois (administrateurs) -->
+      <section class="page" data-page="invoices" data-title="Factures" data-sub="Les factures envoyées chaque mois, rangées par site et par magasin : ajoute les captures ou les PDF. Chaque magasin a sa fiche (numéros SAP, règles de facturation).">
+        <div class="planning-bar">
+          <div class="monthnav">
+            <button id="invPrev" class="icon-btn" aria-label="Mois précédent">‹</button>
+            <h2 id="invTitle"></h2>
+            <button id="invNext" class="icon-btn" aria-label="Mois suivant">›</button>
+          </div>
+        </div>
+        <div id="invBox"></div>
+      </section>
+
+      <section class="page" data-page="hr" data-title="RH" data-sub="Le dossier de chaque personne : remarques, retards et heures. Écris vite ou dicte, l'IA met au propre.">
+        <div class="hrx-bar no-print">
+          <div class="viewswitch" id="hrPeriod" role="tablist">
+            <button data-p="month" class="on">Ce mois</button><button data-p="3m">3 mois</button><button data-p="year">Année</button><button data-p="all">Tout</button>
+          </div>
+          <span class="hrx-period" id="hrPeriodText"></span>
+          <span class="hrx-exports"><button id="hrExportNotes" class="ghost">⬇ Remarques (Excel)</button><button id="hrExportHours" class="ghost">⬇ Heures (Excel)</button></span>
+        </div>
+
+        <!-- Toute l'équipe : une carte par personne -->
+        <div id="hrTeamWrap">
+          <div class="hrx-sum" id="hrTeamSum"></div>
+          <div class="hrx-grid" id="hrTeam"></div>
+        </div>
+
+        <!-- Fiche d'une personne -->
+        <div id="hrSheet" class="hrx-sheet" hidden>
+          <div class="hrx-sheet-bar no-print">
+            <button id="hrBack" class="ghost">← Toute l'équipe</button>
+            <span class="hrx-exports"><button id="hrPdf">⬇ PDF du dossier</button><button id="hrShare">↗ Partager</button></span>
+          </div>
+          <div class="hrx-head" id="hrxHead"></div>
+          <div class="hrx-stats" id="hrxStats"></div>
+          <div class="hrx-cols">
+            <div class="hrx-main">
+              <div class="card hrx-compose no-print">
+                <h3>Ajouter au dossier</h3>
+                <div class="hrx-modes" id="hrxModes">
+                  <button type="button" data-mode="positive" class="pos on">👍 Positif</button>
+                  <button type="button" data-mode="negative" class="neg">👎 Négatif</button>
+                  <button type="button" data-mode="late" class="late">⏰ Retard</button>
+                  <button type="button" data-mode="hours" class="hours">⏱ Heures</button>
+                </div>
+                <div id="hrxLateF" class="hrx-fields" hidden>
+                  <label>Jour <input type="date" id="lateDate"></label>
+                  <label>Arrivé à <input type="time" id="lateTime"></label>
+                  <p class="late-planned" id="latePlanned"></p>
+                </div>
+                <div id="hrxHoursF" class="hrx-fields" hidden>
+                  <label>Type <select id="hoursKind">
+                    <option value="supp">Heures supp (×2 en récup)</option>
+                    <option value="afaire">Heures à faire</option>
+                    <option value="recup">Récup prise</option>
+                    <option value="rattrape">Heures à faire rattrapées</option>
+                  </select></label>
+                  <label>Jour <input type="date" id="hoursDate"></label>
+                  <label>Durée <input type="time" id="hoursDur" value="01:00" step="300"></label>
+                  <p class="late-planned ok" id="hoursPreview"></p>
+                </div>
+                <textarea id="hrxText" rows="3"></textarea>
+                <div class="hrx-attach" data-drop="compose">
+                  <label class="btn ghost">📎 Joindre un fichier<input type="file" id="hrxFiles" multiple hidden></label>
+                  <span class="muted small">ou glisse le fichier ici (mail d'avertissement, PDF, photo…)</span>
+                  <div id="hrxPending" class="hrx-files"></div>
+                </div>
+                <div class="hrx-send">
+                  <span class="hrx-ai">✨ Écris comme ça vient : l'IA met ton texte au propre. Ce que tu as écrit reste dans « Mon texte ».</span>
+                  <button id="hrxSave" class="primary">Enregistrer</button>
+                </div>
+              </div>
+              <div class="card hrx-history">
+                <div class="hrx-tl-head"><h3>Historique</h3><div class="hrx-filter no-print" id="hrxFilter"></div></div>
+                <div id="hrxTodo"></div>
+                <div id="hrxTimeline"></div>
+              </div>
+            </div>
+            <aside class="hrx-side">
+              <div class="card hrx-bilan" id="hrxBilan"></div>
+              <div class="card hrx-hours" id="hrxHours"></div>
+              <div class="card hrx-docs" id="hrxDocs" data-drop="docs"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Étudiants -->
+      <section class="page" data-page="students" data-title="Étudiants" data-sub="Combien d'étudiants peuvent venir. Ils sont ajoutés automatiquement là où il en faut (lignes « Student 1, 2… » de l'horaire).">
+        <div class="card">
+          <h3>Disponibilités par jour</h3>
+          <p class="muted">Jours de match : l'équipe foot = 1 seul employé + des étudiants, tous en horaire foot. S'il n'y a pas assez d'étudiants, une alerte le signale.</p>
+          <table class="list avail" id="availTable"></table>
+          <div class="row"><label>Dimanches d'ouverture du Westland : 1 employé + <input type="number" id="openSunIn" min="0" max="10" style="width:64px"> étudiants (tous en 11-19)</label></div>
+          <div class="row"><label>Équipe foot les jours de match : <input type="number" id="footTeamIn" min="1" max="5" style="width:64px"> personnes au total (1 employé + étudiants)</label></div>
+          <div class="row"><button id="saveAvail" class="primary">Enregistrer</button></div>
+        </div>
+        <div class="card">
+          <h3>Exceptions</h3>
+          <p class="muted">Pour une date précise (examens, vacances scolaires…).</p>
+          <div class="row">
+            <input type="date" id="availDate"><input type="number" id="availN" min="0" max="10" style="width:64px" placeholder="nb">
+            <button id="addAvail">Ajouter l'exception</button>
+          </div>
+          <ul class="availdates" id="availDates"></ul>
+        </div>
+      </section>
+
+      <!-- Matchs & dimanches -->
+      <section class="page" id="matchesDlg" data-page="calendar" data-title="Matchs & dimanches" data-sub="Mis à jour tout seuls chaque jour depuis internet.">
+        <div class="row"><button id="refreshMatches">Mettre à jour depuis internet</button></div>
+        <div class="card">
+          <h3>Matchs d'Anderlecht à domicile</h3>
+          <p class="muted" id="matchesInfo"></p>
+          <table class="list" id="matchList"></table>
+          <h4>Ajouter un match à la main</h4>
+          <div class="row">
+            <input type="date" id="mDate"><input type="time" id="mTime" value="20:45">
+            <input type="text" id="mOpp" placeholder="Adversaire"><button id="addMatch">Ajouter</button>
+          </div>
+          <p class="muted">Horaire foot : coup d'envoi à 20h ou plus → 16-00 · entre 17h et 20h → 15-23 · avant 17h → 11-19.</p>
+        </div>
+        <div class="card">
+          <h3>Dimanches d'ouverture du Westland</h3>
+          <p class="muted" id="openingsInfo"></p>
+          <table class="list" id="openList"></table>
+          <div class="row">
+            <input type="date" id="oDate"><input type="text" id="oLabel" placeholder="Raison (ex. Soldes)"><button id="addOpening">Ajouter un dimanche</button>
+          </div>
+          <p class="muted">Un dimanche d'ouverture : 1 employé + des étudiants, tous en 11-19. L'employé a une récup la semaine suivante.</p>
+        </div>
+      </section>
+
+      <!-- Statistiques -->
+      <!-- Zones & dispatch -->
+      <section class="page" data-page="zones" data-title="Zones &amp; dispatch" data-sub-emp="Répartition des zones et du dispatch, heure par heure." data-sub="Sur le terrain : qui doit être où maintenant, les pauses, les imprévus et les remarques. La journée complète et l'équipe sont dans les autres onglets.">
+        <div class="planning-bar zones-bar">
+          <div class="monthnav">
+            <button id="zPrev" class="icon-btn" aria-label="Jour précédent">‹</button>
+            <h2 id="zTitle"></h2>
+            <button id="zNext" class="icon-btn" aria-label="Jour suivant">›</button>
+          </div>
+          <input type="date" id="zDate" aria-label="Choisir le jour">
+          <button id="zToday">Aujourd'hui</button>
+          <div class="viewswitch ztabs" role="tablist">
+            <button id="ztNow" role="tab" data-ztab="now">Maintenant</button>
+            <button id="ztDay" role="tab" data-ztab="day">Journée</button>
+            <button id="ztTeam" role="tab" data-ztab="team">Équipe</button>
+            <button id="ztMe" role="tab" data-ztab="me">Ma journée</button>
+          </div>
+        </div>
+
+        <!-- Maintenant : le créneau en cours, sur le terrain -->
+        <div id="zNowPane" class="zpane">
+          <div id="zNow"></div>
+        </div>
+
+        <!-- Ma journée : le parcours d'une seule personne, heure par heure -->
+        <div id="zMePane" class="zpane" hidden>
+          <div id="zMe"></div>
+        </div>
+
+        <!-- Journée : le tableau complet -->
+        <div id="zDayPane" class="zpane" hidden>
+          <div class="planning-bar zday-bar">
+            <div class="viewswitch" role="tablist">
+              <button id="zvPeople" role="tab">Par personne</button>
+              <button id="zvZones" role="tab">Par zone</button>
+            </div>
+            <button id="zReset" class="ghost no-emp" title="Enlever les changements faits à la main ce jour-là">Tout remettre en auto</button>
+            <button id="zExport" class="no-emp">Excel du jour</button>
+          </div>
+          <div class="card flat tablewrap" id="zBox"></div>
+          <div class="legend" id="zLegend"></div>
+        </div>
+
+        <!-- Équipe du jour -->
+        <div id="zTeamPane" class="zpane" hidden>
+          <div class="card" id="zTeamCard">
+            <div class="card-head"><h3>Équipe du jour <span id="zTeamCount" class="muted"></span></h3><span id="zTeamSrc" class="chip"></span></div>
+            <p class="muted">L'équipe est reprise de l'horaire du jour : les zones, le dispatch et les pauses se font tout seuls. Pour changer l'équipe, modifie-la puis enregistre. Le chef terrain fait un seul créneau de dispatch dans la journée. Pour un absent ou un retard le jour même, utilise plutôt « Imprévu » dans l'onglet Maintenant.</p>
+            <div id="zTeamRows" class="entries"></div>
+            <div class="row">
+              <button id="zTeamAdd">+ Ajouter une personne</button>
+              <button id="zTeamCopy" class="ghost">Copier l'équipe de la veille</button>
+              <button id="zTeamSave" class="primary">Enregistrer l'équipe</button>
+              <button id="zTeamUse" class="ghost danger">Reprendre l'horaire du jour</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Horaire fixe : à imprimer et plastifier, par horaire et non par prénom -->
+      <section class="page" data-page="fixed" data-title="Horaire fixe" data-sub="Où aller à chaque heure selon son horaire, pour chaque type de journée : à imprimer et plastifier. Clique sur une case pour la changer, ou appui long pour échanger deux horaires.">
+        <div class="planning-bar fixed-bar">
+          <div class="viewswitch" role="tablist" id="fxTypes"></div>
+          <button id="fxNew">+ Créer un jour</button>
+          <button id="fxReset" class="ghost" title="Enlever les changements faits à la main sur ce tableau">Remettre ce tableau en auto</button>
+          <button id="fxExport" class="primary">Excel à imprimer (tous les tableaux)</button>
+        </div>
+        <div class="card" id="fxForm" hidden></div>
+        <div class="row fx-custom" id="fxCustomBar" hidden><span class="chip">Jour créé à la main</span>
+          <button id="fxEdit">Modifier ce jour</button><button id="fxDelete" class="ghost danger">Supprimer ce jour</button></div>
+        <div class="card flat tablewrap" id="fxBox"></div>
+        <p class="muted" id="fxNote"></p>
+        <div class="legend" id="fxLegend"></div>
+      </section>
+
+      <!-- Reporting -->
+      <!-- Agenda : éléments pour l'agenda partagé Outlook des contrôleurs -->
+      <!-- Pointage : QR code de la tablette du local, alertes, corrections, export pour la RH -->
+      <section class="page" data-page="pointage" data-title="Pointage" data-sub="Les arrivées et départs pointés avec le QR code de la tablette du local, comparés à l'horaire : retards, oublis, heures supp. Clique sur une heure pour la corriger.">
+        <div class="punch-top">
+          <div class="me-weeknav"><button class="icon-btn" id="puPrev" aria-label="Mois précédent">‹</button><span id="puMonth"></span><button class="icon-btn" id="puNext" aria-label="Mois suivant">›</button></div>
+          <div class="row"><button id="puXlsx">⬇ Excel pour la RH</button><button class="ghost" id="puKioskBtn">📱 Tablette</button><button class="ghost" id="puSetBtn">⚙ Alertes</button></div>
+        </div>
+        <div id="puPeople"></div>
+        <div id="puDays"></div>
+      </section>
+
+      <section class="page" data-page="agenda" data-title="Agenda" data-sub-emp="Interventions, livraisons, événements et tâches du parking." data-sub="Tickets PLANON, matériel, livraisons, événements, foot, tâches : le titre se fait tout seul, puis « Ajouter à Outlook » ouvre le rendez-vous déjà rempli pour l'agenda partagé EXPLOITATION.">
+        <div class="planning-bar">
+          <div class="monthnav">
+            <button id="agPrev" class="icon-btn" aria-label="Mois précédent">‹</button>
+            <h2 id="agTitle"></h2>
+            <button id="agNext" class="icon-btn" aria-label="Mois suivant">›</button>
+          </div>
+          <button id="agNew" class="primary edit-only">+ Nouvel élément</button>
+        </div>
+        <div id="agBox"></div>
+      </section>
+
+      <section class="page" data-page="log" data-title="Reporting" data-sub-emp="Événements de la journée sur le parking." data-sub="Les événements de la journée, notés au fur et à mesure. Modifiables le jour même ; le soir, envoie le rapport PDF au chef de parc.">
+        <div class="planning-bar log-bar">
+          <div class="monthnav">
+            <button id="lPrev" class="icon-btn" aria-label="Jour précédent">‹</button>
+            <h2 id="lTitle"></h2>
+            <button id="lNext" class="icon-btn" aria-label="Jour suivant">›</button>
+          </div>
+          <button id="lToday">Aujourd'hui</button>
+          <span id="lState" class="chip"></span>
+        </div>
+        <div class="card" id="logNew">
+          <h3>Nouvel événement</h3>
+          <div class="log-types" id="logTypes"></div>
+          <div id="logForm" hidden></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Événements du jour</h3><span id="logCount" class="muted"></span></div>
+          <div class="row" id="logReformRow" hidden><button id="logReform">✨ Reformuler les événements pas encore reformulés</button></div>
+          <div id="logList"></div>
+        </div>
+        <div class="card no-emp">
+          <h3>Rapport de fin de journée</h3>
+          <p class="muted">Un PDF complet : bilan chiffré, points à suivre, tous les événements, retards et remarques RH du jour.</p>
+          <div class="row">
+            <label>Chef terrain <input id="logChief" placeholder="Nom du chef terrain" maxlength="60"></label>
+          </div>
+          <div class="row">
+            <button id="logShare" class="primary">Partager le rapport PDF</button>
+            <button id="logDownload">Télécharger</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Salaires : la fiche du mois pour la RH, ses envois et les réglages -->
+      <section class="page" data-page="salaires" data-title="Salaires" data-sub="La fiche salaires du mois pour la RH : la préparer, l'envoyer, et la renvoyer avec les changements mis en évidence.">
+        <div class="pay-page">
+          <div class="card pay-now">
+            <div class="card-head"><h3>Fiche de <span id="payMonth"></span></h3><span class="chip" id="payStatus"></span></div>
+            <p class="muted" id="payHint"></p>
+            <ol class="pay-steps">
+              <li><span class="n">1</span><div><b>Vérifier la fiche</b><small>Remplie toute seule à partir de l'horaire du mois.</small></div><button id="payDownload">⬇ Télécharger la fiche</button></li>
+              <li><span class="n">2</span><div><b>Envoyer à la RH</b><small>Ouvre Outlook avec le mail prêt ; la fiche se télécharge : glisse-la dans le message.</small></div><button id="payMail" class="primary">📧 Préparer le mail</button></li>
+              <li><span class="n">3</span><div><b>Noter l'envoi</b><small>La fiche suivante montrera en orange ce qui a changé depuis.</small></div><button id="paySent">✓ Marquer comme envoyée</button></li>
+            </ol>
+            <div id="payChanges"></div>
+            <div class="row pay-extra"><button id="payCal" class="ghost">📅 Ajouter à mon agenda</button></div>
+          </div>
+          <div class="card pay-hist-card">
+            <div class="card-head"><h3>Envois du mois</h3></div>
+            <div id="payHistory"></div>
+          </div>
+          <div class="card pay-settings">
+            <div class="card-head"><h3>Réglages</h3></div>
+            <div class="row"><label class="grow">Adresse e-mail de la RH <input id="payEmail" type="email" placeholder="adresse de la RH" autocomplete="off"></label><button id="payEmailSave">Enregistrer l'adresse</button></div>
+            <details class="pay-people">
+              <summary>Infos de chaque personne (nom de famille, statut, catégorie, heures)</summary>
+              <p class="muted">Ce qui est écrit en début de ligne dans la fiche salaires.</p>
+              <div class="scroll-x"><table class="list" id="payList"></table></div>
+              <div class="row"><button id="paySave" class="primary">Enregistrer</button></div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" data-page="stats" data-title="Statistiques" data-sub-emp="Répartition des horaires, des matchs et des dimanches d'ouverture." data-sub="Roulement des matchs et des dimanches d'ouverture, compteurs du mois.">
+        <div class="card">
+          <h3 class="no-bordet-card">Roulement foot ⚽ et dimanches d'ouverture <span class="muted" id="dutySeason"></span></h3>
+          <p class="muted no-emp">Tour de rôle fixe : chaque match (et chaque dimanche d'ouverture) va au suivant de la liste, en sautant ceux qui sont absents ou en week-end obligatoire. Change l'ordre avec ↑ ↓ puis régénère le mois. Les compteurs repartent à zéro chaque saison (juillet → juin).</p>
+          <div class="duty-grid">
+            <div class="scroll-x"><table id="dutyFoot" class="stats"></table></div>
+            <div class="scroll-x"><table id="dutySunday" class="stats"></table></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="no-bordet-card">Matchs de la saison ⚽</h3>
+          <div class="scroll-x"><table id="footStats" class="stats"></table></div>
+        </div>
+        <div class="card">
+          <h3>Compteurs du mois</h3>
+          <div class="scroll-x"><table id="stats" class="stats"></table></div>
+        </div>
+        <div class="card">
+          <h3 class="no-bordet-card">Régularisation</h3>
+          <p class="muted no-emp">Qui a fait plus ou moins d'un horaire que les autres le mois d'avant : « Générer le mois » lui en donne moins ou plus ce mois-ci.</p>
+          <p class="muted emp-only">Équilibre des horaires par rapport au mois précédent.</p>
+          <div class="scroll-x"><table id="gapStats" class="stats"></table></div>
+        </div>
+      </section>
+
+      <!-- Paramètres -->
+      <section class="page" id="settingsDlg" data-page="settings" data-title="Paramètres" data-sub="Roulement des week-ends, semaine du chef terrain et outils du mois.">
+        <div class="card" hidden>
+          <h3>Apparence</h3>
+          <p class="muted">Le choix est gardé sur cet appareil (ordinateur, téléphone) : chacun peut avoir le sien.</p>
+          <div class="theme-pick" id="themePick">
+            <button type="button" data-theme="new"><span class="prev p-new"><i></i><i></i></span><b>Nouveau</b><span class="muted">Clair et aéré, inspiré de Shyfter</span></button>
+            <button type="button" data-theme="classic"><span class="prev p-classic"><i></i><i></i></span><b>Classique</b><span class="muted">L'apparence d'avant</span></button>
+          </div>
+        </div>
+        <div class="card no-bordet">
+          <h3>Roulement des week-ends</h3>
+          <p class="muted">Choisis un samedi et le groupe qui est en week-end ce jour-là. Le reste du roulement se calcule tout seul.</p>
+          <div class="row"><input type="date" id="refSat"><select id="refGroup"></select><button id="saveRotation" class="primary">Enregistrer</button></div>
+        </div>
+        <div class="card no-bordet">
+          <h3>Semaine du lundi au vendredi de <span id="chefName"></span></h3>
+          <div class="row"><select id="chefWeek"></select><button id="saveChef" class="primary">Enregistrer</button></div>
+        </div>
+        <div class="card" id="wsCard" hidden>
+          <h3>Espace de travail</h3>
+          <p class="muted">Tu as accès à plusieurs plannings. Choisis celui à afficher.</p>
+          <div class="row"><select id="wsSelect"></select><button id="wsSwitch">Ouvrir</button></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Historique des modifications</h3><button id="undoBtn2">↶ Annuler la dernière</button></div>
+          <p class="muted">Avant chaque modification (générer, maladie, demande, case…), l'outil garde une copie de l'horaire. Tu peux revenir à l'état d'avant une étape (les 12 dernières).</p>
+          <div class="scroll-x"><table class="list" id="historyList"></table></div>
+        </div>
+        <div class="card" id="accessCard" hidden>
+          <h3>Accès au planning</h3>
+          <p class="muted"><b>Administrateur</b> : tout, y compris RH, accès et sauvegardes · <b>Éditeur</b> : modifie le planning (pas la RH) · <b>Lecteur</b> : consulte seulement.<br>
+            Le compte doit d'abord exister dans Supabase (Authentication → Users → Add user).</p>
+          <div class="scroll-x"><table class="list" id="membersList"></table></div>
+          <div class="row admin-only">
+            <input type="email" id="memberEmail" placeholder="email du compte">
+            <select id="memberRole"><option value="editor">Éditeur</option><option value="viewer">Lecteur</option><option value="admin">Administrateur</option></select>
+            <button id="memberAdd" class="primary">Donner l'accès</button>
+          </div>
+        </div>
+        <div class="card admin-only" id="backupCard" hidden>
+          <div class="card-head"><h3>Sauvegardes</h3><button id="backupNow">Sauvegarder maintenant</button></div>
+          <p class="muted">Une sauvegarde complète (équipe, horaires, RH…) est faite automatiquement chaque lundi à 3h ; les 8 dernières sont gardées. Restaurer remet le planning dans cet état (l'état actuel est d'abord sauvegardé).</p>
+          <div class="scroll-x"><table class="list" id="backupList"></table></div>
+        </div>
+        <div class="card">
+          <h3>Mois affiché</h3>
+          <div class="row">
+            <button id="unlock">Déverrouiller toutes les cases</button>
+            <button id="clear" class="danger">Vider (sauf cases verrouillées)</button>
+          </div>
+          <p class="muted" id="appVersion" hidden></p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="popover" class="popover" hidden></div>
+
+  <!-- Fenêtres -->
+  <!-- Zones : remarque terrain et imprévu (contenu rempli par app.js) -->
+  <div class="rf-modal" id="rfModal" hidden>
+    <div class="rf-sheet" role="dialog" aria-modal="true" aria-labelledby="rfSheetTitle">
+      <div class="rf-sheet-head">
+        <div><h2 id="rfSheetTitle"></h2><p id="rfSheetSub"></p></div>
+        <div class="rf-sheet-tools" id="rfSheetTools"></div>
+        <button class="rf-close" id="rfClose" aria-label="Fermer">✕</button>
+      </div>
+      <div class="rf-sheet-body" id="rfSheetBody"></div>
+    </div>
+  </div>
+
+  <dialog id="zSheet" class="zsheet"><div id="zSheetBody"></div></dialog>
+
+  <dialog id="inviteDlg" class="invite-dlg">
+    <h3 id="invDlgTitle"></h3>
+    <p class="muted">Envoie-lui ce lien. En l'ouvrant, la personne choisit son mot de passe et arrive dans son espace. Le lien ne sert qu'une fois et expire vite : s'il ne marche plus, clique sur « Nouveau lien ».</p>
+    <input id="invDlgLink" readonly>
+    <div class="row"><button class="primary" id="invDlgWa">Envoyer par WhatsApp</button><button id="invDlgCopy">Copier le message</button><button class="ghost" id="invDlgClose">Fermer</button></div>
+    <p class="muted">Ensuite, elle se connecte avec <b id="invDlgEmail"></b> et son mot de passe.</p>
+  </dialog>
+
+  <dialog id="chefDlg">
+    <form method="dialog" class="dlg-head"><h3>Chef terrain</h3><button class="ghost">✕</button></form>
+    <p class="muted">Le chef terrain ne compte pas dans le minimum de personnes par jour.</p>
+    <div class="row">
+      <label>Nom <input type="text" id="chefNameIn"></label>
+      <label>Note <input type="text" id="chefNoteIn" placeholder="ex. Chef Terrain"></label>
+    </div>
+    <div class="row"><label>Horaire <input type="text" id="chefShiftIn" placeholder="11-19" size="7"></label></div>
+    <h4>Jours de travail</h4>
+    <div class="row" id="chefDaysIn"></div>
+    <label class="check"><input type="checkbox" id="chefMonthlyIn"> Une semaine par mois, il travaille du lundi au vendredi (son week-end)</label>
+    <p class="muted">La semaine concernée se choisit dans Paramètres.</p>
+    <h4>Chef de parc</h4>
+    <div class="row"><label>Nom <input type="text" id="parkChiefIn" placeholder="ex. Valentino Van Driessche"></label></div>
+    <p class="muted">Affiché en premier dans l'export Excel, avec « CP » du lundi au vendredi. Laisse vide pour ne pas l'afficher.</p>
+    <div class="row"><button id="chefSave" class="primary">Enregistrer</button></div>
+  </dialog>
+
+  <dialog id="empDlg">
+    <form method="dialog" class="dlg-head"><h3 id="empTitle">Employé</h3><button class="ghost">✕</button></form>
+    <div class="row">
+      <label>Nom <input type="text" id="empName"></label>
+      <label>Note <input type="text" id="empNote" placeholder="ex. CDR"></label>
+    </div>
+    <div class="row"><label>Week-end avec <select id="empGroup"></select></label></div>
+    <div class="row" id="empStartRow"><label>Commence le <input type="date" id="empStart"></label></div>
+    <label class="check"><input type="checkbox" id="empRegen" checked> Recalculer l'horaire automatiquement</label>
+    <div class="row"><button id="empSave" class="primary">Enregistrer</button></div>
+    <div id="empLeaveBox">
+      <h4>Départ (démission, licenciement…)</h4>
+      <p class="muted">La personne n'apparaît plus après son dernier jour, et l'horaire des autres est recalculé. Son historique reste visible dans les mois passés.</p>
+      <div class="row">
+        <label>Dernier jour de travail <input type="date" id="empEnd"></label>
+        <button id="empLeave">Enregistrer le départ</button>
+        <button id="empRejoin">Annuler le départ</button>
+      </div>
+      <h4>Supprimer complètement</h4>
+      <p class="muted">Efface la personne et tout son historique, y compris les mois passés. À utiliser surtout après une erreur de saisie.</p>
+      <div class="row"><button id="empDelete" class="danger">Supprimer définitivement</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="accountDlg">
+    <form method="dialog" class="dlg-head"><h3>Mon compte</h3><button class="ghost">✕</button></form>
+    <p class="muted">Connecté : <b id="accEmail"></b></p>
+    <h4>Changer le mot de passe</h4>
+    <div class="row">
+      <label>Nouveau mot de passe <input type="password" id="accPass" autocomplete="new-password" minlength="6"></label>
+      <button id="accSave" class="primary">Enregistrer</button>
+    </div>
+    <h4>Se déconnecter</h4>
+    <div class="row"><button id="accLogout">Se déconnecter</button></div>
+  </dialog>
+
+  <!-- Espace Lintel (propriétaire de l'outil) : écran à part, par-dessus l'outil -->
+  <div id="lintelApp" class="lintel-app" hidden>
+    <header class="li-top">
+      <div class="li-brand"><svg viewBox="0 0 32 32" class="li-logo" aria-hidden="true"><rect x="3" y="7" width="26" height="6" rx="1.5" fill="#22e58a"/><rect x="6" y="13" width="5" height="13" rx="1" fill="currentColor"/><rect x="21" y="13" width="5" height="13" rx="1" fill="currentColor"/></svg><b>Lintel</b><span class="tag">Tableau de bord</span></div>
+      <nav class="viewswitch" id="liTabs"><button data-lt="clients" class="on">Clients</button><button data-lt="leads">Demandes <i id="liLeadCount" class="li-count" hidden></i></button><button data-lt="content">Contenu du site</button><button data-lt="stats">Chiffres</button></nav>
+      <button class="ghost" id="liLogout">Se déconnecter</button>
+    </header>
+    <main class="li-main" id="liBody"><p class="muted">Chargement…</p></main>
+  </div>
+  <dialog id="liPanel" class="li-panel"><div id="liPanelBody"></div></dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="vendor/qrcode.js"></script>
+  <script src="backend.js?v=20261130171237"></script>
+  <script src="app.js?v=20261130171237"></script>
+</body>
+</html>

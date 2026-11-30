@@ -15,6 +15,10 @@ let data = null;
 
 // Version web : le planning tourne dans la page (window.planningBackend) ; sinon, serveur local.
 const backend = window.planningBackend || null;
+// Page Lintel (lintel.html / app.lintel.be/lintel) : seulement le tableau de bord Lintel, pas le planning.
+const LINTEL_ONLY = !!window.LINTEL_ONLY;
+// Adresse du planning (pour ouvrir l'outil d'un client depuis Lintel).
+const toolBase = () => location.origin + location.pathname.replace(/lintel(\.html)?\/?$/, '').replace(/index\.html$/, '');
 async function call(path, body, q = {}) {
   if (backend) return (await backend.handle(body ? 'POST' : 'GET', path, q, body || {})).json;
   const qs = new URLSearchParams(q).toString();
@@ -115,7 +119,9 @@ function render() {
   renderSite();
   applyWorkspace();
   // Propriétaire de l'outil : à l'ouverture, l'espace Lintel (sauf s'il était dans son outil la dernière fois).
-  if (data.account.platformAdmin && !render.lintelBoot) { render.lintelBoot = true; let w = '1'; try { w = localStorage.getItem('lintel') || '1'; } catch {} if (w === '1' && !data.account.support) setTimeout(() => openLintel(true)); }
+  if (LINTEL_ONLY && !render.lintelBoot) { render.lintelBoot = true; setTimeout(() => openLintel(true)); }
+  // Dépannage demandé depuis Lintel (#support=<espace>) : on ouvre l'outil de ce client.
+  if (data.account.platformAdmin && !LINTEL_ONLY && !render.supportBoot) { render.supportBoot = true; let ws = null; try { ws = sessionStorage.getItem('support'); sessionStorage.removeItem('support'); } catch {} if (ws && ws !== data.account.workspaceId) setTimeout(() => api('/api/lintel/support', { ws }).then(() => go('dashboard')).catch(() => {})); }
   const v = data.view;
   const [y, m] = month.split('-').map(Number);
   $('#monthTitle').textContent = `${MONTHS[m - 1]} ${y}`;
@@ -3728,6 +3734,8 @@ function liMrr() { return li.clients.filter(c => c.status === 'active').reduce((
 
 // Ouvrir / fermer l'espace Lintel (écran à part, par-dessus l'outil).
 function openLintel(on) {
+  // Compte qui n'est pas le propriétaire : pas d'accès au tableau de bord Lintel.
+  if (on && LINTEL_ONLY && data && !data.account.platformAdmin) { $('#lintelApp').hidden = false; document.body.classList.add('in-lintel'); $('#liTabs').hidden = true; $('#liBody').innerHTML = '<div class="card hrx-empty"><span>🔒</span><p>Accès réservé</p><p class="muted">Ce tableau de bord est réservé à Lintel. Connecte-toi avec le compte du propriétaire.</p></div>'; return; }
   $('#lintelApp').hidden = !on;
   document.body.classList.toggle('in-lintel', on);
   try { localStorage.setItem('lintel', on ? '1' : '0'); } catch {}
@@ -3941,8 +3949,7 @@ function liStatsHtml() {
 }
 
 // ----- Événements de l'espace Lintel -----
-$('#lintelOpen').onclick = () => openLintel(true);
-$('#liToTool').onclick = () => openLintel(false);
+$('#liLogout').onclick = async () => { try { await authCall('/api/auth/logout', {}); } catch {} location.reload(); };
 $('#liTabs').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (b) { liTab = b.dataset.lt; renderLintel(); } });
 $('#liBody').addEventListener('click', async e => {
   const t = e.target, card = t.closest('[data-client]');
@@ -4005,7 +4012,9 @@ $('#liPanel').addEventListener('click', async e => {
   }
   if (t.id === 'liSupport') {
     const ws = liPWs || liSel.workspace_id;
-    try { await api('/api/lintel/support', { ws }); $('#liPanel').close(); openLintel(false); go('dashboard'); toast('Outil du client ouvert (dépannage)'); } catch {}
+    // Nouvel onglet : le planning de ce client, ouvert en dépannage (Lintel reste ouvert ici).
+    try { localStorage.setItem('supportReq', JSON.stringify({ ws, at: Date.now() })); } catch {}
+    window.open(toolBase() + '#support=' + encodeURIComponent(ws), '_blank');
   }
 });
 $('#liPanel').addEventListener('change', async e => {
@@ -4043,9 +4052,14 @@ $('#liPanel').addEventListener('submit', async e => {
   }
 });
 // Dépannage : revenir à son propre outil, puis à Lintel.
-$('#supportBack').onclick = async () => { try { await api('/api/lintel/support/leave', {}); openLintel(true); } catch {} };
+$('#supportBack').onclick = async () => { try { await api('/api/lintel/support/leave', {}); } catch {} location.href = toolBase() + 'lintel'; };
 
 // ----- Connexion -----
+if (LINTEL_ONLY) {
+  document.title = 'Lintel';
+  $('#login .logo-wrap').innerHTML = '<svg viewBox="0 0 32 32" class="li-logo" width="44" height="44" aria-label="Lintel"><rect x="3" y="7" width="26" height="6" rx="1.5" fill="#22e58a"/><rect x="6" y="13" width="5" height="13" rx="1" fill="#141713"/><rect x="21" y="13" width="5" height="13" rx="1" fill="#141713"/></svg>';
+  $('#login h2').textContent = 'Lintel · Tableau de bord';
+}
 const loginMsg = (text, ok) => { $('#lMsg').textContent = text || ''; $('#lMsg').classList.toggle('ok', !!ok); };
 function showLogin() {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
@@ -4147,6 +4161,8 @@ if (backend && 'serviceWorker' in navigator) navigator.serviceWorker.register('s
     try { sessionStorage.setItem('deepLink', JSON.stringify({ emp: p.get('rh'), note: p.get('note') || null, file: p.get('fichier') || null })); } catch {}
     history.replaceState(null, '', here + location.search);
   }
+  // Dépannage demandé depuis Lintel (#support=<espace>).
+  if (/(^|&)support=/.test(hash)) { try { sessionStorage.setItem('support', new URLSearchParams(hash).get('support')); } catch {} history.replaceState(null, '', here); }
   // QR code de la tablette de pointage (#pointer=<code>) : vérifié tout de suite, enregistré une fois connecté.
   if (/(^|&)pointer=/.test(hash)) {
     const code = new URLSearchParams(hash).get('pointer');

@@ -1278,3 +1278,6 @@ html body button.li-card:hover { background: var(--surface); }
   .li-ptabs, .li-sites { margin-left: 16px; margin-right: 16px; overflow-x: auto; }
 }
 .mod-off[data-module] { display: none !important; }
+
+/* Page Lintel seule : le planning n'est jamais affiché */
+html.lintel-only .app { display: none !important; }
