@@ -4055,6 +4055,14 @@ $('#liPanel').addEventListener('submit', async e => {
 $('#supportBack').onclick = async () => { try { await api('/api/lintel/support/leave', {}); } catch {} location.href = toolBase() + 'lintel'; };
 
 // ----- Connexion -----
+// Sur app.lintel.be (l'outil vendu par Lintel), la connexion est aux couleurs de Lintel ; le nom et le logo
+// de l'entreprise n'apparaissent qu'une fois connecté. L'ancienne adresse d'Interparking garde son logo.
+const LINTEL_HOST = /(^|\.)lintel\.be$/.test(location.hostname);
+if (LINTEL_HOST && !LINTEL_ONLY) {
+  document.title = 'Lintel';
+  $('#login .logo-wrap').innerHTML = '<svg viewBox="0 0 32 32" class="li-logo" width="44" height="44" aria-label="Lintel"><rect x="3" y="7" width="26" height="6" rx="1.5" fill="#22e58a"/><rect x="6" y="13" width="5" height="13" rx="1" fill="#f4f1ea"/><rect x="21" y="13" width="5" height="13" rx="1" fill="#f4f1ea"/></svg>';
+  $('#login h2').textContent = 'Connexion à votre espace';
+}
 if (LINTEL_ONLY) {
   document.title = 'Lintel';
   $('#login .logo-wrap').innerHTML = '<svg viewBox="0 0 32 32" class="li-logo" width="44" height="44" aria-label="Lintel"><rect x="3" y="7" width="26" height="6" rx="1.5" fill="#22e58a"/><rect x="6" y="13" width="5" height="13" rx="1" fill="#f4f1ea"/><rect x="21" y="13" width="5" height="13" rx="1" fill="#f4f1ea"/></svg>';
