@@ -106,6 +106,10 @@ html.dark .pu-kqr img { background: var(--surface); }
 html.dark .punch-done .pd-box { background: var(--surface, var(--surface)); }
 html.dark .punch-done .pd-ico { color: #ffffff; }
 html.dark body button.pu-time.fixed { background: #423813; border-color: #746532; }
+html.dark .li-st.active { background: #134127; color: #bff8db; }
+html.dark .li-st.trial { background: #12213e; color: #7d9bee; }
+html.dark .li-st.suspended { background: #401613; color: #f19a93; }
+html.dark .li-late { color: #f19a93; }
 
 /* ----- depuis theme-shyfter.css ----- */
 html.dark.theme-new button, html.dark.theme-new .btn { color: #cdd4e0; }

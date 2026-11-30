@@ -111,6 +111,7 @@ $('#siteSwitch').addEventListener('click', async e => {
 function render() {
   if (data.account && data.account.role === 'employee') return renderEmployee();
   document.body.classList.remove('employee');
+  document.body.classList.toggle('platform', !!(data.account && data.account.platformAdmin));
   renderSite();
   const v = data.view;
   const [y, m] = month.split('-').map(Number);
@@ -3660,6 +3661,203 @@ function mePunchHtml() {
       <p class="hint">${last && last.kind === 'in' ? 'En partant, scanne à nouveau le QR code de la tablette pour ton départ.' : 'Pour pointer, scanne le QR code de la tablette du local avec l\'appareil photo de ton téléphone.'}</p></div>
     <div class="card"><h3>Ce mois-ci</h3>${myPunch.days.length ? `<ul class="me-hlist">${myPunch.days.map(d => `<li><span>${puDate(d.date)}</span><span class="pu-line">${d.punches.map(line).join(' ')}</span></li>`).join('')}</ul>` : '<p class="muted">Rien pour le moment.</p>'}</div>`;
 }
+
+// ----- Back-office Lintel (propriétaire de l'outil) : clients, demandes du site, contenu du site, chiffres -----
+let liTab = 'clients', li = null, liLeadFilter = 'open', liTextQ = '', liTexts = null, liEdit = null;
+const LI_STATUS = { trial: 'Essai', active: 'Actif', suspended: 'Suspendu', ended: 'Terminé' };
+const LI_LEAD = { new: 'Nouvelle', contacted: 'Contactée', demo: 'Démo faite', quote: 'Devis envoyé', won: 'Signée', lost: 'Perdue' };
+const SITE_URL = 'https://lintel.be';
+const eur = n => (Number(n) || 0).toLocaleString('fr-BE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
+const dmyIso = d => d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('fr-BE') : '';
+const liToday = () => new Date().toLocaleDateString('sv', { timeZone: 'Europe/Brussels' });
+const liContent = key => { const c = li && li.content.find(x => x.key === key); return c ? c.value : undefined; };
+async function loadLintel() {
+  try { li = await getApi('/api/lintel', {}); } catch (e) { $('#liBody').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  renderLintel();
+}
+function renderLintel() {
+  document.querySelectorAll('#liTabs [data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === liTab));
+  if (!li) return;
+  $('#liBody').innerHTML = liTab === 'clients' ? liClientsHtml() : liTab === 'leads' ? liLeadsHtml() : liTab === 'content' ? liContentHtml() : liStatsHtml();
+  if (liTab === 'content') liLoadTexts();
+}
+const usageOf = ws => (li.usage || []).find(u => u.workspace_id === ws);
+function liMrr() { return li.clients.filter(c => c.status === 'active').reduce((s, c) => s + Number(c.monthly_price) * (c.sites || 1), 0); }
+function liClientsHtml() {
+  const today = liToday();
+  const active = li.clients.filter(c => c.status === 'active').length, trial = li.clients.filter(c => c.status === 'trial').length;
+  const late = li.clients.filter(c => c.status === 'active' && c.paid_until && c.paid_until < today).length;
+  const rows = li.clients.map(c => {
+    const u = usageOf(c.workspace_id), lateC = c.status === 'active' && c.paid_until && c.paid_until < today;
+    return `<tr><td><b>${esc(c.company)}</b><small class="muted">${esc(c.sector || '')}</small></td>
+      <td>${esc(c.contact_name || '')}<small class="muted">${esc(c.contact_email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}</small></td>
+      <td>${Number(c.monthly_price) ? `${eur(c.monthly_price)} / mois${c.sites > 1 ? ` × ${c.sites} sites` : ''}` : `<span class="muted">${esc(c.plan || '—')}</span>`}</td>
+      <td><span class="li-st ${c.status}">${LI_STATUS[c.status] || c.status}</span></td>
+      <td>${c.paid_until ? `<span class="${lateC ? 'li-late' : ''}">${dmyIso(c.paid_until)}${lateC ? ' · en retard' : ''}</span>` : '<span class="muted">—</span>'}</td>
+      <td>${u ? `${u.team} pers. · ${u.members} compte${u.members > 1 ? 's' : ''}${u.employees ? ` + ${u.employees} employé${u.employees > 1 ? 's' : ''}` : ''}<small class="muted">${u.last_change ? 'actif le ' + dmyIso(u.last_change) : 'jamais ouvert'}</small>` : '<span class="muted">—</span>'}</td>
+      <td class="li-act"><button class="ghost" data-cedit="${c.id}">Modifier</button><button class="ghost" data-clink="${c.id}">🔗 Lien</button></td></tr>`;
+  }).join('');
+  return `<div class="hrx-stats li-kpis"><div><span>Clients actifs</span><b>${active}</b><small>${trial ? trial + ' en essai' : 'abonnement en cours'}</small></div>
+      <div><span>Revenu mensuel</span><b>${eur(liMrr())}</b><small>abonnements actifs, HTVA</small></div>
+      <div class="${late ? 'neg' : ''}"><span>Paiements en retard</span><b>${late}</b><small>« payé jusqu'au » dépassé</small></div></div>
+    <div class="card"><div class="card-head"><h3>Clients</h3><button class="primary" id="liNew">+ Nouveau client</button></div>
+      ${li.clients.length ? `<div class="li-scroll"><table class="list li-table"><tr><th>Entreprise</th><th>Contact</th><th>Abonnement</th><th>Statut</th><th>Payé jusqu'au</th><th>Utilisation</th><th></th></tr>${rows}</table></div>` : '<p class="muted">Pas encore de client.</p>'}
+      <p class="hint">« Nouveau client » crée son espace vierge et son compte : tu reçois un lien de connexion à lui envoyer. Quand il paie, avance « Payé jusqu'au ».</p></div>`;
+}
+function liClientForm(c, lead) {
+  const v = k => esc(c ? c[k] ?? '' : '');
+  const price = c ? c.monthly_price : (liContent('price') ?? 149), setup = c ? c.setup_price : (liContent('setup') ?? 990);
+  $('#liDlgBody').innerHTML = `<h3>${c ? 'Modifier ' + esc(c.company) : 'Nouveau client'}</h3>
+    <form id="liClientForm" class="li-form">
+      <label class="wide">Entreprise<input name="company" required maxlength="120" value="${c ? v('company') : esc(lead ? lead.company : '')}"></label>
+      <label>Contact<input name="contact_name" maxlength="120" value="${c ? v('contact_name') : esc(lead ? lead.name : '')}"></label>
+      <label>E-mail ${c ? '' : '(son identifiant)'}<input name="contact_email" type="email" required maxlength="200" value="${c ? v('contact_email') : esc(lead ? lead.email : '')}"></label>
+      <label>Téléphone<input name="phone" maxlength="40" value="${c ? v('phone') : esc(lead ? lead.phone : '')}"></label>
+      <label>Secteur<input name="sector" maxlength="80" value="${c ? v('sector') : esc(lead ? lead.sector : '')}"></label>
+      <label>Formule<input name="plan" maxlength="40" value="${c ? v('plan') : 'standard'}"></label>
+      <label>Prix / mois / site (€ HTVA)<input name="monthly_price" type="number" min="0" step="0.01" value="${esc(price)}"></label>
+      <label>Nombre de sites<input name="sites" type="number" min="1" max="99" value="${c ? v('sites') : 1}"></label>
+      <label>Mise en place (€ HTVA)<input name="setup_price" type="number" min="0" step="0.01" value="${esc(setup)}"></label>
+      <label>Statut<select name="status">${Object.entries(LI_STATUS).map(([k, l]) => `<option value="${k}" ${(c ? c.status : 'active') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${c ? `<label>Client depuis<input name="started_on" type="date" value="${v('started_on')}"></label>` : ''}
+      <label>Payé jusqu'au<input name="paid_until" type="date" value="${c ? v('paid_until') : ''}"></label>
+      <label class="wide">Notes<textarea name="notes" rows="3" maxlength="4000">${c ? v('notes') : esc(lead ? [lead.size && 'Taille : ' + lead.size, lead.interests && 'Intérêts : ' + lead.interests, lead.message].filter(Boolean).join('\n') : '')}</textarea></label>
+      <div class="row wide"><span style="flex:1"></span><button type="button" class="ghost" id="liCancel">Annuler</button><button class="primary">${c ? 'Enregistrer' : 'Créer son espace'}</button></div>
+    </form>`;
+  liEdit = { id: c ? c.id : null, leadId: lead ? lead.id : null };
+  $('#liDlg').showModal();
+}
+function liShowLink(r, company) {
+  const msg = `Bonjour,\n\nVotre espace Lintel${company ? ' pour ' + company : ''} est prêt. Ouvrez ce lien pour choisir votre mot de passe :\n${r.link}\n\nVous vous connecterez ensuite avec ${r.email} et ce mot de passe.\n\nÀ bientôt !`;
+  $('#liDlgBody').innerHTML = `<h3>Lien de connexion${company ? ' · ' + esc(company) : ''}</h3>
+    <p class="muted">Envoie ce lien à <b>${esc(r.email)}</b>. En l'ouvrant, la personne choisit son mot de passe et arrive dans son espace. Le lien ne sert qu'une fois : s'il ne marche plus, refais « 🔗 Lien ».</p>
+    <input id="liLink" readonly value="${esc(r.link)}">
+    <div class="row"><a class="btn primary" href="mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent('Votre espace Lintel')}&body=${encodeURIComponent(msg)}">📧 Préparer l'e-mail</a>
+      <button id="liCopy">Copier le message</button><span style="flex:1"></span><button class="ghost" id="liCancel">Fermer</button></div>`;
+  $('#liCopy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copié'); } catch { $('#liLink').select(); } };
+  if (!$('#liDlg').open) $('#liDlg').showModal();
+}
+function liLeadsHtml() {
+  const open = l => !['won', 'lost'].includes(l.status);
+  const list = li.leads.filter(l => liLeadFilter === 'all' || (liLeadFilter === 'open' ? open(l) : l.status === liLeadFilter));
+  const n = li.leads.filter(l => l.status === 'new').length;
+  return `<div class="row li-filter">${[['open', 'À suivre'], ['new', 'Nouvelles' + (n ? ` (${n})` : '')], ['won', 'Signées'], ['lost', 'Perdues'], ['all', 'Toutes']].map(([k, l]) => `<button class="${liLeadFilter === k ? 'primary' : 'ghost'}" data-lf="${k}">${l}</button>`).join('')}</div>
+    ${list.length ? list.map(l => `<div class="card li-lead ${l.status}">
+      <div class="card-head"><h3>${esc(l.company || l.name || l.email)}${l.status === 'new' ? ' <span class="chip">Nouvelle</span>' : ''}</h3><span class="muted small">${new Date(l.created_at).toLocaleString('fr-BE', { dateStyle: 'short', timeStyle: 'short' })}${l.lang && l.lang !== 'fr' ? ' · ' + esc(l.lang.toUpperCase()) : ''}</span></div>
+      <div class="li-lead-grid"><div>${l.name ? `<b>${esc(l.name)}</b><br>` : ''}<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? ` · <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ''}
+          <div class="li-tags">${[l.sector, l.size && l.size + ' personnes', ...(l.interests || '').split(/\s*,\s*/)].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+          ${l.message ? `<p class="li-msg">${esc(l.message)}</p>` : ''}</div>
+        <div class="li-lead-side"><label>Suivi<select data-lstatus="${l.id}">${Object.entries(LI_LEAD).map(([k, t]) => `<option value="${k}" ${l.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label>Notes<textarea data-lnotes="${l.id}" rows="2" placeholder="Rappelé le…, démo prévue le…">${esc(l.notes || '')}</textarea></label>
+          ${l.client_id ? '<span class="li-st active">Client créé</span>' : `<button class="ghost" data-lclient="${l.id}">→ Créer le client</button>`}</div></div></div>`).join('')
+      : `<div class="card hrx-empty"><span>📨</span><p>Aucune demande ici.</p><p class="muted">Les demandes envoyées par le formulaire de lintel.be arrivent ici.</p></div>`}`;
+}
+function liContentHtml() {
+  const price = liContent('price'), setup = liContent('setup'), email = liContent('email'), ref = liContent('showReference');
+  return `<div class="card"><h3>Prix et contact</h3>
+      <form id="liBasics" class="li-form">
+        <label>Abonnement « à partir de » (€ / mois / site)<input name="price" type="number" min="0" step="1" value="${esc(price ?? '')}" placeholder="valeur du site"></label>
+        <label>Mise en place « dès » (€)<input name="setup" type="number" min="0" step="1" value="${esc(setup ?? '')}" placeholder="valeur du site"></label>
+        <label>Adresse des demandes<input name="email" type="email" value="${esc(email ?? '')}" placeholder="valeur du site"></label>
+        <label class="check"><input type="checkbox" name="showReference" ${ref ? 'checked' : ''}> Citer Interparking / Westland comme référence (seulement avec leur accord)</label>
+        <div class="row wide"><span style="flex:1"></span><button class="primary">Enregistrer</button></div>
+      </form><p class="hint">Un champ vide garde la valeur écrite dans le site. Les changements sont visibles sur lintel.be au prochain chargement de la page.</p></div>
+    <div class="card"><div class="card-head"><h3>Textes du site</h3><input id="liTextQ" type="search" placeholder="Chercher un texte (ex. « prix », « démo »)…" value="${esc(liTextQ)}"></div>
+      <div id="liTexts"><p class="muted">Chargement des textes de lintel.be…</p></div></div>`;
+}
+async function liLoadTexts() {
+  if (!liTexts) {
+    try { const r = await fetch(SITE_URL + '/textes.json', { cache: 'no-store' }); if (!r.ok) throw 0; liTexts = await r.json(); }
+    catch { if ($('#liTexts')) $('#liTexts').innerHTML = '<p class="muted">Les textes du site ne sont pas encore lisibles depuis le back-office (fichier textes.json de lintel.be).</p>'; return; }
+  }
+  liRenderTexts();
+}
+function liRenderTexts() {
+  if (!$('#liTexts') || !liTexts) return;
+  const q = liTextQ.trim().toLowerCase(), fr = liTexts.fr || {};
+  const keys = Object.keys(fr).filter(k => !q || k.toLowerCase().includes(q) || ['fr', 'nl', 'en'].some(l => String((liTexts[l] || {})[k] || '').toLowerCase().includes(q) || String(liContent(`text.${l}.${k}`) || '').toLowerCase().includes(q)));
+  const changed = keys.filter(k => ['fr', 'nl', 'en'].some(l => liContent(`text.${l}.${k}`) !== undefined));
+  const show = (q ? keys : changed).slice(0, 40);
+  $('#liTexts').innerHTML = (q ? '' : `<p class="muted">${changed.length ? 'Textes modifiés :' : 'Aucun texte modifié. Cherche un texte pour le changer.'}</p>`)
+    + show.map(k => `<div class="li-text"><code>${esc(k)}</code>${['fr', 'nl', 'en'].map(l => { const o = liContent(`text.${l}.${k}`);
+      return `<label><span>${l.toUpperCase()}${o !== undefined ? ' · modifié' : ''}</span><textarea rows="2" data-tk="${esc(k)}" data-tl="${l}" placeholder="${esc((liTexts[l] || {})[k] || '')}">${esc(o ?? '')}</textarea></label>`; }).join('')}
+      <div class="row"><span class="muted small">Vide = texte d'origine du site.</span><span style="flex:1"></span><button class="primary" data-tsave="${esc(k)}">Enregistrer</button></div></div>`).join('')
+    + (q && keys.length > 40 ? `<p class="muted">${keys.length - 40} autres résultats : précise ta recherche.</p>` : '') + (q && !keys.length ? '<p class="muted">Aucun texte trouvé.</p>' : '');
+}
+function liStatsHtml() {
+  const mrr = liMrr(), y = liToday().slice(0, 4), ym = liToday().slice(0, 7);
+  const setupYear = li.clients.filter(c => String(c.started_on || '').startsWith(y)).reduce((s, c) => s + Number(c.setup_price), 0);
+  const leadsM = li.leads.filter(l => l.created_at.slice(0, 7) === ym), won = li.leads.filter(l => l.status === 'won').length, closed = li.leads.filter(l => ['won', 'lost'].includes(l.status)).length;
+  const byStatus = Object.entries(LI_LEAD).map(([k, t]) => [t, li.leads.filter(l => l.status === k).length]).filter(x => x[1]);
+  return `<div class="hrx-stats li-kpis"><div><span>Revenu mensuel</span><b>${eur(mrr)}</b><small>abonnements actifs, HTVA</small></div>
+      <div><span>Sur un an</span><b>${eur(mrr * 12)}</b><small>au rythme actuel</small></div>
+      <div><span>Mises en place ${y}</span><b>${eur(setupYear)}</b><small>clients arrivés cette année</small></div>
+      <div><span>Demandes ce mois</span><b>${leadsM.length}</b><small>${closed ? Math.round(100 * won / closed) + ' % signées (sur les demandes clôturées)' : 'pas encore de demande clôturée'}</small></div></div>
+    <div class="card"><h3>Demandes par étape</h3>${byStatus.length ? `<div class="li-tags">${byStatus.map(([t, n]) => `<span class="tag">${t} : <b>${n}</b></span>`).join('')}</div>` : '<p class="muted">Pas encore de demande.</p>'}</div>
+    <div class="card"><h3>Utilisation de l'outil</h3><div class="li-scroll"><table class="list li-table"><tr><th>Espace</th><th>Client</th><th>Équipe</th><th>Comptes</th><th>Employés invités</th><th>Dernière modification</th></tr>
+      ${(li.usage || []).map(u => { const c = li.clients.find(x => x.workspace_id === u.workspace_id); return `<tr><td><b>${esc(u.name)}</b></td><td>${c ? esc(c.company) : '<span class="muted">—</span>'}</td><td>${u.team}</td><td>${u.members}</td><td>${u.employees}</td><td>${u.last_change ? dmyIso(u.last_change) : '<span class="muted">jamais</span>'}</td></tr>`; }).join('')}</table></div></div>`;
+}
+$('#lintelOpen').onclick = () => { go('lintel'); renderLintel(); loadLintel(); };
+$('#liTabs').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (b) { liTab = b.dataset.lt; renderLintel(); } });
+$('#liBody').addEventListener('click', async e => {
+  const t = e.target;
+  if (t.id === 'liNew') return liClientForm(null, null);
+  if (t.dataset.cedit) return liClientForm(li.clients.find(c => String(c.id) === t.dataset.cedit), null);
+  if (t.dataset.clink) {
+    const c = li.clients.find(x => String(x.id) === t.dataset.clink);
+    const email = prompt(`Lien de connexion pour ${c.company} : adresse e-mail de la personne`, c.contact_email || '');
+    if (!email) return;
+    try { liShowLink(await invApi('/api/lintel/client/link', { id: c.id, email }), c.company); } catch {}
+    return;
+  }
+  if (t.dataset.lf) { liLeadFilter = t.dataset.lf; return renderLintel(); }
+  if (t.dataset.lclient) return liClientForm(null, li.leads.find(l => String(l.id) === t.dataset.lclient));
+  if (t.dataset.tsave) {
+    const k = t.dataset.tsave;
+    try {
+      for (const ta of document.querySelectorAll(`#liTexts textarea[data-tk="${CSS.escape(k)}"]`)) {
+        const key = `text.${ta.dataset.tl}.${k}`, val = ta.value.trim(), old = liContent(key);
+        if ((old ?? '') === val) continue;
+        await invApi('/api/lintel/content/save', val ? { key, value: val } : { key });
+      }
+      toast('Texte enregistré'); await loadLintel();
+    } catch {}
+  }
+});
+$('#liBody').addEventListener('change', async e => {
+  const t = e.target;
+  try {
+    if (t.dataset.lstatus) { await invApi('/api/lintel/lead/save', { id: t.dataset.lstatus, status: t.value }); li.leads.find(l => String(l.id) === t.dataset.lstatus).status = t.value; toast('Suivi enregistré'); }
+    if (t.dataset.lnotes) { await invApi('/api/lintel/lead/save', { id: t.dataset.lnotes, notes: t.value }); li.leads.find(l => String(l.id) === t.dataset.lnotes).notes = t.value; toast('Note enregistrée'); }
+  } catch {}
+});
+$('#liBody').addEventListener('input', e => { if (e.target.id === 'liTextQ') { liTextQ = e.target.value; liRenderTexts(); } });
+$('#liBody').addEventListener('submit', async e => {
+  if (e.target.id !== 'liBasics') return;
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    for (const k of ['price', 'setup']) { const v = String(f.get(k) || '').trim(); await invApi('/api/lintel/content/save', v === '' ? { key: k } : { key: k, value: Number(v) }); }
+    const em = String(f.get('email') || '').trim(); await invApi('/api/lintel/content/save', em ? { key: 'email', value: em } : { key: 'email' });
+    await invApi('/api/lintel/content/save', { key: 'showReference', value: f.get('showReference') === 'on' });
+    toast('Contenu du site enregistré'); await loadLintel();
+  } catch {}
+});
+$('#liDlg').addEventListener('click', e => { if (e.target.id === 'liCancel') $('#liDlg').close(); });
+$('#liDlg').addEventListener('submit', async e => {
+  if (e.target.id !== 'liClientForm') return;
+  e.preventDefault();
+  const client = Object.fromEntries(new FormData(e.target));
+  try {
+    if (liEdit.id) { await invApi('/api/lintel/client/save', { id: liEdit.id, client }); $('#liDlg').close(); toast('Client enregistré'); }
+    else {
+      const r = await invApi('/api/lintel/client/create', { leadId: liEdit.leadId, client: { company: client.company, contactName: client.contact_name, email: client.contact_email, phone: client.phone, sector: client.sector,
+        plan: client.plan, monthlyPrice: client.monthly_price, sites: client.sites, setupPrice: client.setup_price, status: client.status, paidUntil: client.paid_until, notes: client.notes } });
+      liShowLink(r, client.company);
+    }
+    await loadLintel();
+  } catch {}
+});
 
 // ----- Connexion -----
 const loginMsg = (text, ok) => { $('#lMsg').textContent = text || ''; $('#lMsg').classList.toggle('ok', !!ok); };
