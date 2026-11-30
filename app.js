@@ -3751,7 +3751,7 @@ function openLintel(on) {
 async function loadLintel() {
   try { li = await getApi('/api/lintel', {}); } catch (e) { $('#liBody').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   renderLintel();
-  if (liSel && $('#liPanel').open) renderPanel();
+  if (liSel && $('#liPanel').open && !$('#liPanel').contains(document.activeElement)) renderPanel();
 }
 function renderLintel() {
   document.querySelectorAll('#liTabs [data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === liTab));
@@ -3783,9 +3783,12 @@ function liClientsHtml() {
 }
 
 // ----- Réglages d'un client (grande fenêtre) -----
+const liMemberCache = {};
 function openPanel(c, tab = 'infos') {
-  liSel = c; liPTab = tab; liMembers = null; liLinkOut = null; liPWs = c && c.workspace_id;
+  liSel = c; liPTab = tab; liLinkOut = null; liPWs = c && c.workspace_id;
+  liMembers = liPWs ? liMemberCache[liPWs] || null : null;
   renderPanel();
+  if (liPWs && !liMembers) liLoadMembers();
   if (!$('#liPanel').open) $('#liPanel').showModal();
 }
 function renderPanel() {
@@ -3801,7 +3804,13 @@ function renderPanel() {
     <div class="li-p-body">${!c || liPTab === 'infos' ? liInfosHtml(c) : liPTab === 'accounts' ? liAccountsHtml(c) : liPTab === 'menus' ? liMenusHtml() : liLookHtml()}</div>
     ${c && c.workspace_id ? `<div class="li-p-foot"><span class="muted small">Dépannage : ouvre l'outil de l'entreprise comme son administrateur.</span><button id="liSupport">🛠 Ouvrir son outil</button></div>` : ''}`;
   if (c && liPTab === 'accounts' && !liMembers) liLoadMembers();
-  if (c && liPTab === 'look') setTimeout(liPreview);
+  if (c && liPTab === 'look') liPreview();
+}
+// Seulement le contenu de l'onglet (après le chargement des comptes).
+function renderPanelBody() {
+  const c = liSel && li.clients.find(x => x.id === liSel.id), body = $('#liPanelBody .li-p-body');
+  if (!c || !body || liPTab !== 'accounts') return renderPanel();
+  body.innerHTML = liAccountsHtml(c);
 }
 function liInfosHtml(c) {
   const lead = !c ? liNewLead : null;
@@ -3839,8 +3848,12 @@ function liLinkHtml(r) {
       <button type="button" id="liCopy">Copier le message</button></div></div>`;
 }
 async function liLoadMembers() {
-  try { liMembers = (await invApi('/api/lintel/members', { ws: liPWs })).members; } catch { liMembers = []; }
-  if (liPTab === 'accounts') renderPanel();
+  const ws = liPWs;
+  if (liLoadMembers.busy === ws) return; liLoadMembers.busy = ws;
+  let list = [];
+  try { list = (await invApi('/api/lintel/members', { ws })).members; } catch {}
+  liLoadMembers.busy = null; liMemberCache[ws] = list;
+  if (ws === liPWs) { liMembers = list; if (liPTab === 'accounts') renderPanelBody(); }
 }
 function liAccountsHtml(c) {
   const people = Object.fromEntries(((data && data.account && data.account.workspaceId === liPWs && data.config) ? data.config.employees : []).map(e => [e.id, e.name]));
@@ -3927,8 +3940,9 @@ function liContentHtml() {
 }
 async function liLoadTexts() {
   if (!liTexts) {
-    try { const r = await fetch(SITE_URL + '/textes.json', { cache: 'no-store' }); if (!r.ok) throw 0; liTexts = await r.json(); }
-    catch { if ($('#liTexts')) $('#liTexts').innerHTML = '<p class="muted">Les textes du site ne sont pas encore lisibles depuis Lintel (fichier textes.json de lintel.be).</p>'; return; }
+    if (liLoadTexts.failed) { if ($('#liTexts')) $('#liTexts').innerHTML = '<p class="muted">Les textes du site ne sont pas encore lisibles depuis Lintel (fichier textes.json de lintel.be).</p>'; return; }
+    try { const r = await fetch(SITE_URL + '/textes.json', { cache: 'no-store', signal: AbortSignal.timeout(5000) }); if (!r.ok) throw 0; liTexts = await r.json(); }
+    catch { liLoadTexts.failed = true; if ($('#liTexts')) $('#liTexts').innerHTML = '<p class="muted">Les textes du site ne sont pas encore lisibles depuis Lintel (fichier textes.json de lintel.be).</p>'; return; }
   }
   liRenderTexts();
 }
@@ -4002,8 +4016,8 @@ $('#liBody').addEventListener('submit', async e => {
 $('#liPanel').addEventListener('click', async e => {
   const t = e.target;
   if (t.id === 'liPClose') return $('#liPanel').close();
-  if (t.dataset.pt) { liPTab = t.dataset.pt; liLinkOut = null; liPreview.logo = undefined; renderPanel(); if (liPTab === 'look') liPreview(); return; }
-  if (t.dataset.pws) { liPWs = t.dataset.pws; liMembers = null; liLinkOut = null; liPreview.logo = undefined; renderPanel(); if (liPTab === 'look') liPreview(); return; }
+  if (t.dataset.pt) { liPTab = t.dataset.pt; liLinkOut = null; liPreview.logo = undefined; renderPanel(); return; }
+  if (t.dataset.pws) { liPWs = t.dataset.pws; liMembers = liMemberCache[liPWs] || null; liLinkOut = null; liPreview.logo = undefined; renderPanel(); return; }
   if (t.id === 'liCopy') { try { await navigator.clipboard.writeText(liLinkOut.msg); toast('Message copié'); } catch {} return; }
   if (t.dataset.addm) {
     const f = $('#liClientForm'), d = new Date((f.paid_until.value || liToday()) + 'T12:00:00');
