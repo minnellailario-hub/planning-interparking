@@ -51,7 +51,8 @@ const initials = name => String(name || '').split(/\s+/).filter(Boolean).slice(0
 const fullTimes = label => innerWidth < 700 ? String(label || '') : String(label || '').replace(/(\d{1,2})\s*-\s*(\d{1,2})/, (_, a, b) => `${a.padStart(2, '0')}:00 – ${(b === '0' || b === '00' ? '00' : b).padStart(2, '0')}:00`);
 function cellHtml(c, isChef, wide = false) {
   if (!c) return '';
-  if (c.kind === 'off') return `<span class="c-${c.code}">${wide ? OFF[c.code] || c.code : SHORT[c.code] || c.code}</span>`;
+  // Téléphone : codes courts (R, WE, CG…) pour que la semaine tienne dans l'écran.
+  if (c.kind === 'off') return `<span class="c-${c.code}">${wide && innerWidth >= 700 ? OFF[c.code] || c.code : SHORT[c.code] || c.code}</span>`;
   const dur = shiftDur(c.label);
   // Vue semaine : le ⚽ passe sous les heures (« 8h · Foot ») pour que les heures restent entières.
   const foot = wide && c.shift === 'FOOT';
@@ -147,7 +148,7 @@ function render() {
   h += '</tr></thead><tbody>';
   const firstEmp = v.rows.findIndex(r => !r.isChef && !r.isParkChief);
   v.rows.forEach((r, k) => {
-    h += `<tr class="${r.isChef || r.isParkChief ? 'chef' : k === firstEmp && k > 0 ? 'sep' : ''}"><td class="name"><div class="namebox"><i class="av ${avColor(r.id)}">${initials(r.name)}</i><span>${esc(r.name)}${r.note ? `<small>${esc(r.note)}</small>` : ''}${(wide ? hoursOn(r, gd.map(d => d.date)) : monthHours(r)) ? `<small class="hrs">${wide ? hoursOn(r, gd.map(d => d.date)) + 'h cette semaine' : monthHours(r) + 'h ce mois'}</small>` : ''}</span>${r.isChef || r.isParkChief ? `<button class="edit-chef ghost" title="Modifier le chef terrain et le chef de parc">✎</button>` : `<button class="edit-emp ghost" data-id="${r.id}" title="Modifier ou supprimer ${esc(r.name)}">✎</button>`}</div></td>`;
+    h += `<tr class="${r.isChef || r.isParkChief ? 'chef' : k === firstEmp && k > 0 ? 'sep' : ''}"><td class="name"><div class="namebox"><i class="av ${avColor(r.id)}">${initials(r.name)}</i><span>${esc(innerWidth < 700 ? r.name.split(" ")[0] : r.name)}${r.note ? `<small>${esc(r.note)}</small>` : ''}${(wide ? hoursOn(r, gd.map(d => d.date)) : monthHours(r)) ? `<small class="hrs">${wide ? hoursOn(r, gd.map(d => d.date)) + 'h cette semaine' : monthHours(r) + 'h ce mois'}</small>` : ''}</span>${r.isChef || r.isParkChief ? `<button class="edit-chef ghost" title="Modifier le chef terrain et le chef de parc">✎</button>` : `<button class="edit-emp ghost" data-id="${r.id}" title="Modifier ou supprimer ${esc(r.name)}">✎</button>`}</div></td>`;
     for (const d of gd) {
       const c = r.cells[d.date];
       h += `<td class="cell ${colCls(d)} ${c && c.pinned ? 'lock' : ''}" data-emp="${r.id}" data-date="${d.date}">${cellHtml(c, r.isChef, wide)}</td>`;
