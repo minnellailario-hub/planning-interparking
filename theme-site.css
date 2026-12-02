@@ -25,10 +25,9 @@ html.theme-site .sidebar { background: var(--bg); border-right: 1px solid var(--
 html.theme-site .side-brand .logo { filter: brightness(0); }
 html.theme-site .side-sub { font: 500 10.5px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 html.theme-site .nav-label { font: 500 10.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--side-muted); padding: 20px 14px 8px; }
-html.theme-site .nav { background: transparent; border: 0; box-shadow: none; border-radius: 999px; padding: 9px 14px; color: var(--ink-2); font-weight: 500; transition: background .25s var(--ease), color .25s, transform .25s var(--ease); }
-html.theme-site .nav svg { color: var(--muted); transition: color .25s, transform .4s var(--ease); }
+html.theme-site .nav { background: transparent; border: 0; box-shadow: none; border-radius: 999px; padding: 9px 14px; color: var(--ink-2); font-weight: 500; transition: background .12s, color .12s; }
+html.theme-site .nav svg { color: var(--muted); transition: color .12s; }
 html.theme-site .nav:hover { background: rgba(20, 23, 19, .05); color: var(--ink); }
-html.theme-site .nav:hover svg { transform: translateX(2px); }
 html.theme-site .nav.on { background: var(--ink); color: #fff; font-weight: 600; }
 html.theme-site .nav.on svg { color: var(--mint); }
 html.theme-site .site-switch { background: rgba(20, 23, 19, .06); border-radius: 999px; }
@@ -36,13 +35,13 @@ html.theme-site .site-switch button { border-radius: 999px; }
 html.theme-site .site-switch button.on { background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
 
 /* ----- En-tête : verre crème flou, grand titre ----- */
-html.theme-site .topbar { background: rgba(246, 246, 238, .78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+html.theme-site .topbar { background: var(--bg); border-bottom: 1px solid var(--line); }
 html.theme-site .page-title h1 { font-family: var(--title); font-size: 30px; font-weight: 600; letter-spacing: -.035em; line-height: 1.05; }
 html.theme-site .page-title p { color: var(--muted); font-size: 14px; }
 
 /* ----- Boutons : pilules ; le principal en menthe avec une ombre verte ; on se soulève au survol ----- */
 html.theme-site button, html.theme-site .btn { border-radius: 999px; padding: 9px 18px; font-weight: 500; color: var(--ink); border-color: var(--line-strong); background: #fff;
-  transition: transform .3s var(--ease), box-shadow .3s, background .2s, border-color .2s; }
+  transition: transform .12s, box-shadow .12s, background .12s, border-color .12s; }
 html.theme-site button:hover:not(:disabled), html.theme-site .btn:hover { transform: translateY(-1px); background: #fff; border-color: #bdbcae; box-shadow: 0 8px 20px -14px rgba(0, 0, 0, .35); }
 html.theme-site button:active:not(:disabled) { transform: translateY(0) scale(.98); }
 html.theme-site button.primary, html.theme-site .btn.primary { background: var(--mint); border-color: var(--mint); color: var(--ink); font-weight: 600; box-shadow: 0 10px 26px -12px rgba(34, 229, 138, .75); }
@@ -58,7 +57,7 @@ html.theme-site .nav:hover:not(.on) { background: rgba(20, 23, 19, .05); }
 html.theme-site .nav.on:hover { background: var(--ink); }
 
 /* ----- Champs ----- */
-html.theme-site input, html.theme-site select, html.theme-site textarea { border-radius: 12px; border-color: var(--line-strong); background: #fff; font-family: var(--font); box-shadow: none; transition: border-color .2s, box-shadow .2s; }
+html.theme-site input, html.theme-site select, html.theme-site textarea { border-radius: 12px; border-color: var(--line-strong); background: #fff; font-family: var(--font); box-shadow: none; transition: border-color .12s, box-shadow .12s; }
 html.theme-site input:focus, html.theme-site select:focus, html.theme-site textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 
 /* ----- Cartes : blanches, très arrondies, ombre douce ----- */
@@ -68,15 +67,15 @@ html.theme-site .kpi-label, html.theme-site .stats th, html.theme-site .list th 
 html.theme-site .kpi-value { font-family: var(--title); font-weight: 600; letter-spacing: -.04em; }
 /* Éléments cliquables (raccourcis, cartes RH, cartes de stats…) : ils se soulèvent au survol */
 html.theme-site .q, html.theme-site .hrx-card, html.theme-site .kpi[data-go], html.theme-site .znow-person, html.theme-site .pay-steps li, html.theme-site .ag-item {
-  transition: transform .45s var(--ease), box-shadow .45s var(--ease), border-color .3s; }
-html.theme-site .q:hover, html.theme-site .hrx-card:hover, html.theme-site .kpi[data-go]:hover { transform: translateY(-4px); box-shadow: 0 30px 50px -36px rgba(0, 0, 0, .35); border-color: #d9d8cb; }
+  transition: box-shadow .15s, border-color .15s; }
+html.theme-site .q:hover, html.theme-site .hrx-card:hover, html.theme-site .kpi[data-go]:hover { box-shadow: 0 30px 50px -36px rgba(0, 0, 0, .35); border-color: #d9d8cb; }
 html.theme-site .hrx-card { border-radius: var(--radius); }
 
 /* ----- Sélecteurs (mois, vues, onglets) : pilules ----- */
 html.theme-site .monthnav, html.theme-site .weeknav { border-radius: 999px; background: #fff; border: 1px solid var(--line-strong); box-shadow: none; }
 html.theme-site .monthnav h2 { font-family: var(--title); font-weight: 600; }
 html.theme-site .viewswitch, html.theme-site .me-scope { border-radius: 999px; background: rgba(20, 23, 19, .05); border: 0; padding: 3px; }
-html.theme-site .viewswitch button, html.theme-site .me-scope button { border-radius: 999px; transition: background .3s var(--ease), color .2s; }
+html.theme-site .viewswitch button, html.theme-site .me-scope button { border-radius: 999px; transition: background .12s, color .12s; }
 html.theme-site .viewswitch button:hover:not(:disabled) { transform: none; box-shadow: none; background: rgba(255, 255, 255, .6); }
 html.theme-site .viewswitch button.on { background: var(--ink); color: #fff; box-shadow: none; }
 
@@ -91,8 +90,7 @@ html.theme-site #grid thead th { background: #fff; }
 html.theme-site #grid thead th .d { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; }
 html.theme-site #grid thead th.today .n { background: var(--ink); color: var(--mint); }
 html.theme-site #grid th.name, html.theme-site #grid td.name { background: #fff; }
-html.theme-site #grid td.cell span { border-radius: 10px; transition: transform .3s var(--ease); }
-html.theme-site #grid td.cell:hover span { transform: scale(1.04); }
+html.theme-site #grid td.cell span { border-radius: 10px; }
 html.theme-site #grid td.cell:hover { box-shadow: inset 0 0 0 2px var(--mint); }
 html.theme-site #grid tr.chef td { background: var(--surface-2); }
 html.theme-site .av { font-family: var(--title); font-weight: 700; }
@@ -100,7 +98,7 @@ html.theme-site .av { font-family: var(--title); font-weight: 700; }
 /* ----- Petits messages, fenêtres, menu d'une case ----- */
 html.theme-site .toast { background: var(--ink); color: #fff; border-radius: 999px; padding: 12px 20px 12px 16px; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .45); }
 html.theme-site .toast::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(34, 229, 138, .2); margin-right: 10px; vertical-align: middle; }
-html.theme-site .toast:not([hidden]) { animation: siteToast .5s var(--ease) both; }
+html.theme-site .toast:not([hidden]) { animation: siteToast .18s ease-out both; }
 @keyframes siteToast { from { opacity: 0; transform: translate(-50%, 14px) scale(.96); } }
 html.theme-site dialog { border-radius: 24px; border: 1px solid var(--line); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .35); }
 html.theme-site dialog[open] { animation: siteDialog .14s ease-out both; }
@@ -110,17 +108,13 @@ html.theme-site .popover button { border-radius: 10px; }
 
 /* ----- Connexion ----- */
 html.theme-site .login { background: radial-gradient(600px 380px at 78% 20%, rgba(34, 229, 138, .18), transparent 70%), radial-gradient(500px 300px at 10% 70%, rgba(34, 229, 138, .08), transparent 70%), var(--bg); }
-html.theme-site .login-card { border-radius: 26px; box-shadow: 0 50px 100px -40px rgba(20, 40, 30, .35); animation: siteDialog .7s var(--ease) both; }
+html.theme-site .login-card { border-radius: 26px; box-shadow: 0 50px 100px -40px rgba(20, 40, 30, .35); animation: siteDialog .2s ease-out both; }
 html.theme-site .login-card h2 { font-family: var(--title); font-size: 26px; letter-spacing: -.03em; }
 
 /* ----- Animations à l'ouverture d'une page : le titre puis les cartes montent l'une après l'autre ----- */
-html.theme-site .page:not([hidden]) > * { animation: siteRise .7s var(--ease) both; }
-html.theme-site .page:not([hidden]) > *:nth-child(2) { animation-delay: .06s; }
-html.theme-site .page:not([hidden]) > *:nth-child(3) { animation-delay: .12s; }
-html.theme-site .page:not([hidden]) > *:nth-child(4) { animation-delay: .18s; }
-html.theme-site .page:not([hidden]) > *:nth-child(n+5) { animation-delay: .24s; }
-html.theme-site .page-title h1 { animation: siteRise .7s var(--ease) both; }
-html.theme-site .page-title p { animation: siteRise .7s .08s var(--ease) both; }
+html.theme-site .page:not([hidden]) > * { animation: sitePage .16s ease-out both; }
+
+
 @keyframes siteRise { from { opacity: 0; transform: translateY(18px); } }
 /* Pastille « en direct » (créneau en cours, aujourd'hui) qui respire, comme sur le site */
 html.theme-site .me-path li.now { animation: sitePulse 2.4s ease-in-out infinite; }
@@ -166,3 +160,6 @@ html.theme-site .me-path li.now { animation: sitePulse 2.4s ease-in-out infinite
   html.theme-site .ztable th.name, html.theme-site .ztable td.name { min-width: 84px; width: 84px; padding: 6px 8px; font-size: 12px; position: sticky; left: 0; z-index: 2; background: var(--surface); }
   html.theme-site .ztable td.zcell, html.theme-site .ztable th:not(.name) { min-width: 78px; }
 }
+
+/* Vitesse (02/12/2026) : ouverture de page en fondu très court, sans cascade ; pas de flou sous la barre du haut. */
+@keyframes sitePage { from { opacity: 0; } }

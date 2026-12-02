@@ -133,6 +133,7 @@ html.dark .me-hist em.pos { color: #acf8d2; }
 html.dark .me-hist em.neg { color: #ec857d; }
 html.dark body button.me-counter-chip.pos b { color: #acf8d2; }
 html.dark body button.me-counter-chip.neg b { color: #ec857d; }
+html.dark .ph-comment textarea { background: var(--surface); color: #e2e6e1; }
 
 /* ----- depuis theme-shyfter.css ----- */
 html.dark.theme-new button, html.dark.theme-new .btn { color: #cdd4e0; }

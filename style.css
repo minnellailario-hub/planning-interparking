@@ -1147,7 +1147,7 @@ body.site-bordet .card:has(> .no-bordet-card) { display: none !important; }
 .punch-dlg .row { margin-top: 12px; align-items: center; }
 .pu-kqr { display: grid; place-items: center; margin: 10px 0; }
 .pu-kqr img { border-radius: 10px; background: #fff; }
-.punch-done { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(15, 18, 16, .55); backdrop-filter: blur(6px); padding: 20px; }
+.punch-done { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(15, 18, 16, .6); padding: 20px; }
 .punch-done[hidden] { display: none; }
 .punch-done .pd-box { background: var(--surface, #fff); color: var(--text); border-radius: 24px; padding: 34px 28px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 30px 80px rgba(0, 0, 0, .3); animation: pdIn .35s cubic-bezier(.2, .9, .3, 1.2); }
 .punch-done .pd-ico { width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; font-weight: 700; color: #fff; background: #12b76a; }
@@ -1226,7 +1226,7 @@ html body button.li-card { border-radius: 20px; padding: 18px; background: var(-
 html body button.li-card.li-add { align-items: center; justify-content: center; }
 html body button.li-card:hover { background: var(--surface); }
 .li-card::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 4px; background: var(--brand); }
-.li-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .35); }
+.li-card:hover { box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .35); }
 .li-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .li-card-top img { max-height: 36px; max-width: 140px; object-fit: contain; }
 .li-ini { font-style: normal; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); font-weight: 700; }
@@ -1315,8 +1315,7 @@ html body button.ph-folder { display: flex; flex-direction: column; align-items:
 .ph-folder b { font-size: 15px; } .ph-folder small { color: var(--muted); font-size: 12.5px; }
 .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 html body button.ph-thumb { padding: 0; border: 0; border-radius: 12px; overflow: hidden; aspect-ratio: 1; background: var(--surface-2); cursor: zoom-in; }
-.ph-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
-.ph-thumb:hover img { transform: scale(1.04); }
+.ph-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .page[data-page="photos"].ph-over { outline: 3px dashed var(--accent); outline-offset: 6px; border-radius: 16px; }
 .ph-view { position: fixed; inset: 0; z-index: 1000; background: rgba(10, 12, 11, .94); display: grid; place-items: center; padding: 50px 60px 70px; }
 .ph-view[hidden] { display: none; }
@@ -1441,3 +1440,19 @@ html.theme-site dialog.ui-dlg[open] { animation: uiPop .12s ease-out both; }
 html body button.me-counter-chip { margin-top: 8px; border-radius: 999px; padding: 6px 14px; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); font-weight: 500; }
 html body button.me-counter-chip.pos b { color: #0b8a4a; } html body button.me-counter-chip.neg b { color: #d92d20; }
 @media (max-width: 700px) { .mc-parts { grid-template-columns: 1fr 1fr; } .mc-big { font-size: 38px; } }
+
+/* Champs de texte des petites fenêtres (commentaire de photo, raison d'une correction…) : pleine largeur, lisibles */
+.punch-dlg label { display: block; margin: 10px 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.punch-dlg label textarea, .punch-dlg label input:not([type=checkbox]):not([type=file]) { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; font-size: 15px; line-height: 1.45; color: var(--text); padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); }
+.punch-dlg label textarea { min-height: 110px; resize: vertical; }
+.punch-dlg label textarea:focus, .punch-dlg label input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.punch-dlg h3 { margin: 0 0 4px; font-size: 19px; }
+.punch-dlg .hint { margin: 4px 0 0; }
+/* Commentaire sur la grande photo : même champ, sur fond sombre */
+.ph-comment textarea { background: #fff; color: #141713; border: 0; padding: 12px 14px; line-height: 1.45; min-height: 70px; }
+/* Téléphone : les petites fenêtres restent des cartes centrées (les grandes, comme la fiche d'un employé, restent en plein écran) */
+@media (max-width: 700px) {
+  dialog.invite-dlg, dialog.ui-dlg, dialog.punch-dlg { width: calc(100% - 24px); max-width: 520px; height: fit-content; max-height: calc(100dvh - 32px); margin: auto; border-radius: 20px; padding: 20px 18px; overflow-y: auto; }
+  dialog.ui-dlg { padding: 0; }
+  .bell-panel { max-height: 65vh; }
+}

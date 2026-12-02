@@ -947,6 +947,10 @@ $('#bellBtn').onclick = async e => {
   const p = $('#bellPanel'); p.hidden = !p.hidden;
   if (p.hidden) return;
   renderBellPanel();
+  // Toujours dans l'écran : sous la cloche, calée à gauche ou à droite selon la place (téléphone : toute la largeur).
+  const r = $('#bellBtn').getBoundingClientRect(), w = Math.min(360, innerWidth - 24);
+  p.style.position = 'fixed'; p.style.top = Math.round(r.bottom + 8) + 'px'; p.style.width = w + 'px'; p.style.right = 'auto';
+  p.style.left = Math.round(Math.max(12, Math.min(r.right - w, innerWidth - w - 12))) + 'px';
   if (bellList.some(x => !x.read_at)) {
     await call('/api/notifications/read', { month }).catch(() => null);
     setTimeout(() => { const now = new Date().toISOString(); bellList.forEach(x => { x.read_at = x.read_at || now; }); renderBell(); }, 2500);
