@@ -1095,6 +1095,7 @@ const personLabel = s => String(s || '').includes('@') ? String(s).split('@')[0]
 // Pages ouvertes à un compte employé.
 const EMP_PAGES = ['me', 'stats', 'zones', 'agenda', 'log', 'photos'];
 function go(page) {
+  if (typeof ntFlush === 'function' && document.body.dataset.page === 'notes' && page !== 'notes') ntFlush();
   const emp = document.body.classList.contains('employee');
   if (emp && !EMP_PAGES.includes(page)) page = 'me';
   else if (!emp && page === 'me') page = 'dashboard';
@@ -3691,6 +3692,7 @@ const MODULES = [
   { id: 'agenda', label: 'Agenda', desc: 'Tâches, livraisons, événements', pages: ['agenda'] },
   { id: 'pointage', label: 'Pointage', desc: 'QR code de la tablette', pages: ['pointage'] },
   { id: 'photos', label: 'Photos', desc: 'Dossiers de photos du site', pages: ['photos'] },
+  { id: 'notes', label: 'Note', desc: 'Carnets de notes (comme OneNote)', pages: ['notes'] },
   { id: 'weekends', label: 'Groupes de week-end', desc: 'Roulement des week-ends', pages: ['groups'] },
   { id: 'students', label: 'Étudiants', desc: 'Remplaçants et disponibilités', pages: ['students'] },
   { id: 'stats', label: 'Statistiques', desc: 'Compteurs par personne', pages: ['stats'] },
@@ -3700,7 +3702,7 @@ const MODULES = [
   { id: 'events', label: 'Matchs & dimanches', desc: 'Foot et ouvertures du centre', pages: ['calendar'], custom: 'Interparking' },
   { id: 'salaires', label: 'Fiche salaires', desc: 'Modèle SALAIRES Interparking', pages: ['salaires'], custom: 'Interparking' },
 ];
-const DEFAULT_MODULES = ['absences', 'hr', 'employee', 'reporting', 'agenda', 'pointage', 'photos', 'weekends', 'stats'];
+const DEFAULT_MODULES = ['absences', 'hr', 'employee', 'reporting', 'agenda', 'pointage', 'photos', 'notes', 'weekends', 'stats'];
 // « Société Démo SA » → « societe-demo-sa » (adresse app.lintel.be/…).
 const slugify = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 const offPages = mods => mods ? MODULES.filter(m => !mods.includes(m.id)).flatMap(m => m.pages) : [];
@@ -4186,6 +4188,227 @@ $('#phDel').onclick = async () => {
   const p = ph.photos[phIdx]; if (!p || !confirm('Supprimer cette photo ? Elle sera effacée pour tout le monde.')) return;
   try { await invApi('/api/photos/delete', { id: p.id }); $('#phClose').click(); toast('Photo supprimée'); loadPhotos(); } catch {}
 };
+
+// ----- Note (comme OneNote) : carnets → sections (onglets de couleur) → pages ; réservé aux chefs, enregistrement automatique -----
+const NT_COLORS = ['#22e58a', '#7aa2ff', '#ffb547', '#ff7a90', '#b98cff', '#3fd0d4', '#f4d03f', '#9aa197'];
+let nt = null, ntBook = null, ntSection = null, ntPageId = null, ntDirty = false, ntTimer = null, ntSaving = null, ntSearchRes = null;
+const ntStore = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('nt.' + k) || 'null'); localStorage.setItem('nt.' + k, JSON.stringify(v)); } catch { return null; } };
+// Nettoyage du contenu (seulement la mise en forme permise) : à l'affichage et avant l'enregistrement.
+const NT_TAGS = new Set(['P', 'DIV', 'BR', 'H2', 'H3', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'IMG', 'A', 'BLOCKQUOTE']);
+function ntClean(html, keepSrc) {
+  const doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html'), root = doc.body.firstChild;
+  const walk = el => {
+    for (const c of [...el.children]) {
+      if (!NT_TAGS.has(c.tagName)) { if (/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED)$/.test(c.tagName)) c.remove(); else { walk(c); c.replaceWith(...c.childNodes); } continue; }
+      for (const a of [...c.attributes]) {
+        const n = a.name, v = a.value;
+        const ok = (n === 'style' && /^[\s\w#(),.%:;-]*$/.test(v) && !/url|expression/i.test(v)) || (n === 'data-done' && c.tagName === 'LI') || (n === 'class' && /^nt-todo$/.test(v))
+          || (n === 'data-path' && c.tagName === 'IMG' && /^\d+\/[\w-]+\.jpg$/.test(v)) || (n === 'color' && c.tagName === 'FONT') || (n === 'href' && c.tagName === 'A' && /^(https?:|mailto:)/i.test(v))
+          || (n === 'src' && keepSrc && c.tagName === 'IMG');
+        if (!ok) c.removeAttribute(n);
+      }
+      if (c.tagName === 'A') { c.setAttribute('target', '_blank'); c.setAttribute('rel', 'noopener'); }
+      if (c.tagName === 'IMG' && !c.getAttribute('data-path')) { c.remove(); continue; }
+      walk(c);
+    }
+  };
+  walk(root);
+  return root.innerHTML;
+}
+async function loadNotes(keep) {
+  try { nt = await getApi('/api/notes', {}); } catch (e) { $('#ntEmpty').hidden = false; $('#ntEmpty').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  if (!keep) { ntBook = ntStore('book'); ntSection = ntStore('section'); ntPageId = ntStore('page'); }
+  if (!nt.books.some(b => b.id === ntBook)) ntBook = nt.books[0] ? nt.books[0].id : null;
+  const secs = nt.sections.filter(s => s.book_id === ntBook);
+  if (!secs.some(s => s.id === ntSection)) ntSection = secs[0] ? secs[0].id : null;
+  const pages = nt.pages.filter(p => p.section_id === ntSection);
+  if (!pages.some(p => p.id === ntPageId)) ntPageId = pages[0] ? pages[0].id : null;
+  renderNotes();
+  if (!keep) openNotePage(ntPageId);
+}
+function renderNotes() {
+  if (!nt) return;
+  const book = nt.books.find(b => b.id === ntBook);
+  $('#ntBook').innerHTML = nt.books.map(b => `<option value="${b.id}" ${b.id === ntBook ? 'selected' : ''}>${esc(b.name)}</option>`).join('') || '<option value="">Aucun carnet</option>';
+  $('#ntBookDot').style.background = book ? book.color : 'transparent';
+  $('#ntBookEdit').hidden = !book;
+  const secs = nt.sections.filter(s => s.book_id === ntBook);
+  $('#ntTabs').innerHTML = book ? secs.map(s => `<button class="nt-tab ${s.id === ntSection ? 'on' : ''}" data-sec="${s.id}" style="--c:${esc(s.color)}">${esc(s.name)}${s.id === ntSection ? '<i class="nt-tab-edit" title="Renommer, couleur, supprimer">⋯</i>' : ''}</button>`).join('') + '<button class="nt-tab nt-tab-add" id="ntNewSec" title="Nouvelle section">+ Section</button>' : '';
+  const pages = nt.pages.filter(p => p.section_id === ntSection);
+  const sec = secs.find(s => s.id === ntSection);
+  $('#ntPageList').innerHTML = ntSearchRes
+    ? `<p class="nt-res-h">${ntSearchRes.length} résultat${ntSearchRes.length > 1 ? 's' : ''}</p>` + ntSearchRes.map(r => `<button class="nt-pi" data-goto="${r.id}"><b>${esc(r.title || 'Sans titre')}</b><small>${esc(r.snippet)}</small></button>`).join('')
+    : pages.map(p => `<button class="nt-pi ${p.id === ntPageId ? 'on' : ''}" data-page="${p.id}"><b>${esc(p.title || 'Sans titre')}</b><small>${new Date(p.updated_at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })}</small></button>`).join('');
+  $('#ntNewPage').hidden = !sec || !!ntSearchRes;
+  if (sec) $('.nt-pages').style.setProperty('--c', sec.color);
+  // Écrans vides
+  const empty = !book ? ['📓', 'Pas encore de carnet', 'Crée ton premier carnet (ex. « Westland », « Réunions », « Procédures »).', 'ntEmptyBook', '+ Créer un carnet']
+    : !sec ? ['📑', 'Ce carnet est vide', 'Ajoute une section (un onglet de couleur), par exemple « Réunions » ou « Consignes ».', 'ntEmptySec', '+ Créer une section']
+    : !pages.length && !ntSearchRes ? ['📝', 'Pas encore de page', 'Ajoute une page dans cette section.', 'ntEmptyPage', '+ Nouvelle page'] : null;
+  $('#ntEmpty').hidden = !empty; $('#ntPage').hidden = !!empty || !ntPageId;
+  if (empty) $('#ntEmpty').innerHTML = `<div class="card hrx-empty"><span>${empty[0]}</span><p>${empty[1]}</p><p class="muted">${empty[2]}</p><button class="primary" id="${empty[3]}">${empty[4]}</button></div>`;
+  $('#ntMain').classList.toggle('nt-open', !!ntPageId && !empty);
+}
+async function openNotePage(id) {
+  await ntFlush();
+  ntPageId = id; ntStore('book', ntBook); ntStore('section', ntSection); ntStore('page', id);
+  renderNotes();
+  if (!id) return;
+  $('#ntEditor').innerHTML = '<p class="muted">Chargement…</p>'; $('#ntEditor').contentEditable = 'false';
+  try {
+    const r = await getApi('/api/notes/page', { id });
+    if (ntPageId !== id) return;
+    $('#ntTitle').value = r.page.title || '';
+    const ed = $('#ntEditor');
+    ed.innerHTML = ntClean(r.page.html || '');
+    ed.querySelectorAll('img[data-path]').forEach(img => { img.src = r.urls[img.dataset.path] || ''; });
+    ed.contentEditable = 'true';
+    ntMeta(r.page);
+    if (!r.page.title) $('#ntTitle').focus();
+  } catch (e) { $('#ntEditor').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+}
+function ntMeta(p) { $('#ntMeta').textContent = p ? `Modifiée le ${new Date(p.updated_at).toLocaleString('fr-BE', { dateStyle: 'long', timeStyle: 'short' })}${p.updated_by ? ' · ' + personLabel(p.updated_by) : ''}` : ''; }
+// Enregistrement automatique (0,8 s après la dernière frappe).
+function ntChanged() { ntDirty = true; $('#ntMeta').textContent = 'Modifications…'; clearTimeout(ntTimer); ntTimer = setTimeout(ntFlush, 800); }
+async function ntFlush() {
+  clearTimeout(ntTimer);
+  if (ntSaving) await ntSaving;
+  if (!ntDirty || !ntPageId) return;
+  ntDirty = false;
+  const html = ntClean($('#ntEditor').innerHTML), title = $('#ntTitle').value.trim(), id = ntPageId;
+  ntSaving = invApi('/api/notes/page', { id, title, html }).then(r => {
+    const i = nt.pages.findIndex(p => p.id === id); if (i >= 0) nt.pages[i] = { ...nt.pages[i], ...r.page };
+    if (id === ntPageId) { ntMeta(r.page); $('#ntMeta').textContent = 'Enregistré ✓ · ' + $('#ntMeta').textContent; }
+    const it = document.querySelector(`.nt-pi[data-page="${id}"] b`); if (it) it.textContent = r.page.title || 'Sans titre';
+  }).catch(() => { ntDirty = true; }).finally(() => { ntSaving = null; });
+  await ntSaving;
+}
+window.addEventListener('beforeunload', e => { if (ntDirty) { ntFlush(); e.preventDefault(); } });
+const ntPick = (title, def) => (prompt(title, def || '') || '').trim();
+async function ntNewBook() {
+  const name = ntPick('Nom du nouveau carnet (ex. « Westland », « Réunions »)'); if (!name) return;
+  try { const r = await invApi('/api/notes/book', { name, color: NT_COLORS[nt.books.length % NT_COLORS.length], position: nt.books.length }); ntBook = r.book.id; ntSection = null; ntPageId = null; await loadNotes(true); } catch {}
+}
+async function ntNewSection() {
+  const name = ntPick('Nom de la nouvelle section (ex. « Réunions », « Consignes »)'); if (!name || !ntBook) return;
+  const n = nt.sections.filter(s => s.book_id === ntBook).length;
+  try { const r = await invApi('/api/notes/section', { bookId: ntBook, name, color: NT_COLORS[(n + 1) % NT_COLORS.length], position: n }); ntSection = r.section.id; ntPageId = null; await loadNotes(true); } catch {}
+}
+async function ntNewPage() {
+  if (!ntSection) return;
+  await ntFlush();
+  const n = nt.pages.filter(p => p.section_id === ntSection).length;
+  try { const r = await invApi('/api/notes/page', { sectionId: ntSection, title: '', html: '', position: n }); nt.pages.push(r.page); await openNotePage(r.page.id); $('#ntTitle').focus(); } catch {}
+}
+// Images : réduites (1600 px), envoyées, puis placées dans la page à l'endroit du curseur.
+async function ntImages(files) {
+  files = [...files].filter(f => /^image\//.test(f.type)); if (!files.length || !ntPageId) return;
+  $('#ntEditor').focus();
+  for (const f of files) {
+    try {
+      toast('Ajout de l\'image…');
+      const img = await phShrink(f, 1600, .85);
+      const r = await invApi('/api/notes/image', { pageId: ntPageId, data: img.data });
+      document.execCommand('insertHTML', false, `<img data-path="${esc(r.path)}" src="${esc(r.url)}" alt=""><br>`);
+      ntChanged();
+    } catch (e) { toast(e.message); }
+  }
+}
+$('#notesOpen').addEventListener('click', () => { go('notes'); loadNotes(); });
+$('#ntBook').addEventListener('change', async e => { await ntFlush(); ntBook = Number(e.target.value); ntSection = null; ntPageId = null; ntSearchRes = null; await loadNotes(true); const p = nt.pages.find(x => x.section_id === ntSection); if (p) openNotePage(p.id); });
+$('#ntNewBook').onclick = ntNewBook;
+$('#ntBookEdit').onclick = async () => {
+  const b = nt.books.find(x => x.id === ntBook); if (!b) return;
+  const what = prompt(`Carnet « ${b.name} » :\n1 = renommer\n2 = changer la couleur\n3 = supprimer (seulement s'il est vide)`, '1'); if (!what) return;
+  try {
+    if (what.trim() === '1') { const name = ntPick('Nouveau nom du carnet', b.name); if (name) await invApi('/api/notes/book', { id: b.id, name }); }
+    if (what.trim() === '2') await invApi('/api/notes/book', { id: b.id, name: b.name, color: NT_COLORS[(NT_COLORS.indexOf(b.color) + 1) % NT_COLORS.length] });
+    if (what.trim() === '3' && confirm(`Supprimer le carnet « ${b.name} » ?`)) { await invApi('/api/notes/book/delete', { id: b.id }); ntBook = null; }
+    await loadNotes(true);
+  } catch {}
+};
+$('#ntTabs').addEventListener('click', async e => {
+  if (e.target.closest('#ntNewSec')) return ntNewSection();
+  const t = e.target.closest('[data-sec]'); if (!t) return;
+  const id = Number(t.dataset.sec), s = nt.sections.find(x => x.id === id);
+  if (e.target.classList.contains('nt-tab-edit')) {
+    const what = prompt(`Section « ${s.name} » :\n1 = renommer\n2 = changer la couleur\n3 = supprimer (seulement si elle est vide)`, '1'); if (!what) return;
+    try {
+      if (what.trim() === '1') { const name = ntPick('Nouveau nom de la section', s.name); if (name) await invApi('/api/notes/section', { id, name }); }
+      if (what.trim() === '2') await invApi('/api/notes/section', { id, name: s.name, color: NT_COLORS[(NT_COLORS.indexOf(s.color) + 1) % NT_COLORS.length] });
+      if (what.trim() === '3' && confirm(`Supprimer la section « ${s.name} » ?`)) { await invApi('/api/notes/section/delete', { id }); ntSection = null; }
+      await loadNotes(true);
+    } catch {}
+    return;
+  }
+  if (id === ntSection) return;
+  await ntFlush(); ntSection = id; ntSearchRes = null; $('#ntSearch').value = '';
+  const p = nt.pages.find(x => x.section_id === id); ntPageId = null; renderNotes(); openNotePage(p ? p.id : null);
+});
+$('#ntPageList').addEventListener('click', async e => {
+  const p = e.target.closest('[data-page]'); if (p) return openNotePage(Number(p.dataset.page));
+  const g = e.target.closest('[data-goto]'); if (!g) return;
+  const page = nt.pages.find(x => x.id === Number(g.dataset.goto)); if (!page) return;
+  const sec = nt.sections.find(s => s.id === page.section_id); ntBook = sec.book_id; ntSection = sec.id; ntSearchRes = null; $('#ntSearch').value = '';
+  openNotePage(page.id);
+});
+$('#ntNewPage').onclick = ntNewPage;
+$('#ntEmpty').addEventListener('click', e => { if (e.target.id === 'ntEmptyBook') ntNewBook(); if (e.target.id === 'ntEmptySec') ntNewSection(); if (e.target.id === 'ntEmptyPage') ntNewPage(); });
+$('#ntBack').onclick = async () => { await ntFlush(); $('#ntMain').classList.remove('nt-open'); };
+$('#ntDelPage').onclick = async () => {
+  const p = nt.pages.find(x => x.id === ntPageId); if (!p || !confirm(`Supprimer la page « ${p.title || 'Sans titre'} » ? Elle sera effacée.`)) return;
+  ntDirty = false; clearTimeout(ntTimer);
+  try { await invApi('/api/notes/page/delete', { id: p.id }); nt.pages = nt.pages.filter(x => x.id !== p.id); const next = nt.pages.find(x => x.section_id === ntSection); ntPageId = null; openNotePage(next ? next.id : null); toast('Page supprimée'); } catch {}
+};
+// Recherche dans toutes les notes
+let ntQ = null;
+$('#ntSearch').addEventListener('input', e => {
+  clearTimeout(ntQ); const q = e.target.value.trim();
+  if (!q) { ntSearchRes = null; return renderNotes(); }
+  ntQ = setTimeout(async () => { try { ntSearchRes = (await getApi('/api/notes/search', { q })).results; renderNotes(); } catch {} }, 300);
+});
+// Éditeur
+$('#ntTitle').addEventListener('input', ntChanged);
+$('#ntTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#ntEditor').focus(); } });
+const ed = () => $('#ntEditor');
+ed().addEventListener('input', () => {
+  ed().querySelectorAll('.nt-todo > li:not([data-done])').forEach(li => li.setAttribute('data-done', '0'));
+  ntChanged();
+});
+ed().addEventListener('click', e => {
+  const li = e.target.closest('.nt-todo > li');
+  if (li && e.offsetX < 26) { li.setAttribute('data-done', li.getAttribute('data-done') === '1' ? '0' : '1'); ntChanged(); }
+});
+ed().addEventListener('paste', e => {
+  const files = [...(e.clipboardData && e.clipboardData.files || [])];
+  if (files.length) { e.preventDefault(); return ntImages(files); }
+  // Texte collé : sans la mise en forme d'ailleurs (polices, tailles…), mais en gardant les paragraphes.
+  const html = e.clipboardData && e.clipboardData.getData('text/html');
+  if (html) { e.preventDefault(); document.execCommand('insertHTML', false, ntClean(html).replace(/ style="[^"]*"/g, '')); }
+});
+ed().addEventListener('dragover', e => { if ([...(e.dataTransfer && e.dataTransfer.types || [])].includes('Files')) e.preventDefault(); });
+ed().addEventListener('drop', e => { const f = [...(e.dataTransfer && e.dataTransfer.files || [])]; if (f.length) { e.preventDefault(); ntImages(f); } });
+$('#ntImgIn').addEventListener('change', e => { ntImages(e.target.files); e.target.value = ''; });
+$('#ntTools').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); }); // garde la sélection dans la page
+$('#ntTools').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.execCommand('styleWithCSS', false, true);
+  if (b.dataset.cmd) document.execCommand(b.dataset.cmd);
+  else if (b.dataset.color) document.execCommand('foreColor', false, b.dataset.color);
+  else if (b.dataset.mark) document.execCommand('hiliteColor', false, b.dataset.mark);
+  else if (b.id === 'ntTodo') {
+    document.execCommand('insertUnorderedList');
+    const sel = getSelection(), ul = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).closest('ul');
+    if (ul && ed().contains(ul)) { ul.classList.add('nt-todo'); ul.querySelectorAll(':scope > li').forEach(li => li.hasAttribute('data-done') || li.setAttribute('data-done', '0')); }
+  } else return;
+  ntChanged();
+});
+$('#ntBlock').addEventListener('change', e => { ed().focus(); document.execCommand('formatBlock', false, e.target.value); ntChanged(); });
+document.addEventListener('selectionchange', () => {
+  const s = getSelection(); if (!s.anchorNode || !ed().contains(s.anchorNode)) return;
+  const el = (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement).closest('h2,h3,p,div,li');
+  $('#ntBlock').value = el && /^H[23]$/.test(el.tagName) ? el.tagName.toLowerCase() : 'p';
+});
 
 // ----- Connexion -----
 // Sur app.lintel.be (l'outil vendu par Lintel), la connexion est aux couleurs de Lintel ; le nom et le logo

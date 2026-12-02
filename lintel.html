@@ -24,15 +24,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261202203225">
+  <link rel="stylesheet" href="style.css?v=20261202203744">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261202203225">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261202203225">
-  <link rel="stylesheet" href="theme-site.css?v=20261202203225">
-  <link rel="stylesheet" href="theme-dark.css?v=20261202203225">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261202203744">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261202203744">
+  <link rel="stylesheet" href="theme-site.css?v=20261202203744">
+  <link rel="stylesheet" href="theme-dark.css?v=20261202203744">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
@@ -97,6 +97,7 @@
         <button class="nav no-bordet" id="grpOpen" data-go="groups"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="8" y="13" width="8" height="7" rx="1.5"/></svg>Groupes de week-end</button>
         <button class="nav admin-only no-bordet" id="accessOpen" data-go="access"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/></svg>Espace employé</button>
         <div class="nav-label">Gestion</div>
+        <button class="nav admin-only" id="notesOpen" data-go="notes"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 7H3.5M5 12H3.5M5 17H3.5M9 8h6M9 12h6M9 16h3"/></svg>Note</button>
         <button class="nav" data-go="hr"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="18" rx="2"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h7M8.5 19h4"/></svg>RH</button>
         <button class="nav admin-only" id="payOpen" data-go="salaires"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Salaires</button>
         <button class="nav admin-only" id="invOpen" data-go="invoices"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 15h7M9 19h4"/></svg>Factures</button>
@@ -562,6 +563,42 @@
         <div id="puDays"></div>
       </section>
 
+      <!-- Note (comme OneNote) : carnets → sections → pages, réservé aux chefs -->
+      <section class="page" data-page="notes" data-title="Note" data-sub="Tes carnets de notes, comme OneNote : des sections de couleur, des pages, du texte mis en forme, des cases à cocher et des images. Tout s'enregistre tout seul.">
+        <div class="nt">
+          <div class="nt-bar">
+            <div class="nt-book"><span class="nt-book-dot" id="ntBookDot"></span><select id="ntBook" aria-label="Carnet"></select>
+              <button class="ghost icon-btn" id="ntBookEdit" title="Renommer ou changer la couleur du carnet">✎</button><button class="ghost" id="ntNewBook">+ Carnet</button></div>
+            <input type="search" id="ntSearch" placeholder="🔍 Rechercher dans toutes les notes">
+          </div>
+          <div class="nt-tabs" id="ntTabs"></div>
+          <div class="nt-main" id="ntMain">
+            <aside class="nt-pages"><button class="primary" id="ntNewPage">+ Page</button><div id="ntPageList"></div></aside>
+            <article class="nt-page" id="ntPage">
+              <button class="ghost nt-back" id="ntBack">‹ Pages</button>
+              <input id="ntTitle" class="nt-title" placeholder="Titre de la page" maxlength="200">
+              <div class="nt-meta" id="ntMeta"></div>
+              <div class="nt-tools" id="ntTools">
+                <select id="ntBlock" title="Style du paragraphe"><option value="p">Texte</option><option value="h2">Titre</option><option value="h3">Sous-titre</option></select>
+                <button data-cmd="bold" title="Gras (Ctrl+B)"><b>G</b></button><button data-cmd="italic" title="Italique (Ctrl+I)"><i>I</i></button><button data-cmd="underline" title="Souligné (Ctrl+U)"><u>S</u></button>
+                <span class="nt-sep"></span>
+                <button data-color="#141713" class="nt-sw" style="--c:#141713" title="Noir"></button><button data-color="#d92d20" class="nt-sw" style="--c:#d92d20" title="Rouge"></button><button data-color="#1d4ed8" class="nt-sw" style="--c:#1d4ed8" title="Bleu"></button><button data-color="#0b8a4a" class="nt-sw" style="--c:#0b8a4a" title="Vert"></button>
+                <button data-mark="#fff27a" title="Surligner">🖍</button>
+                <span class="nt-sep"></span>
+                <button data-cmd="insertUnorderedList" title="Liste à puces">• Liste</button><button data-cmd="insertOrderedList" title="Liste numérotée">1. Liste</button><button id="ntTodo" title="Cases à cocher">☑ À faire</button>
+                <span class="nt-sep"></span>
+                <label class="btn" title="Image ou photo">🖼 Image<input type="file" id="ntImgIn" accept="image/*" multiple hidden></label>
+                <span class="nt-sep"></span>
+                <button data-cmd="undo" title="Annuler (Ctrl+Z)">↶</button><button data-cmd="redo" title="Rétablir (Ctrl+Y)">↷</button>
+                <span style="flex:1"></span><button class="ghost danger" id="ntDelPage" title="Supprimer la page">🗑</button>
+              </div>
+              <div id="ntEditor" class="nt-editor" contenteditable="true" spellcheck="true" data-ph="Écris ici… (tu peux coller ou glisser des images)"></div>
+            </article>
+            <div class="nt-empty" id="ntEmpty" hidden></div>
+          </div>
+        </div>
+      </section>
+
       <!-- Photos : dossiers créés par les chefs, photos ajoutées par toute l'équipe -->
       <section class="page" data-page="photos" data-title="Photos" data-sub-emp="Les photos du parking, rangées par dossier. Ajoute les tiennes depuis ton téléphone." data-sub="Les photos du parking rangées par dossier. Crée un dossier, puis ajoute des photos (ou glisse-les ici) ; l'équipe peut aussi en ajouter depuis son téléphone.">
         <div class="ph-top">
@@ -835,7 +872,7 @@
 
   <div id="toast" class="toast" hidden></div>
   <script src="vendor/qrcode.js"></script>
-  <script src="backend.js?v=20261202203225"></script>
-  <script src="app.js?v=20261202203225"></script>
+  <script src="backend.js?v=20261202203744"></script>
+  <script src="app.js?v=20261202203744"></script>
 </body>
 </html>
