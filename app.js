@@ -800,6 +800,7 @@ function meHomeHtml() {
     ${tile('data-me-go="req"', '✉️', 'Mes demandes', pend ? pend + ' en attente' : '', 'congé, RTT, récup')}
     ${tile('data-me-go="punch"', '📲', 'Mon pointage', '', 'arrivées et départs')}
     ${tile('data-go="zones"', '📍', 'Zones du jour', '', 'où je suis, heure par heure')}
+    ${tile('data-go="checklists"', '☑️', 'Checklists', '', 'début et fin de service')}
     ${tile('data-go="photos"', '📷', 'Photos', '', 'ajouter une photo')}
     ${tile('data-go="log"', '📝', 'Reporting', '', 'les événements du jour')}
     ${tile('data-go="agenda"', '📅', 'Agenda', '', 'tâches et livraisons')}
@@ -1179,7 +1180,7 @@ const isEmpView = () => document.body.classList.contains('employee');
 // Auteur d'un élément : un nom (compte employé) ou une adresse e-mail, dont on garde la partie avant @.
 const personLabel = s => String(s || '').includes('@') ? String(s).split('@')[0] : String(s || '');
 // Pages ouvertes à un compte employé.
-const EMP_PAGES = ['me', 'stats', 'zones', 'agenda', 'log', 'photos'];
+const EMP_PAGES = ['me', 'stats', 'zones', 'agenda', 'log', 'photos', 'checklists'];
 function go(page) {
   if (typeof ntFlush === 'function' && document.body.dataset.page === 'notes' && page !== 'notes') ntFlush();
   const emp = document.body.classList.contains('employee');
@@ -3779,6 +3780,7 @@ const MODULES = [
   { id: 'agenda', label: 'Agenda', desc: 'Tâches, livraisons, événements', pages: ['agenda'] },
   { id: 'pointage', label: 'Pointage', desc: 'QR code de la tablette', pages: ['pointage'] },
   { id: 'photos', label: 'Photos', desc: 'Dossiers de photos du site', pages: ['photos'] },
+  { id: 'checklists', label: 'Checklists', desc: 'Tâches du début et de la fin de service', pages: ['checklists'] },
   { id: 'notes', label: 'Note', desc: 'Carnets de notes (comme OneNote)', pages: ['notes'] },
   { id: 'weekends', label: 'Groupes de week-end', desc: 'Roulement des week-ends', pages: ['groups'] },
   { id: 'students', label: 'Étudiants', desc: 'Remplaçants et disponibilités', pages: ['students'] },
@@ -3789,7 +3791,7 @@ const MODULES = [
   { id: 'events', label: 'Matchs & dimanches', desc: 'Foot et ouvertures du centre', pages: ['calendar'], custom: 'Interparking' },
   { id: 'salaires', label: 'Fiche salaires', desc: 'Modèle SALAIRES Interparking', pages: ['salaires'], custom: 'Interparking' },
 ];
-const DEFAULT_MODULES = ['absences', 'hr', 'employee', 'reporting', 'agenda', 'pointage', 'photos', 'notes', 'weekends', 'stats'];
+const DEFAULT_MODULES = ['absences', 'hr', 'employee', 'reporting', 'agenda', 'pointage', 'photos', 'checklists', 'notes', 'weekends', 'stats'];
 // « Société Démo SA » → « societe-demo-sa » (adresse app.lintel.be/…).
 const slugify = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 const offPages = mods => mods ? MODULES.filter(m => !mods.includes(m.id)).flatMap(m => m.pages) : [];
@@ -4598,6 +4600,98 @@ $('#reqInbox') && $('#reqInbox').addEventListener('click', async e => {
     const ch = j.result && j.result.changes ? j.result.changes.length : 0;
     toast(yes ? 'Accepté ✓ — mis dans son horaire, la personne est prévenue' : 'Refusé — la personne est prévenue');
   } catch {}
+});
+
+// ----- Checklists de service : remplir étape par étape (téléphone), suivi par les chefs -----
+let chk = null, chkFill = null, chkView = null;
+const chkTime = d => new Date(d).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+const chkDay = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+async function loadChecklists() {
+  try { chk = await getApi('/api/checklists', {}); } catch (e) { $('#chkBody').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  renderChecklists();
+}
+const chkShown = (it, ans) => !it.showIf || (ans[it.showIf.item] && it.showIf.in.includes(ans[it.showIf.item].v));
+function renderChecklists() {
+  if (!chk) return;
+  if (chkFill) return renderChkFill();
+  if (chkView) return renderChkView();
+  const todayRuns = k => chk.runs.filter(r => r.template_key === k && r.run_date === chk.today);
+  const cards = chk.templates.map(t => { const rs = todayRuns(t.key), last = rs[0];
+    return `<div class="card chk-card ${last ? (last.problems ? 'warn' : 'done') : ''}"><div><b>${esc(t.title)}</b><small>${esc(t.when_text)}</small>
+      <p class="chk-state">${last ? `✓ Faite par ${esc(personLabel(last.by_name))} à ${chkTime(last.created_at)}${last.problems ? ` · <span class="chk-bad">${last.problems} problème${last.problems > 1 ? 's' : ''}</span>` : ' · tout est en ordre'}` : 'Pas encore faite aujourd\'hui'}</p></div>
+      <div class="chk-acts">${last ? `<button class="ghost" data-chkrun="${last.id}">Voir</button>` : ''}<button class="primary" data-chkfill="${esc(t.key)}">${last ? 'Refaire' : 'Remplir'}</button></div></div>`; }).join('');
+  // Historique : un jour par ligne, chaque checklist faite ou non.
+  const days = [...new Set(chk.runs.map(r => r.run_date))].sort().reverse();
+  const hist = days.map(d => `<div class="chk-day"><b>${cap(chkDay(d))}</b><div class="chk-day-runs">${chk.templates.map(t => { const rs = chk.runs.filter(r => r.run_date === d && r.template_key === t.key);
+      return rs.length ? rs.map(r => `<button class="chk-pill ${r.problems ? 'warn' : 'done'}" data-chkrun="${r.id}">${esc(t.title)} · ${esc(personLabel(r.by_name))} ${chkTime(r.created_at)}${r.problems ? ` · ${r.problems} ⚠` : ' ✓'}</button>`).join('') : `<span class="chk-pill none">${esc(t.title)} · pas faite</span>`; }).join('')}</div></div>`).join('');
+  $('#chkBody').innerHTML = (chk.templates.length ? `<div class="chk-cards">${cards}</div>` : '<div class="card hrx-empty"><span>☑️</span><p>Pas encore de checklist pour ce parking.</p></div>')
+    + `<div class="card"><h3>${chk.admin ? 'Historique' : 'Les derniers jours'}</h3>${hist || '<p class="muted">Rien pour le moment.</p>'}</div>`;
+}
+// Remplir : une étape (section) à la fois, gros boutons ; « Pourquoi ? » quand la réponse n'est pas bonne.
+function renderChkFill() {
+  const f = chkFill, t = f.t, s = t.sections[f.step], last = f.step === t.sections.length - 1;
+  const items = s.items.filter(it => chkShown(it, f.answers)).map(it => { const a = f.answers[it.id] || {}, bad = a.v && (it.bad || []).includes(a.v);
+    return `<div class="chk-q ${bad ? 'bad' : ''}" data-q="${esc(it.id)}"><p class="chk-label">${esc(it.label)}</p>${it.help ? `<small class="chk-help">${esc(it.help)}</small>` : ''}
+      <div class="chk-opts">${it.options.map(o => `<button type="button" class="chk-opt ${a.v === o ? 'on' : ''} ${(it.bad || []).includes(o) ? 'is-bad' : ''}" data-opt="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+      ${bad && it.why ? `<textarea class="chk-why" rows="2" maxlength="1000" placeholder="${esc(it.whyLabel || (it.why === true ? 'Pourquoi ? (obligatoire)' : 'Pourquoi ? (facultatif)'))}">${esc(a.why || '')}</textarea>` : ''}</div>`; }).join('');
+  $('#chkBody').innerHTML = `<div class="card chk-fill">
+    <div class="chk-fill-head"><button class="ghost" id="chkQuit">✕ Quitter</button><span class="muted small">${esc(t.title)} · étape ${f.step + 1}/${t.sections.length}</span></div>
+    <div class="chk-progress"><i style="width:${Math.round(100 * (f.step + 1) / t.sections.length)}%"></i></div>
+    <h2>${esc(s.title)}</h2>${s.help ? `<p class="muted">${esc(s.help)}</p>` : ''}
+    ${f.step === 0 ? `<label class="chk-with">Avec qui commences-tu / termines-tu le service ? (facultatif)<input id="chkWith" maxlength="300" value="${esc(f.with || '')}" placeholder="prénoms des collègues"></label>` : ''}
+    ${items}
+    ${s.comment ? `<label class="chk-com">Commentaire sur un des points ? (facultatif)<textarea id="chkSecCom" rows="2" maxlength="1000">${esc(f.secCom[f.step] || '')}</textarea></label>` : ''}
+    ${last ? `<label class="chk-com">Commentaire général (facultatif)<textarea id="chkCom" rows="3" maxlength="2000">${esc(f.comment || '')}</textarea></label>` : ''}
+    <div class="chk-nav">${f.step ? '<button class="ghost" id="chkPrev">‹ Précédent</button>' : '<span></span>'}<button class="primary" id="chkNext">${last ? 'Envoyer ✓' : 'Suivant ›'}</button></div></div>`;
+}
+function chkKeep() {
+  const f = chkFill; if (!f) return;
+  document.querySelectorAll('.chk-q').forEach(q => { const w = q.querySelector('.chk-why'); if (w) (f.answers[q.dataset.q] = f.answers[q.dataset.q] || {}).why = w.value; });
+  if ($('#chkWith')) f.with = $('#chkWith').value;
+  if ($('#chkSecCom')) f.secCom[f.step] = $('#chkSecCom').value;
+  if ($('#chkCom')) f.comment = $('#chkCom').value;
+}
+function chkCheckStep() {
+  const f = chkFill, s = f.t.sections[f.step];
+  for (const it of s.items.filter(it => chkShown(it, f.answers))) {
+    const a = f.answers[it.id] || {};
+    if (!a.v) return `Réponds à : « ${it.label} »`;
+    if ((it.bad || []).includes(a.v) && it.why === true && !String(a.why || '').trim()) return `Dis pourquoi : « ${it.label} »`;
+  }
+  return null;
+}
+function renderChkView() {
+  const r = chk.runs.find(x => x.id === chkView), t = r && chk.templates.find(x => x.key === r.template_key);
+  if (!r || !t) { chkView = null; return renderChecklists(); }
+  const a = r.answers || {};
+  $('#chkBody').innerHTML = `<div class="card chk-view"><div class="chk-fill-head"><button class="ghost" id="chkBack">‹ Retour</button><span class="muted small">${cap(chkDay(r.run_date))} · ${chkTime(r.created_at)}</span></div>
+    <h2>${esc(t.title)}</h2><p>Par <b>${esc(personLabel(r.by_name))}</b>${r.with_names ? ` avec ${esc(r.with_names)}` : ''} · ${r.problems ? `<span class="chk-bad">${r.problems} problème${r.problems > 1 ? 's' : ''}</span>` : '<span class="chk-ok">tout est en ordre</span>'}</p>
+    ${t.sections.map((s, si) => { const rows = s.items.filter(it => a[it.id]).map(it => `<li class="${a[it.id].bad ? 'bad' : ''}"><span>${esc(it.label)}</span><b>${esc(a[it.id].v)}</b>${a[it.id].why ? `<em>${esc(a[it.id].why)}</em>` : ''}</li>`).join('');
+      return rows || (a['#' + si]) ? `<h3>${esc(s.title)}</h3><ul class="chk-answers">${rows}</ul>${a['#' + si] ? `<p class="chk-note">💬 ${esc(a['#' + si].comment)}</p>` : ''}` : ''; }).join('')}
+    ${r.comment ? `<h3>Commentaire général</h3><p class="chk-note">${esc(r.comment)}</p>` : ''}</div>`;
+}
+$('#chkOpen').addEventListener('click', () => { chkFill = null; chkView = null; go('checklists'); loadChecklists(); });
+$('#chkBody').addEventListener('click', async e => {
+  const t = e.target;
+  if (t.dataset.chkfill) { const tp = chk.templates.find(x => x.key === t.dataset.chkfill); chkFill = { t: tp, step: 0, answers: {}, secCom: {}, with: '', comment: '' }; renderChecklists(); window.scrollTo(0, 0); return; }
+  if (t.dataset.chkrun) { chkView = Number(t.dataset.chkrun) || t.dataset.chkrun; chkView = chk.runs.find(x => String(x.id) === String(t.dataset.chkrun)).id; renderChecklists(); window.scrollTo(0, 0); return; }
+  if (t.id === 'chkBack') { chkView = null; return renderChecklists(); }
+  if (t.id === 'chkQuit') { if (await uiOk('Quitter la checklist ? Tes réponses ne seront pas envoyées.')) { chkFill = null; renderChecklists(); } return; }
+  const opt = t.closest('[data-opt]');
+  if (opt && chkFill) { chkKeep(); const q = opt.closest('[data-q]').dataset.q; (chkFill.answers[q] = chkFill.answers[q] || {}).v = opt.dataset.opt; renderChkFill(); const w = document.querySelector(`[data-q="${CSS.escape(q)}"] .chk-why`); if (w) w.focus(); return; }
+  if (t.id === 'chkPrev') { chkKeep(); chkFill.step--; renderChkFill(); window.scrollTo(0, 0); return; }
+  if (t.id === 'chkNext') {
+    chkKeep(); const err = chkCheckStep(); if (err) return toast(err);
+    if (chkFill.step < chkFill.t.sections.length - 1) { chkFill.step++; renderChkFill(); window.scrollTo(0, 0); return; }
+    t.disabled = true; t.textContent = 'Envoi…';
+    const f = chkFill, answers = {};
+    for (const [k, v] of Object.entries(f.answers)) answers[k] = { v: v.v, why: v.why || '' };
+    try {
+      const r = await invApi('/api/checklists/submit', { key: f.t.key, answers, sectionComments: f.secCom, comment: f.comment, with: f.with });
+      chkFill = null; toast(r.problems ? `Checklist envoyée — ${r.problems} problème${r.problems > 1 ? 's' : ''} signalé${r.problems > 1 ? 's' : ''} au chef` : 'Checklist envoyée ✓ — tout est en ordre');
+      await loadChecklists(); window.scrollTo(0, 0);
+    } catch { t.disabled = false; t.textContent = 'Envoyer ✓'; }
+  }
 });
 
 // ----- Connexion -----

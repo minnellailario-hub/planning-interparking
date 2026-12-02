@@ -138,6 +138,15 @@ html.dark .req-st.wait { background: #483c15; color: #ffe5b6; }
 html.dark .req-st.ok { background: #134127; color: #bff8db; }
 html.dark .req-st.ko { background: #401613; color: #f19a93; }
 html.dark .nav .nav-count { color: #ffffff; }
+html.dark .chk-card.warn { border-left-color: #8f6b3d; }
+html.dark .chk-bad { color: #f19a93; }
+html.dark .chk-ok { color: #bff8db; }
+html.dark body button.chk-pill.done { background: #134127; color: #bff8db; }
+html.dark body button.chk-pill.warn { background: #483c15; color: #ffe5b6; }
+html.dark body button.chk-opt.on { background: #134127; color: #dcf8e9; }
+html.dark body button.chk-opt.on.is-bad { background: #401613; color: #f4bbb6; }
+html.dark .chk-answers li em { color: #f19a93; }
+html.dark .chk-answers li.bad b { color: #f19a93; }
 
 /* ----- depuis theme-shyfter.css ----- */
 html.dark.theme-new button, html.dark.theme-new .btn { color: #cdd4e0; }

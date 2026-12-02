@@ -24,15 +24,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261202213908">
+  <link rel="stylesheet" href="style.css?v=20261202214700">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261202213908">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261202213908">
-  <link rel="stylesheet" href="theme-site.css?v=20261202213908">
-  <link rel="stylesheet" href="theme-dark.css?v=20261202213908">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261202214700">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261202214700">
+  <link rel="stylesheet" href="theme-site.css?v=20261202214700">
+  <link rel="stylesheet" href="theme-dark.css?v=20261202214700">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
@@ -95,6 +95,7 @@
         <button class="nav emp-ok" id="logOpen" data-go="log"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>Reporting</button>
         <button class="nav emp-ok" id="agOpen" data-go="agenda"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>Agenda</button>
         <button class="nav emp-ok" id="photosOpen" data-go="photos"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/><circle cx="12" cy="13" r="3.5"/></svg>Photos</button>
+        <button class="nav emp-ok" id="chkOpen" data-go="checklists"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="18" rx="2"/><path d="M8 9l1.5 1.5L12 8M8 15l1.5 1.5L12 14M14 9.5h3M14 15.5h3"/></svg>Checklists</button>
         <button class="nav admin-only no-bordet" id="punchOpen" data-go="pointage"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h3v-3"/></svg>Pointage</button>
         <div class="nav-label">Absences</div>
         <button class="nav" id="sickOpen" data-go="sick"><svg viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>Maladie</button>
@@ -609,6 +610,11 @@
         </div>
       </section>
 
+      <!-- Checklists de service (début / fin de service), remplies sur téléphone -->
+      <section class="page" data-page="checklists" data-title="Checklists" data-sub-emp="Les tâches du début et de la fin de service, à cocher sur ton téléphone." data-sub="Les tâches du début et de la fin de service : l'équipe les coche sur son téléphone, tu vois qui l'a fait, quand, et chaque problème signalé.">
+        <div id="chkBody"><p class="muted">Chargement…</p></div>
+      </section>
+
       <!-- Photos : dossiers créés par les chefs, photos ajoutées par toute l'équipe -->
       <section class="page" data-page="photos" data-title="Photos" data-sub-emp="Les photos du parking, rangées par dossier. Ajoute les tiennes depuis ton téléphone." data-sub="Les photos du parking rangées par dossier. Crée un dossier, puis ajoute des photos (ou glisse-les ici) ; l'équipe peut aussi en ajouter depuis son téléphone.">
         <div class="ph-top">
@@ -882,7 +888,7 @@
 
   <div id="toast" class="toast" hidden></div>
   <script src="vendor/qrcode.js"></script>
-  <script src="backend.js?v=20261202213908"></script>
-  <script src="app.js?v=20261202213908"></script>
+  <script src="backend.js?v=20261202214700"></script>
+  <script src="app.js?v=20261202214700"></script>
 </body>
 </html>

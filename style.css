@@ -1497,3 +1497,42 @@ html body button.me-tile:hover { border-color: var(--accent); }
 /* Boutons ronds du haut (mode sombre, cloche) : l'icône prend toute la place */
 html body .dark-btn, html body .bell-btn { padding: 0 !important; display: inline-grid; place-items: center; }
 html body .dark-btn svg, html body .bell-btn svg { width: 20px !important; height: 20px !important; flex: 0 0 20px; }
+
+/* ----- Checklists ----- */
+.chk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.chk-card { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin: 0; border-left: 5px solid var(--line-strong); }
+.chk-card.done { border-left-color: #12b76a; } .chk-card.warn { border-left-color: #f79009; }
+.chk-card b { font-size: 17px; } .chk-card small { display: block; color: var(--muted); }
+.chk-state { margin: 8px 0 0; font-size: 14px; }
+.chk-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.chk-bad { color: #b42318; font-weight: 600; } .chk-ok { color: #0b6b3a; font-weight: 600; }
+.chk-day { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.chk-day:last-child { border-bottom: 0; }
+.chk-day-runs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+html body button.chk-pill, .chk-pill { font-size: 12.5px; padding: 5px 12px; border-radius: 999px; border: 0; font-weight: 500; }
+html body button.chk-pill.done { background: #e3f8ec; color: #0b6b3a; } html body button.chk-pill.warn { background: #fff1c2; color: #7a4e00; }
+.chk-pill.none { background: var(--off); color: var(--muted); }
+.chk-fill { max-width: 760px; }
+.chk-fill-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.chk-progress { height: 6px; background: var(--surface-2); border-radius: 3px; margin: 10px 0 16px; overflow: hidden; }
+.chk-progress i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.chk-fill h2, .chk-view h2 { margin: 0 0 4px; font-size: 22px; }
+.chk-q { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.chk-label { margin: 0; font-weight: 600; font-size: 15.5px; }
+.chk-help { display: block; color: var(--muted); margin-top: 3px; font-size: 13px; }
+.chk-opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+html body button.chk-opt { border-radius: 12px; padding: 10px 16px; font-size: 14.5px; background: var(--surface-2); border: 2px solid transparent; color: var(--text); font-weight: 500; text-align: left; }
+html body button.chk-opt.on { background: #e3f8ec; border-color: #12b76a; color: #0b3b22; }
+html body button.chk-opt.on.is-bad { background: #fde3e1; border-color: #d92d20; color: #7a1a12; }
+.chk-why, .chk-com textarea, .chk-with input { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; color: var(--text); }
+.chk-q.bad .chk-why { border-color: #d92d20; }
+.chk-com, .chk-with { display: block; margin-top: 14px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.chk-nav { display: flex; justify-content: space-between; margin-top: 18px; }
+.chk-nav .primary { min-width: 150px; }
+.chk-answers { list-style: none; padding: 0; margin: 0; }
+.chk-answers li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.chk-answers li b { text-align: right; } .chk-answers li em { grid-column: 1 / -1; color: #b42318; font-style: normal; font-size: 13.5px; }
+.chk-answers li.bad b { color: #b42318; }
+.chk-note { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.chk-view h3 { margin: 18px 0 4px; font-size: 15px; }
+@media (max-width: 700px) { .chk-card { flex-direction: column; align-items: stretch; } html body button.chk-opt { flex: 1 1 100%; } .chk-nav .primary { flex: 1; } }
