@@ -772,7 +772,8 @@ function renderMe() {
       <p>${c === undefined ? "L'horaire de ce mois n'est pas encore publié."
         : c && c.w ? `Aujourd'hui : <b>${esc(niceTimes(c.w))}</b>${zone ? ` · ${zone}` : ''}`
         : `Aujourd'hui : <b>${c ? esc(ME_OFF[c.o] || c.o) : 'pas de travail'}</b>`}</p>
-      ${next ? `<p class="muted">Prochain travail : ${DOW_FR[nd.getDay()]} ${nd.getDate()} ${MONTHS[nd.getMonth()]} · ${esc(niceTimes(next.c.w))}</p>` : ''}</div>`;
+      ${next ? `<p class="muted">Prochain travail : ${DOW_FR[nd.getDay()]} ${nd.getDate()} ${MONTHS[nd.getMonth()]} · ${esc(niceTimes(next.c.w))}</p>` : ''}
+      ${(me.hours || []).length ? (b => `<button class="me-counter-chip ${b > 0 ? 'pos' : b < 0 ? 'neg' : ''}" id="meCounterGo">⏱ Compteur : <b>${b ? (b > 0 ? '+' : '−') + hm(Math.abs(b)) : '0h00'}</b> ${b > 0 ? 'à récupérer' : b < 0 ? 'à faire' : '· à jour'}</button>`)(meBalance()) : ''}</div>`;
   phDock(false);
   if (meTab === 'photos') { $('#meBody').innerHTML = ''; phDock(true); loadPhotos(); return; }
   $('#meBody').innerHTML = meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meHoursHtml();
@@ -843,6 +844,38 @@ function meZones() {
     <div class="card me-teamcard"><h3>Toute l'équipe</h3>${team}</div>`;
 }
 // Compteur d'heures : 40 h par semaine (8 h de moins par jour de RTT) ; congé, maladie et formation comptent 8 h.
+// Compteur d'heures de l'employé : solde (en sa faveur = récup à prendre, en négatif = heures à faire), détail et historique.
+let meHistAll = false;
+function meBalance() { return (data.me.hours || []).reduce((m, h) => m + h.minutes * (HOUR_KINDS[h.kind] || [0, 0])[1], 0); }
+function meCounterHtml() {
+  const hs = data.me.hours || [], bal = meBalance();
+  const sum = k => hs.filter(h => h.kind === k).reduce((m, h) => m + h.minutes, 0);
+  const supp = sum('supp'), afaire = sum('afaire'), recup = sum('recup'), ratt = sum('rattrape');
+  const sign = bal > 0 ? 'pos' : bal < 0 ? 'neg' : 'zero';
+  return `<div class="card me-counter ${sign}">
+      <div class="mc-main"><span class="mc-label">Mon compteur d'heures</span>
+        <b class="mc-big">${bal ? (bal > 0 ? '+' : '−') + hm(Math.abs(bal)) : '0h00'}</b>
+        <span class="mc-what">${bal > 0 ? `Tu as <b>${hm(bal)}</b> de récup à prendre.` : bal < 0 ? `Tu as <b>${hm(-bal)}</b> à faire (à rattraper).` : 'Tu es à jour : rien à récupérer, rien à faire.'}</span></div>
+      <div class="mc-parts">
+        <div><span>Heures supp faites</span><b>${hm(supp)}</b><small>= ${hm(supp * 2)} de récup</small></div>
+        <div><span>Heures à faire</span><b>${hm(afaire)}</b><small>retards, départs plus tôt…</small></div>
+        <div><span>Récup prise</span><b>${hm(recup)}</b><small>déjà récupérée</small></div>
+        <div><span>Heures rattrapées</span><b>${hm(ratt)}</b><small>déjà refaites</small></div>
+      </div>
+      <p class="hint">1 h supp = 2 h de récup. Ton chef met le compteur à jour ; un retard au pointage s'ajoute tout seul en « heures à faire ».</p></div>`;
+}
+function meHistoryHtml() {
+  const hs = (data.me.hours || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  let run = 0;
+  const rows = hs.map(h => { const [l, f] = HOUR_KINDS[h.kind] || [h.kind, 0], d = h.minutes * f; run += d; return { h, l, d, run }; }).reverse();
+  const show = meHistAll ? rows : rows.slice(0, 15);
+  return `<div class="card"><h3>Historique</h3>${rows.length ? `<ul class="me-hlist me-hist">${show.map(r => `<li><span>${fmtDate(r.h.date)}</span>
+      <span>${esc(r.l)} · ${hm(r.h.minutes)}${r.h.note ? `<small>${esc(r.h.note)}</small>` : ''}</span>
+      <b class="${r.d > 0 ? 'pos' : 'neg'}">${r.d > 0 ? '+' : '−'}${hm(Math.abs(r.d))}</b>
+      <em class="${r.run > 0 ? 'pos' : r.run < 0 ? 'neg' : ''}" title="Solde après cette ligne">${r.run > 0 ? '+' : r.run < 0 ? '−' : ''}${hm(Math.abs(r.run))}</em></li>`).join('')}</ul>
+      ${rows.length > 15 && !meHistAll ? `<button class="ghost" id="meHistAll">Tout voir (${rows.length} lignes)</button>` : ''}`
+    : '<p class="muted">Rien pour le moment.</p>'}<p class="hint">La dernière colonne est ton solde après chaque ligne.</p></div>`;
+}
 function meHoursHtml() {
   const me = data.me, ym = me.today.slice(0, 7);
   const first = mondayOf(ym + '-01'), weeks = [];
@@ -865,18 +898,19 @@ function meHoursHtml() {
       <td>${target}h${rtt ? ` <small>(${rtt} RTT)</small>` : ''}</td>
       <td>${missing ? '' : `<span class="me-diff ${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}">${diff > 0 ? '+' : ''}${diff}h</span>`}</td></tr>`;
   }).join('');
-  const bal = me.hours.reduce((m, h) => m + h.minutes * (HOUR_KINDS[h.kind] || [0, 0])[1], 0);
-  const list = me.hours.slice().reverse().slice(0, 12).map(h => { const [l, f] = HOUR_KINDS[h.kind] || [h.kind, 0]; return `<li><span>${fmtDate(h.date)}</span><span>${l} · ${hm(h.minutes)}</span><b class="${f > 0 ? 'pos' : 'neg'}">${f > 0 ? '+' : '−'}${hm(Math.abs(h.minutes * f))}</b></li>`; }).join('');
-  return `<div class="hrx-stats me-kpis"><div><span>Prévu ce mois</span><b>${sumPlan}h</b><small>semaines publiées</small></div>
+  const counter = meCounterHtml();
+  return `${counter}<div class="hrx-stats me-kpis"><div><span>Prévu ce mois</span><b>${sumPlan}h</b><small>semaines publiées</small></div>
       <div><span>Déjà fait</span><b>${sumDone}h</b><small>jusqu'à hier</small></div>
       <div><span>Objectif</span><b>${sumTarget}h</b><small>40 h / semaine, moins les RTT</small></div>
-      <div class="${bal > 0 ? 'pos' : bal < 0 ? 'neg' : ''}"><span>Heures supp</span><b>${bal ? (bal > 0 ? '+' : '−') + hm(Math.abs(bal)) : '0h'}</b><small>${balanceText(bal)}</small></div></div>
+    </div>
     <div class="card"><h3>Semaine par semaine · ${MONTHS[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}</h3>
       <table class="list me-hours"><tr><th>Semaine</th><th>Prévu</th><th>Objectif</th><th>Écart</th></tr>${rows}</table>
       <p class="hint">Les semaines vont du lundi au dimanche. Congé, maladie et formation comptent 8 h ; une récup compte 0 h (elle rattrape des heures déjà faites).</p></div>
-    <div class="card"><h3>Heures supp et heures à faire</h3>${list ? `<ul class="me-hlist">${list}</ul>` : '<p class="muted">Rien pour le moment.</p>'}<p class="hint">1 h supp = 2 h de récup.</p></div>`;
+    ${meHistoryHtml()}`;
 }
 $('#meTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { meTab = b.dataset.t; renderMe(); } });
+$('#meHero').addEventListener('click', e => { if (e.target.closest('#meCounterGo')) { meTab = 'hours'; renderMe(); $('#meBody').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+document.addEventListener('click', e => { if (e.target.id === 'meHistAll') { meHistAll = true; renderMe(); } });
 $('#meBody').addEventListener('click', e => {
   const s = e.target.closest('[data-ms]');
   if (s) { meScope = s.dataset.ms; try { localStorage.setItem('meScope', meScope); } catch {} return renderMe(); }
