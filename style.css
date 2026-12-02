@@ -1405,3 +1405,16 @@ html body .nt-tools button.nt-sw { width: 22px; height: 22px; padding: 0; border
   .nt-tools { top: 56px; }
 }
 .nt-tabs { overflow-y: hidden; scrollbar-width: thin; }
+
+/* Petites fenêtres de l'outil (uiDialog) */
+.ui-dlg { border: 0; border-radius: 20px; padding: 0; width: min(420px, calc(100vw - 32px)); background: var(--surface); color: var(--text); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .45); }
+.ui-dlg::backdrop { background: rgba(15, 18, 16, .45); }
+.ui-form { padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.ui-form h3 { margin: 0; font-size: 19px; }
+.ui-form p { margin: -4px 0 0; }
+.ui-in { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px 12px; }
+.ui-colors { display: flex; gap: 8px; flex-wrap: wrap; }
+html body button.ui-color { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line-strong); transform: none; }
+html body button.ui-color.on { box-shadow: 0 0 0 2px var(--text); }
+.ui-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+html body .ui-row button.danger:not(.ghost) { background: #d92d20; color: #fff; border-color: #d92d20; }

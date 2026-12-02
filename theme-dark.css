@@ -126,6 +126,7 @@ html.dark .ph-has { background: rgba(255, 255, 255, .08); }
 html.dark .ph-comment p { background: rgba(255, 255, 255, .08); }
 html.dark body button.nt-tab.on { color: #e2e6e1; }
 html.dark .nt-editor ul.nt-todo > li[data-done="1"]::before { color: #ffffff; }
+html.dark body .ui-row button.danger:not(.ghost) { color: #ffffff; }
 
 /* ----- depuis theme-shyfter.css ----- */
 html.dark.theme-new button, html.dark.theme-new .btn { color: #cdd4e0; }

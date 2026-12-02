@@ -4036,6 +4036,34 @@ $('#liPanel').addEventListener('submit', async e => {
 // Dépannage : revenir à son propre outil, puis à Lintel.
 $('#supportBack').onclick = async () => { try { await api('/api/lintel/support/leave', {}); } catch {} location.href = lintelUrl(); };
 
+// ----- Petites fenêtres de l'outil (à la place des fenêtres du navigateur en haut de l'écran) -----
+// uiDialog({ title, text, input: { value, placeholder }, colors: { list, value }, ok, danger, extra: { label, value } })
+//   → null (Annuler) | { action: 'ok' | extra.value, value, color }
+function uiDialog(o) {
+  return new Promise(done => {
+    let d = $('#uiDlg');
+    if (!d) { d = document.createElement('dialog'); d.id = 'uiDlg'; d.className = 'ui-dlg'; document.body.appendChild(d); }
+    d.innerHTML = `<form method="dialog" class="ui-form">
+      <h3>${esc(o.title || '')}</h3>${o.text ? `<p class="muted">${esc(o.text)}</p>` : ''}
+      ${o.input ? `<input class="ui-in" maxlength="${o.input.max || 80}" value="${esc(o.input.value || '')}" placeholder="${esc(o.input.placeholder || '')}">` : ''}
+      ${o.colors ? `<div class="ui-colors">${o.colors.list.map(c => `<button type="button" class="ui-color ${c === o.colors.value ? 'on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Couleur"></button>`).join('')}</div>` : ''}
+      <div class="ui-row">${o.extra ? `<button type="button" class="ghost danger ui-extra">${esc(o.extra.label)}</button>` : ''}<span style="flex:1"></span>
+        <button type="button" class="ghost ui-cancel">Annuler</button><button class="${o.danger ? 'danger' : 'primary'} ui-ok">${esc(o.ok || 'OK')}</button></div></form>`;
+    let color = o.colors ? o.colors.value : null, finished = false;
+    const end = r => { if (finished) return; finished = true; d.close(); done(r); };
+    const inp = d.querySelector('.ui-in');
+    d.querySelector('.ui-cancel').onclick = () => end(null);
+    d.querySelectorAll('.ui-color').forEach(b => b.onclick = () => { color = b.dataset.c; d.querySelectorAll('.ui-color').forEach(x => x.classList.toggle('on', x === b)); });
+    if (o.extra) d.querySelector('.ui-extra').onclick = () => end({ action: o.extra.value, value: inp ? inp.value.trim() : '', color });
+    d.querySelector('form').onsubmit = e => { e.preventDefault(); if (inp && !inp.value.trim()) return inp.focus(); end({ action: 'ok', value: inp ? inp.value.trim() : '', color }); };
+    d.oncancel = e => { e.preventDefault(); end(null); };
+    d.showModal();
+    if (inp) { inp.focus(); inp.select(); } else d.querySelector('.ui-ok').focus();
+  });
+}
+const uiAsk = async (title, value, placeholder) => { const r = await uiDialog({ title, input: { value, placeholder }, ok: 'OK' }); return r ? r.value : ''; };
+const uiConfirm = async (title, text, ok = 'Supprimer') => !!(await uiDialog({ title, text, ok, danger: true }));
+
 // ----- Photos : dossiers (créés par les chefs), photos ajoutées par toute l'équipe -----
 let phFolder = null, ph = null, phIdx = 0;
 async function loadPhotos() {
@@ -4114,15 +4142,15 @@ $('#phBody').addEventListener('click', e => {
   const t = e.target.closest('[data-i]'); if (t) phShow(Number(t.dataset.i));
 });
 $('#phNewFolder').onclick = async () => {
-  const name = (prompt('Nom du nouveau dossier (ex. « Dégâts », « Travaux »)') || '').trim(); if (!name) return;
+  const name = await uiAsk('Nouveau dossier', '', 'ex. Dégâts, Travaux, Objets trouvés'); if (!name) return;
   try { await invApi('/api/photos/folder', { name }); toast('Dossier créé'); loadPhotos(); } catch {}
 };
 $('#phRename').onclick = async () => {
-  const f = ph.folders.find(x => x.id === phFolder), name = (prompt('Nouveau nom du dossier', f ? f.name : '') || '').trim(); if (!name) return;
+  const f = ph.folders.find(x => x.id === phFolder), name = await uiAsk('Renommer le dossier', f ? f.name : ''); if (!name) return;
   try { await invApi('/api/photos/folder', { id: phFolder, name }); toast('Dossier renommé'); loadPhotos(); } catch {}
 };
 $('#phDelFolder').onclick = async () => {
-  if (!confirm('Supprimer ce dossier ? (seulement s\'il est vide)')) return;
+  if (!(await uiConfirm('Supprimer ce dossier ?', 'Seulement s\'il est vide : les photos ne sont jamais effacées avec le dossier.'))) return;
   try { await invApi('/api/photos/folder/delete', { id: phFolder }); phFolder = null; toast('Dossier supprimé'); loadPhotos(); } catch {}
 };
 // Avant l'envoi : un commentaire facultatif (le même pour toutes les photos choisies).
@@ -4185,7 +4213,7 @@ $('#phComment').addEventListener('click', async e => {
   }
 });
 $('#phDel').onclick = async () => {
-  const p = ph.photos[phIdx]; if (!p || !confirm('Supprimer cette photo ? Elle sera effacée pour tout le monde.')) return;
+  const p = ph.photos[phIdx]; if (!p || !(await uiConfirm('Supprimer cette photo ?', 'Elle sera effacée pour tout le monde.'))) return;
   try { await invApi('/api/photos/delete', { id: p.id }); $('#phClose').click(); toast('Photo supprimée'); loadPhotos(); } catch {}
 };
 
@@ -4284,15 +4312,18 @@ async function ntFlush() {
   await ntSaving;
 }
 window.addEventListener('beforeunload', e => { if (ntDirty) { ntFlush(); e.preventDefault(); } });
-const ntPick = (title, def) => (prompt(title, def || '') || '').trim();
+const ntPick = (title, def, placeholder) => uiAsk(title, def || '', placeholder);
 async function ntNewBook() {
-  const name = ntPick('Nom du nouveau carnet (ex. « Westland », « Réunions »)'); if (!name) return;
-  try { const r = await invApi('/api/notes/book', { name, color: NT_COLORS[nt.books.length % NT_COLORS.length], position: nt.books.length }); ntBook = r.book.id; ntSection = null; ntPageId = null; await loadNotes(true); } catch {}
+  const d = await uiDialog({ title: 'Nouveau carnet', input: { placeholder: 'ex. Westland, Réunions, Procédures' }, colors: { list: NT_COLORS, value: NT_COLORS[nt.books.length % NT_COLORS.length] }, ok: 'Créer' }); if (!d) return;
+  const name = d.value;
+  try { const r = await invApi('/api/notes/book', { name, color: d.color, position: nt.books.length }); ntBook = r.book.id; ntSection = null; ntPageId = null; await loadNotes(true); } catch {}
 }
 async function ntNewSection() {
-  const name = ntPick('Nom de la nouvelle section (ex. « Réunions », « Consignes »)'); if (!name || !ntBook) return;
+  if (!ntBook) return;
   const n = nt.sections.filter(s => s.book_id === ntBook).length;
-  try { const r = await invApi('/api/notes/section', { bookId: ntBook, name, color: NT_COLORS[(n + 1) % NT_COLORS.length], position: n }); ntSection = r.section.id; ntPageId = null; await loadNotes(true); } catch {}
+  const d = await uiDialog({ title: 'Nouvelle section', input: { placeholder: 'ex. Réunions, Consignes' }, colors: { list: NT_COLORS, value: NT_COLORS[(n + 1) % NT_COLORS.length] }, ok: 'Créer' }); if (!d) return;
+  const name = d.value;
+  try { const r = await invApi('/api/notes/section', { bookId: ntBook, name, color: d.color, position: n }); ntSection = r.section.id; ntPageId = null; await loadNotes(true); } catch {}
 }
 async function ntNewPage() {
   if (!ntSection) return;
@@ -4319,11 +4350,10 @@ $('#ntBook').addEventListener('change', async e => { await ntFlush(); ntBook = N
 $('#ntNewBook').onclick = ntNewBook;
 $('#ntBookEdit').onclick = async () => {
   const b = nt.books.find(x => x.id === ntBook); if (!b) return;
-  const what = prompt(`Carnet « ${b.name} » :\n1 = renommer\n2 = changer la couleur\n3 = supprimer (seulement s'il est vide)`, '1'); if (!what) return;
+  const r = await uiDialog({ title: 'Carnet', input: { value: b.name }, colors: { list: NT_COLORS, value: b.color }, ok: 'Enregistrer', extra: { label: 'Supprimer le carnet', value: 'delete' } }); if (!r) return;
   try {
-    if (what.trim() === '1') { const name = ntPick('Nouveau nom du carnet', b.name); if (name) await invApi('/api/notes/book', { id: b.id, name }); }
-    if (what.trim() === '2') await invApi('/api/notes/book', { id: b.id, name: b.name, color: NT_COLORS[(NT_COLORS.indexOf(b.color) + 1) % NT_COLORS.length] });
-    if (what.trim() === '3' && confirm(`Supprimer le carnet « ${b.name} » ?`)) { await invApi('/api/notes/book/delete', { id: b.id }); ntBook = null; }
+    if (r.action === 'delete') { if (!(await uiConfirm(`Supprimer le carnet « ${b.name} » ?`, 'Seulement s\'il est vide (sans section).'))) return; await invApi('/api/notes/book/delete', { id: b.id }); ntBook = null; }
+    else await invApi('/api/notes/book', { id: b.id, name: r.value, color: r.color });
     await loadNotes(true);
   } catch {}
 };
@@ -4332,11 +4362,10 @@ $('#ntTabs').addEventListener('click', async e => {
   const t = e.target.closest('[data-sec]'); if (!t) return;
   const id = Number(t.dataset.sec), s = nt.sections.find(x => x.id === id);
   if (e.target.classList.contains('nt-tab-edit')) {
-    const what = prompt(`Section « ${s.name} » :\n1 = renommer\n2 = changer la couleur\n3 = supprimer (seulement si elle est vide)`, '1'); if (!what) return;
+    const r = await uiDialog({ title: 'Section', input: { value: s.name }, colors: { list: NT_COLORS, value: s.color }, ok: 'Enregistrer', extra: { label: 'Supprimer la section', value: 'delete' } }); if (!r) return;
     try {
-      if (what.trim() === '1') { const name = ntPick('Nouveau nom de la section', s.name); if (name) await invApi('/api/notes/section', { id, name }); }
-      if (what.trim() === '2') await invApi('/api/notes/section', { id, name: s.name, color: NT_COLORS[(NT_COLORS.indexOf(s.color) + 1) % NT_COLORS.length] });
-      if (what.trim() === '3' && confirm(`Supprimer la section « ${s.name} » ?`)) { await invApi('/api/notes/section/delete', { id }); ntSection = null; }
+      if (r.action === 'delete') { if (!(await uiConfirm(`Supprimer la section « ${s.name} » ?`, 'Seulement si elle est vide (sans page).'))) return; await invApi('/api/notes/section/delete', { id }); ntSection = null; }
+      else await invApi('/api/notes/section', { id, name: r.value, color: r.color });
       await loadNotes(true);
     } catch {}
     return;
@@ -4356,7 +4385,7 @@ $('#ntNewPage').onclick = ntNewPage;
 $('#ntEmpty').addEventListener('click', e => { if (e.target.id === 'ntEmptyBook') ntNewBook(); if (e.target.id === 'ntEmptySec') ntNewSection(); if (e.target.id === 'ntEmptyPage') ntNewPage(); });
 $('#ntBack').onclick = async () => { await ntFlush(); $('#ntMain').classList.remove('nt-open'); };
 $('#ntDelPage').onclick = async () => {
-  const p = nt.pages.find(x => x.id === ntPageId); if (!p || !confirm(`Supprimer la page « ${p.title || 'Sans titre'} » ? Elle sera effacée.`)) return;
+  const p = nt.pages.find(x => x.id === ntPageId); if (!p || !(await uiConfirm(`Supprimer la page « ${p.title || 'Sans titre'} » ?`, 'Elle sera effacée.'))) return;
   ntDirty = false; clearTimeout(ntTimer);
   try { await invApi('/api/notes/page/delete', { id: p.id }); nt.pages = nt.pages.filter(x => x.id !== p.id); const next = nt.pages.find(x => x.section_id === ntSection); ntPageId = null; openNotePage(next ? next.id : null); toast('Page supprimée'); } catch {}
 };
