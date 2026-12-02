@@ -724,7 +724,7 @@ $('#hrExportHours').onclick = () => downloadXlsx('/api/export-hours.xlsx', hrSel
 let meTab = 'home', meWeek = null;
 // Pages de l'espace employé (menu de gauche) : titre et phrase sous le titre.
 const ME_PAGES = { home: ['Mon espace', 'Tes raccourcis.'], mine: ['Mon horaire', 'Tes jours de travail, en semaine ou en mois.'], team: ['Horaire de l\'équipe', 'Toute l\'équipe, en semaine ou en mois.'],
-  hours: ['Compteur d\'heures', 'Tes heures supp, tes heures à faire et ta récup.'], req: ['Mes demandes', 'Demande un congé, un RTT ou une récup.'], punch: ['Mon pointage', 'Tes arrivées et départs pointés avec le QR code.'] };
+  hours: ['Compteur d\'heures', 'Tes heures supp, tes heures à faire et ta récup.'], req: ['Mes demandes', 'Demande un congé, un RTT ou une récup.'], punch: ['Mon pointage', 'Tes arrivées et départs pointés avec le QR code.'], news: ['Annonces', 'Les messages de ton chef.'] };
 function meNav() {
   if (!ME_PAGES[meTab]) meTab = 'home';
   document.querySelectorAll('.nav[data-me]').forEach(b => b.classList.toggle('on', document.body.dataset.page === 'me' && b.dataset.me === meTab));
@@ -749,6 +749,7 @@ const niceTimes = w => String(w).replace('⚽', '').trim().replace(/(\d{1,2})\s*
 function renderEmployee() {
   document.body.classList.add('employee');
   applyWorkspace();
+  if (!renderEmployee.news) { renderEmployee.news = true; setTimeout(loadMeNews); }
   document.body.classList.remove('readonly');
   $('#accountBtn').hidden = data.account.mode !== 'cloud';
   if (!EMP_PAGES.includes(document.body.dataset.page)) go('me');
@@ -787,19 +788,20 @@ function renderMe() {
   meNav();
   $('#meHero').hidden = meTab !== 'home';
   if (meTab === 'photos') { $('#meBody').innerHTML = ''; phDock(true); loadPhotos(); return; }
-  $('#meBody').innerHTML = meTab === 'home' ? meHomeHtml() : meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meTab === 'req' ? meReqHtml() : meHoursHtml();
+  $('#meBody').innerHTML = meTab === 'home' ? meHomeHtml() : meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meTab === 'req' ? meReqHtml() : meTab === 'news' ? meNewsHtml() : meHoursHtml();
 }
 // Accueil de l'espace employé : des raccourcis vers chaque partie.
 function meHomeHtml() {
   const me = data.me, c = meCell(me.today), bal = meBalance(), pend = (me.requests || []).filter(r => r.status === 'pending').length;
   const tile = (attr, icon, title, big, small) => `<button class="me-tile" ${attr}><span class="me-tile-ic">${icon}</span><b>${title}</b>${big ? `<span class="me-tile-big">${big}</span>` : ''}<small>${small}</small></button>`;
-  return `<div class="me-tiles">
+  return `${meNewsBanner()}<div class="me-tiles">
     ${tile('data-me-go="mine"', '🗓', 'Mon horaire', c === undefined ? '' : c && c.w ? esc(niceTimes(c.w)) : c ? esc(ME_OFF[c.o] || c.o) : 'Libre', c === undefined ? 'Pas encore publié' : 'aujourd\'hui · semaine ou mois')}
     ${tile('data-me-go="team"', '👥', 'Horaire de l\'équipe', '', 'qui travaille quand')}
     ${tile('data-me-go="hours"', '⏱', 'Compteur d\'heures', (bal > 0 ? '+' : bal < 0 ? '−' : '') + hm(Math.abs(bal)), bal > 0 ? 'à récupérer' : bal < 0 ? 'à faire' : 'à jour')}
     ${tile('data-me-go="req"', '✉️', 'Mes demandes', pend ? pend + ' en attente' : '', 'congé, RTT, récup')}
     ${tile('data-me-go="punch"', '📲', 'Mon pointage', '', 'arrivées et départs')}
     ${tile('data-go="zones"', '📍', 'Zones du jour', '', 'où je suis, heure par heure')}
+    ${tile('data-me-go="news"', '📣', 'Annonces', (meNews || []).filter(n => !n.readAt).length ? (meNews || []).filter(n => !n.readAt).length + ' à lire' : '', 'les messages du chef')}
     ${tile('data-go="checklists"', '☑️', 'Checklists', '', 'début et fin de service')}
     ${tile('data-go="photos"', '📷', 'Photos', '', 'ajouter une photo')}
     ${tile('data-go="log"', '📝', 'Reporting', '', 'les événements du jour')}
@@ -4692,6 +4694,69 @@ $('#chkBody').addEventListener('click', async e => {
       await loadChecklists(); window.scrollTo(0, 0);
     } catch { t.disabled = false; t.textContent = 'Envoyer ✓'; }
   }
+});
+
+// ----- Annonces du chef : page des chefs (publier, qui a lu) et onglet de l'employé (lire, « J'ai lu ») -----
+let news = null, newsEdit = null, meNews = null;
+const newsWhen = d => new Date(d).toLocaleString('fr-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const newsBody = t => esc(t).replace(/\n/g, '<br>');
+async function loadNews() {
+  try { news = await getApi('/api/news', {}); } catch (e) { $('#newsList').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  renderNews();
+}
+function renderNews() {
+  if (!news) return;
+  $('#newsList').innerHTML = news.items.length ? news.items.map(n => {
+    const read = n.reads || [], who = new Set(read.map(r => r.id)), not = news.team.filter(p => !who.has(p.id));
+    return `<div class="card news-item ${n.important ? 'imp' : ''}"><div class="card-head"><h3>${n.important ? '📌 ' : ''}${esc(n.title)}</h3><span class="muted small">${newsWhen(n.at)}${n.by ? ' · ' + esc(personLabel(n.by)) : ''}${n.edited ? ' · modifiée' : ''}</span></div>
+      ${n.body ? `<p class="news-text">${newsBody(n.body)}</p>` : ''}
+      <div class="news-reads"><span class="chip ${not.length ? '' : 'ok'}">Lu par ${read.length}/${news.team.length}</span>
+        ${read.length ? `<span class="muted small">✓ ${read.map(r => esc((news.team.find(p => p.id === r.id) || { name: r.id }).name.split(' ')[0])).join(', ')}</span>` : ''}
+        ${not.length ? `<span class="news-not small">Pas encore : ${not.map(p => esc(p.name.split(' ')[0])).join(', ')}</span>` : ''}</div>
+      <div class="news-acts"><button class="ghost" data-nedit="${n.id}">✎ Modifier</button><button class="ghost danger" data-ndel="${n.id}">Supprimer</button></div></div>`; }).join('')
+    : '<div class="card hrx-empty"><span>📣</span><p>Pas encore d\'annonce.</p><p class="muted">Écris ta première annonce ci-dessus : toute l\'équipe la reçoit sur son téléphone.</p></div>';
+}
+function newsForm(n) {
+  newsEdit = n ? n.id : null;
+  $('#newsFormTitle').textContent = n ? 'Modifier l\'annonce' : 'Nouvelle annonce';
+  $('#newsTitle').value = n ? n.title : ''; $('#newsText').value = n ? n.body : ''; $('#newsImp').checked = !!(n && n.important);
+  $('#newsSend').textContent = n ? 'Enregistrer' : 'Publier à l\'équipe'; $('#newsCancel').hidden = !n;
+  if (n) { $('#newsTitle').focus(); window.scrollTo(0, 0); }
+}
+$('#newsOpen').addEventListener('click', () => { newsForm(null); go('news'); loadNews(); });
+$('#newsCancel').onclick = () => newsForm(null);
+$('#newsSend').onclick = async () => {
+  const title = $('#newsTitle').value.trim(); if (!title) return toast('Donne un titre à l\'annonce.');
+  if (!newsEdit && !(await uiOk(`Publier « ${title} » ? Toute l'équipe la reçoit dans sa cloche.`))) return;
+  try { await invApi('/api/news/save', { id: newsEdit, title, body: $('#newsText').value, important: $('#newsImp').checked }); toast(newsEdit ? 'Annonce modifiée' : 'Annonce publiée 📣'); newsForm(null); loadNews(); } catch {}
+};
+$('#newsList').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-nedit]'), del = e.target.closest('[data-ndel]');
+  if (ed) newsForm(news.items.find(n => String(n.id) === ed.dataset.nedit));
+  if (del && await uiOk('Supprimer cette annonce ? L\'équipe ne la verra plus.')) { try { await invApi('/api/news/delete', { id: del.dataset.ndel }); toast('Annonce supprimée'); loadNews(); } catch {} }
+});
+// Employé : les annonces (onglet), le bandeau des annonces pas encore lues sur l'accueil, la pastille du menu.
+async function loadMeNews() {
+  try { meNews = (await getApi('/api/news', {})).items; } catch { meNews = []; }
+  const unread = meNews.filter(n => !n.readAt).length, c = $('#meNewsCount');
+  if (c) { c.textContent = unread || ''; c.hidden = !unread; }
+  if (document.body.dataset.page === 'me' && ['home', 'news'].includes(meTab)) renderMe();
+}
+function meNewsBanner() {
+  const un = (meNews || []).filter(n => !n.readAt); if (!un.length) return '';
+  return `<button class="card me-news-banner ${un.some(n => n.important) ? 'imp' : ''}" data-me-go="news"><span>📣</span><div><b>${un.length > 1 ? un.length + ' nouvelles annonces' : esc(un[0].title)}</b><small>${un.length > 1 ? un.map(n => esc(n.title)).slice(0, 3).join(' · ') : 'Appuie pour la lire'}</small></div><span class="me-news-go">Lire ›</span></button>`;
+}
+function meNewsHtml() {
+  if (!meNews) { loadMeNews(); return '<p class="muted">Chargement…</p>'; }
+  return meNews.length ? meNews.map(n => `<div class="card news-item ${n.important ? 'imp' : ''} ${n.readAt ? 'read' : 'unread'}"><div class="card-head"><h3>${n.important ? '📌 ' : ''}${esc(n.title)}</h3><span class="muted small">${newsWhen(n.at)}${n.by ? ' · ' + esc(personLabel(n.by)) : ''}</span></div>
+      ${n.body ? `<p class="news-text">${newsBody(n.body)}</p>` : ''}
+      ${n.readAt ? `<p class="news-done">✓ Lu le ${newsWhen(n.readAt)}</p>` : `<button class="primary" data-nread="${n.id}">✓ J'ai lu</button>`}</div>`).join('')
+    : '<div class="card hrx-empty"><span>📣</span><p>Pas d\'annonce pour le moment.</p></div>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-nread]'); if (!b) return;
+  b.disabled = true;
+  try { await invApi('/api/news/read', { id: b.dataset.nread }); const n = meNews.find(x => String(x.id) === b.dataset.nread); if (n) n.readAt = new Date().toISOString(); toast('Merci, c\'est noté ✓'); loadMeNews(); } catch { b.disabled = false; }
 });
 
 // ----- Connexion -----

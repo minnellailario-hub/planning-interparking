@@ -147,6 +147,11 @@ html.dark body button.chk-opt.on { background: #134127; color: #dcf8e9; }
 html.dark body button.chk-opt.on.is-bad { background: #401613; color: #f4bbb6; }
 html.dark .chk-answers li em { color: #f19a93; }
 html.dark .chk-answers li.bad b { color: #f19a93; }
+html.dark .news-item.imp { border-left: 5px solid #8f6b3d; }
+html.dark .news-reads .chip.ok { background: #134127; color: #bff8db; }
+html.dark .news-not { color: #f19a93; }
+html.dark .news-done { color: #bff8db; }
+html.dark body button.me-news-banner.imp { background: #483c15; }
 
 /* ----- depuis theme-shyfter.css ----- */
 html.dark.theme-new button, html.dark.theme-new .btn { color: #cdd4e0; }
