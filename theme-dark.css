@@ -119,6 +119,8 @@ html.dark .li-linkbox p { color: #c9e4d4; }
 html.dark .li-sw { background: #2a303a; }
 html.dark .li-sw::after { background: var(--surface); }
 html.dark .li-prev-nav { color: #e2e6e1; }
+html.dark body .ph-view button { background: rgba(0, 0, 0, .3); color: #ffffff; }
+html.dark .ph-info .btn { color: #ffffff; background: rgba(0, 0, 0, .3); }
 
 /* ----- depuis theme-shyfter.css ----- */
 html.dark.theme-new button, html.dark.theme-new .btn { color: #cdd4e0; }

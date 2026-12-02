@@ -1091,7 +1091,7 @@ const isEmpView = () => document.body.classList.contains('employee');
 // Auteur d'un élément : un nom (compte employé) ou une adresse e-mail, dont on garde la partie avant @.
 const personLabel = s => String(s || '').includes('@') ? String(s).split('@')[0] : String(s || '');
 // Pages ouvertes à un compte employé.
-const EMP_PAGES = ['me', 'stats', 'zones', 'agenda', 'log'];
+const EMP_PAGES = ['me', 'stats', 'zones', 'agenda', 'log', 'photos'];
 function go(page) {
   const emp = document.body.classList.contains('employee');
   if (emp && !EMP_PAGES.includes(page)) page = 'me';
@@ -3686,6 +3686,7 @@ const MODULES = [
   { id: 'reporting', label: 'Reporting', desc: 'Journal du jour et rapport PDF', pages: ['log'] },
   { id: 'agenda', label: 'Agenda', desc: 'Tâches, livraisons, événements', pages: ['agenda'] },
   { id: 'pointage', label: 'Pointage', desc: 'QR code de la tablette', pages: ['pointage'] },
+  { id: 'photos', label: 'Photos', desc: 'Dossiers de photos du site', pages: ['photos'] },
   { id: 'weekends', label: 'Groupes de week-end', desc: 'Roulement des week-ends', pages: ['groups'] },
   { id: 'students', label: 'Étudiants', desc: 'Remplaçants et disponibilités', pages: ['students'] },
   { id: 'stats', label: 'Statistiques', desc: 'Compteurs par personne', pages: ['stats'] },
@@ -3695,7 +3696,7 @@ const MODULES = [
   { id: 'events', label: 'Matchs & dimanches', desc: 'Foot et ouvertures du centre', pages: ['calendar'], custom: 'Interparking' },
   { id: 'salaires', label: 'Fiche salaires', desc: 'Modèle SALAIRES Interparking', pages: ['salaires'], custom: 'Interparking' },
 ];
-const DEFAULT_MODULES = ['absences', 'hr', 'employee', 'reporting', 'agenda', 'pointage', 'weekends', 'stats'];
+const DEFAULT_MODULES = ['absences', 'hr', 'employee', 'reporting', 'agenda', 'pointage', 'photos', 'weekends', 'stats'];
 // « Société Démo SA » → « societe-demo-sa » (adresse app.lintel.be/…).
 const slugify = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 const offPages = mods => mods ? MODULES.filter(m => !mods.includes(m.id)).flatMap(m => m.pages) : [];
@@ -4028,6 +4029,110 @@ $('#liPanel').addEventListener('submit', async e => {
 });
 // Dépannage : revenir à son propre outil, puis à Lintel.
 $('#supportBack').onclick = async () => { try { await api('/api/lintel/support/leave', {}); } catch {} location.href = lintelUrl(); };
+
+// ----- Photos : dossiers (créés par les chefs), photos ajoutées par toute l'équipe -----
+let phFolder = null, ph = null, phIdx = 0;
+async function loadPhotos() {
+  try { ph = await getApi('/api/photos', phFolder ? { folder: phFolder } : {}); } catch (e) { $('#phBody').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  if (phFolder && !ph.folders.some(f => f.id === phFolder)) { phFolder = null; return loadPhotos(); }
+  renderPhotos();
+}
+const phDate = d => new Date(d).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' });
+function renderPhotos() {
+  if (!ph) return;
+  const f = phFolder && ph.folders.find(x => x.id === phFolder);
+  $('#phBack').hidden = !f; $('#phTitle').textContent = f ? f.name : 'Dossiers';
+  $('#phNewFolder').hidden = !!f || !ph.admin;
+  $('#phAddBtn').hidden = !f; $('#phRename').hidden = !f || !ph.admin; $('#phDelFolder').hidden = !f || !ph.admin;
+  if (!f) {
+    $('#phBody').innerHTML = ph.folders.length ? `<div class="ph-folders">${ph.folders.map(x => `<button class="ph-folder" data-folder="${x.id}">
+        <span class="ph-cover">${x.cover ? `<img src="${esc(x.cover)}" alt="" loading="lazy">` : '<span>📁</span>'}</span>
+        <b>${esc(x.name)}</b><small>${x.count} photo${x.count > 1 ? 's' : ''}</small></button>`).join('')}</div>`
+      : `<div class="card hrx-empty"><span>📷</span><p>Pas encore de dossier.</p><p class="muted">${ph.admin ? 'Crée un premier dossier (ex. « Dégâts », « Travaux », « Objets trouvés »), puis ajoute des photos dedans.' : 'Les chefs n\'ont pas encore créé de dossier.'}</p></div>`;
+    return;
+  }
+  $('#phBody').innerHTML = ph.photos.length ? `<div class="ph-grid">${ph.photos.map((p, i) => `<button class="ph-thumb" data-i="${i}" title="${esc(personLabel(p.by))} · ${phDate(p.at)}"><img src="${esc(p.thumb)}" alt="" loading="lazy"></button>`).join('')}</div>`
+    : '<div class="card hrx-empty ph-drop"><span>📷</span><p>Ce dossier est vide.</p><p class="muted">Appuie sur « Ajouter des photos » ou glisse des photos ici.</p></div>';
+}
+// Photo réduite (bord le plus long : max px) en JPEG, dans le bon sens.
+function phShrink(file, max, quality) {
+  return new Promise((ok, ko) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      ok({ data: cv.toDataURL('image/jpeg', quality).split(',')[1], w: cv.width, h: cv.height });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); ko(new Error(`${file.name} : image illisible`)); };
+    img.src = url;
+  });
+}
+async function phUpload(files) {
+  files = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
+  if (!files.length || !phFolder) return;
+  let done = 0;
+  for (const [k, file] of files.entries()) {
+    toast(`Envoi de la photo ${k + 1}/${files.length}…`);
+    try {
+      const full = await phShrink(file, 1920, .82), thumb = await phShrink(file, 480, .7);
+      await invApi('/api/photos/upload', { folderId: phFolder, data: full.data, thumb: thumb.data, w: full.w, h: full.h });
+      done++;
+    } catch (e) { toast(e.message); }
+  }
+  if (done) toast(`${done} photo${done > 1 ? 's' : ''} ajoutée${done > 1 ? 's' : ''}`);
+  loadPhotos();
+}
+function phShow(i) {
+  const p = ph.photos[i]; if (!p) return;
+  phIdx = i;
+  $('#phImg').src = p.url; $('#phOpenFull').href = p.url;
+  $('#phMeta').textContent = `Ajoutée par ${personLabel(p.by) || '—'} le ${phDate(p.at)} · ${i + 1}/${ph.photos.length}`;
+  $('#phDel').hidden = !ph.admin;
+  $('#phPrev').hidden = i === 0; $('#phNext').hidden = i === ph.photos.length - 1;
+  $('#phView').hidden = false;
+}
+$('#photosOpen').addEventListener('click', () => { go('photos'); loadPhotos(); });
+$('#phBack').onclick = () => { phFolder = null; renderPhotos(); loadPhotos(); };
+$('#phBody').addEventListener('click', e => {
+  const f = e.target.closest('[data-folder]'); if (f) { phFolder = Number(f.dataset.folder); ph.photos = []; renderPhotos(); return loadPhotos(); }
+  const t = e.target.closest('[data-i]'); if (t) phShow(Number(t.dataset.i));
+});
+$('#phNewFolder').onclick = async () => {
+  const name = (prompt('Nom du nouveau dossier (ex. « Dégâts », « Travaux »)') || '').trim(); if (!name) return;
+  try { await invApi('/api/photos/folder', { name }); toast('Dossier créé'); loadPhotos(); } catch {}
+};
+$('#phRename').onclick = async () => {
+  const f = ph.folders.find(x => x.id === phFolder), name = (prompt('Nouveau nom du dossier', f ? f.name : '') || '').trim(); if (!name) return;
+  try { await invApi('/api/photos/folder', { id: phFolder, name }); toast('Dossier renommé'); loadPhotos(); } catch {}
+};
+$('#phDelFolder').onclick = async () => {
+  if (!confirm('Supprimer ce dossier ? (seulement s\'il est vide)')) return;
+  try { await invApi('/api/photos/folder/delete', { id: phFolder }); phFolder = null; toast('Dossier supprimé'); loadPhotos(); } catch {}
+};
+$('#phInput').addEventListener('change', e => { phUpload(e.target.files); e.target.value = ''; });
+// Glisser-déposer des photos sur la page d'un dossier.
+const phPage = document.querySelector('.page[data-page="photos"]');
+phPage.addEventListener('dragover', e => { if (phFolder && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); phPage.classList.add('ph-over'); } });
+phPage.addEventListener('dragleave', e => { if (!phPage.contains(e.relatedTarget)) phPage.classList.remove('ph-over'); });
+phPage.addEventListener('drop', e => { if (!phFolder) return; e.preventDefault(); phPage.classList.remove('ph-over'); phUpload(e.dataTransfer.files); });
+// Grande photo.
+$('#phClose').onclick = () => { $('#phView').hidden = true; $('#phImg').removeAttribute('src'); };
+$('#phPrev').onclick = () => phShow(phIdx - 1);
+$('#phNext').onclick = () => phShow(phIdx + 1);
+$('#phView').addEventListener('click', e => { if (e.target.id === 'phView') $('#phClose').click(); });
+document.addEventListener('keydown', e => {
+  if ($('#phView').hidden) return;
+  if (e.key === 'Escape') $('#phClose').click(); else if (e.key === 'ArrowLeft' && phIdx > 0) phShow(phIdx - 1); else if (e.key === 'ArrowRight' && phIdx < ph.photos.length - 1) phShow(phIdx + 1);
+});
+// Glisser du doigt à gauche / à droite sur téléphone.
+let phX = null;
+$('#phView').addEventListener('touchstart', e => { phX = e.touches[0].clientX; }, { passive: true });
+$('#phView').addEventListener('touchend', e => { if (phX == null) return; const d = e.changedTouches[0].clientX - phX; phX = null; if (d > 60 && phIdx > 0) phShow(phIdx - 1); else if (d < -60 && phIdx < ph.photos.length - 1) phShow(phIdx + 1); });
+$('#phDel').onclick = async () => {
+  const p = ph.photos[phIdx]; if (!p || !confirm('Supprimer cette photo ? Elle sera effacée pour tout le monde.')) return;
+  try { await invApi('/api/photos/delete', { id: p.id }); $('#phClose').click(); toast('Photo supprimée'); loadPhotos(); } catch {}
+};
 
 // ----- Connexion -----
 // Sur app.lintel.be (l'outil vendu par Lintel), la connexion est aux couleurs de Lintel ; le nom et le logo
