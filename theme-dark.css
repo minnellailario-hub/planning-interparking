@@ -156,6 +156,7 @@ html.dark .news-item.imp { border-left: 5px solid #8f6b3d; }
 html.dark .news-reads .chip.ok { background: #134127; color: #bff8db; }
 html.dark .news-not { color: #f19a93; }
 html.dark .news-done { color: #bff8db; }
+html.dark .docs-file .btn.on { color: #bff8db; }
 html.dark body button.me-news-banner.imp { background: #483c15; }
 
 /* ----- depuis theme-shyfter.css ----- */

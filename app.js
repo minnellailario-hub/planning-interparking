@@ -726,7 +726,7 @@ $('#hrExportHours').onclick = () => downloadXlsx('/api/export-hours.xlsx', hrSel
 let meTab = 'home', meWeek = null;
 // Pages de l'espace employé (menu de gauche) : titre et phrase sous le titre.
 const ME_PAGES = { home: ['Mon espace', 'Tes raccourcis.'], mine: ['Mon horaire', 'Tes jours de travail, en semaine ou en mois.'], team: ['Horaire de l\'équipe', 'Toute l\'équipe, en semaine ou en mois.'],
-  hours: ['Compteur d\'heures', 'Tes heures supp, tes heures à faire et ta récup.'], req: ['Mes demandes', 'Congé, RTT, récup, maladie ou échange de shift avec un collègue.'], punch: ['Mon pointage', 'Tes arrivées et départs pointés avec le QR code.'], news: ['Annonces', 'Les messages de ton chef.'] };
+  hours: ['Compteur d\'heures', 'Tes heures supp, tes heures à faire et ta récup.'], req: ['Mes demandes', 'Congé, RTT, récup, maladie ou échange de shift avec un collègue.'], punch: ['Mon pointage', 'Tes arrivées et départs pointés avec le QR code.'], news: ['Annonces', 'Les messages de ton chef.'], docs: ['Documents', 'À lire et à approuver : règlement, consignes, procédures.'] };
 function meNav() {
   if (!ME_PAGES[meTab]) meTab = 'home';
   document.querySelectorAll('.nav[data-me]').forEach(b => b.classList.toggle('on', document.body.dataset.page === 'me' && b.dataset.me === meTab));
@@ -751,7 +751,7 @@ const niceTimes = w => String(w).replace('⚽', '').trim().replace(/(\d{1,2})\s*
 function renderEmployee() {
   document.body.classList.add('employee');
   applyWorkspace();
-  if (!renderEmployee.news) { renderEmployee.news = true; setTimeout(loadMeNews); }
+  if (!renderEmployee.news) { renderEmployee.news = true; setTimeout(loadMeNews); setTimeout(loadMeDocs); }
   document.body.classList.remove('readonly');
   $('#accountBtn').hidden = data.account.mode !== 'cloud';
   if (!EMP_PAGES.includes(document.body.dataset.page)) go('me');
@@ -790,13 +790,13 @@ function renderMe() {
   meNav();
   $('#meHero').hidden = meTab !== 'home';
   if (meTab === 'photos') { $('#meBody').innerHTML = ''; phDock(true); loadPhotos(); return; }
-  $('#meBody').innerHTML = meTab === 'home' ? meHomeHtml() : meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meTab === 'req' ? meReqHtml() : meTab === 'news' ? meNewsHtml() : meHoursHtml();
+  $('#meBody').innerHTML = meTab === 'home' ? meHomeHtml() : meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meTab === 'req' ? meReqHtml() : meTab === 'news' ? meNewsHtml() : meTab === 'docs' ? meDocsHtml() : meHoursHtml();
 }
 // Accueil de l'espace employé : des raccourcis vers chaque partie.
 function meHomeHtml() {
   const me = data.me, c = meCell(me.today), bal = meBalance(), pend = (me.requests || []).filter(r => r.status === 'pending').length;
   const tile = (attr, icon, title, big, small) => `<button class="me-tile" ${attr}><span class="me-tile-ic">${icon}</span><b>${title}</b>${big ? `<span class="me-tile-big">${big}</span>` : ''}<small>${small}</small></button>`;
-  return `${meNewsBanner()}<div class="me-tiles">
+  return `${meDocsBanner()}${meNewsBanner()}<div class="me-tiles">
     ${tile('data-me-go="mine"', '🗓', 'Mon horaire', c === undefined ? '' : c && c.w ? esc(niceTimes(c.w)) : c ? esc(ME_OFF[c.o] || c.o) : 'Libre', c === undefined ? 'Pas encore publié' : 'aujourd\'hui · semaine ou mois')}
     ${tile('data-me-go="team"', '👥', 'Horaire de l\'équipe', '', 'qui travaille quand')}
     ${tile('data-me-go="hours"', '⏱', 'Compteur d\'heures', (bal > 0 ? '+' : bal < 0 ? '−' : '') + hm(Math.abs(bal)), bal > 0 ? 'à récupérer' : bal < 0 ? 'à faire' : 'à jour')}
@@ -4937,6 +4937,119 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-nread]'); if (!b) return;
   b.disabled = true;
   try { await invApi('/api/news/read', { id: b.dataset.nread }); const n = meNews.find(x => String(x.id) === b.dataset.nread); if (n) n.readAt = new Date().toISOString(); toast('Merci, c\'est noté ✓'); loadMeNews(); } catch { b.disabled = false; }
+});
+
+// ----- Documents « lu et approuvé » -----
+let docs = null, docsEdit = null, docsTo = null, meDocs = null;
+const docsSize = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' ko';
+const docsIcon = t => /pdf/.test(t || '') ? '📄' : '🖼';
+// Ouvre un fichier servi par le cœur (dans le navigateur : sans serveur).
+async function openApiFile(path, q) {
+  if (!backend) { window.open(path + '?' + new URLSearchParams(q), '_blank'); return; }
+  const w = window.open('', '_blank');
+  const out = await backend.handle('GET', path, q, {});
+  if (!out.file) { if (w) w.close(); return toast((out.json && out.json.error) || 'Ouverture impossible'); }
+  const url = URL.createObjectURL(new Blob([out.file], { type: out.type }));
+  if (w) w.location.href = url; else saveFile(new File([out.file], out.filename, { type: out.type }));
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function loadDocs() {
+  try { docs = await getApi('/api/docs', {}); } catch (e) { $('#docsList').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  renderDocsPeople(); renderDocs();
+}
+function renderDocsPeople() {
+  if (!docs) return;
+  $('#docsToAll').classList.toggle('on', !docsTo); $('#docsToSome').classList.toggle('on', !!docsTo);
+  $('#docsPeople').hidden = !docsTo;
+  $('#docsPeople').innerHTML = docs.team.map(p => `<label class="check"><input type="checkbox" value="${p.id}" ${docsTo && docsTo.includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('');
+}
+function renderDocs() {
+  if (!docs) return;
+  const nm = id => (docs.team.find(p => p.id === id) || { name: id }).name.split(' ')[0];
+  $('#docsList').innerHTML = docs.items.length ? docs.items.map(d => {
+    const forWho = d.recipients ? docs.team.filter(p => d.recipients.includes(p.id)) : docs.team, ok = d.approvals || [], okIds = new Set(ok.map(a => a.id));
+    const not = forWho.filter(p => !okIds.has(p.id)), okIn = ok.filter(a => forWho.some(p => p.id === a.id));
+    return `<div class="card news-item doc-item"><div class="card-head"><h3>${esc(d.title)}</h3><span class="muted small">${newsWhen(d.at)}${d.by ? ' · ' + esc(personLabel(d.by)) : ''}${d.edited ? ' · modifié' : ''}</span></div>
+      <button class="doc-file" data-dopen="${d.id}"><span>${docsIcon(d.file.type)}</span><b>${esc(d.file.name || 'Document')}</b><small>${docsSize(d.file.size || 0)} · ouvrir</small></button>
+      ${d.body ? `<p class="news-text">${newsBody(d.body)}</p>` : ''}
+      <p class="muted small">Pour : ${d.recipients ? forWho.map(p => esc(p.name.split(' ')[0])).join(', ') : 'toute l\'équipe'}</p>
+      <div class="news-reads"><span class="chip ${not.length ? '' : 'ok'}">Approuvé par ${okIn.length}/${forWho.length}</span>
+        ${okIn.length ? `<span class="muted small">✓ ${okIn.map(a => `<span title="le ${esc(newsWhen(a.at))}">${esc(nm(a.id))}</span>`).join(', ')}</span>` : ''}
+        ${not.length ? `<span class="news-not small">Pas encore : ${not.map(p => esc(p.name.split(' ')[0])).join(', ')}</span>` : ''}</div>
+      <div class="news-acts">${not.length ? `<button class="ghost" data-dremind="${d.id}">⏰ Relancer (${not.length})</button>` : ''}<button class="ghost" data-dedit="${d.id}">✎ Modifier</button><button class="ghost danger" data-ddel="${d.id}">Supprimer</button></div></div>`; }).join('')
+    : '<div class="card hrx-empty"><span>📄</span><p>Pas encore de document. Ajoute le règlement, une consigne ou une procédure : chacun le lira et l\'approuvera depuis son téléphone.</p></div>';
+}
+function docsForm(d) {
+  docsEdit = d ? d.id : null; docsTo = d && d.recipients ? [...d.recipients] : null;
+  $('#docsFormTitle').textContent = d ? 'Modifier le document' : 'Nouveau document';
+  $('#docsTitle').value = d ? d.title : ''; $('#docsText').value = d ? d.body : ''; $('#docsFile').value = '';
+  $('#docsFileRow').hidden = !!d; $('#docsFileBtn').textContent = '📎 Choisir le PDF ou la photo'; $('#docsFileBtn').classList.remove('on');
+  $('#docsSend').textContent = d ? 'Enregistrer' : 'Envoyer'; $('#docsCancel').hidden = !d;
+  renderDocsPeople();
+  if (d) { $('#docsTitle').focus(); window.scrollTo(0, 0); }
+}
+$('#docsOpen').addEventListener('click', () => { docsForm(null); go('docs'); loadDocs(); });
+$('#docsCancel').onclick = () => docsForm(null);
+$('#docsToAll').onclick = () => { docsTo = null; renderDocsPeople(); };
+$('#docsToSome').onclick = () => { docsTo = docsTo || []; renderDocsPeople(); };
+$('#docsPeople').addEventListener('change', () => { docsTo = [...$('#docsPeople').querySelectorAll('input:checked')].map(i => i.value); });
+$('#docsFile').addEventListener('change', e => {
+  const f = e.target.files[0]; $('#docsFileBtn').textContent = f ? '📎 ' + f.name : '📎 Choisir le PDF ou la photo'; $('#docsFileBtn').classList.toggle('on', !!f);
+  if (f && !$('#docsTitle').value.trim()) $('#docsTitle').value = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ');
+});
+$('#docsSend').onclick = async () => {
+  const title = $('#docsTitle').value.trim(); if (!title) return toast('Donne un titre au document.');
+  const f = $('#docsFile').files[0];
+  if (!docsEdit && !f) return toast('Choisis le PDF ou la photo.');
+  if (docsTo && !docsTo.length) return toast('Coche au moins une personne.');
+  if (f && f.size > 10 * 1024 * 1024) return toast('Fichier trop lourd (10 Mo maximum).');
+  const who = docsTo ? docsTo.length + ' personne' + (docsTo.length > 1 ? 's' : '') : 'toute l\'équipe';
+  if (!docsEdit && !(await uiOk(`Envoyer « ${title} » à ${who} ? Chacun le reçoit dans sa cloche et doit confirmer « J'ai lu et j'approuve ».`))) return;
+  const btn = $('#docsSend'); btn.disabled = true;
+  try {
+    let file = null;
+    if (f) file = /^image\//.test(f.type) && !/hei[cf]/i.test(f.type) ? await phShrink(f, 2400, 0.86).then(s => ({ name: f.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg', type: 'image/jpeg', data: s.data })).catch(async () => ({ name: f.name, type: f.type, data: await readB64(f) })) : { name: f.name, type: f.type || 'application/pdf', data: await readB64(f) };
+    await invApi('/api/docs/save', { id: docsEdit, title, body: $('#docsText').value, recipients: docsTo, file });
+    toast(docsEdit ? 'Document modifié' : 'Document envoyé 📄'); docsForm(null); loadDocs();
+  } catch {} finally { btn.disabled = false; }
+};
+$('#docsList').addEventListener('click', async e => {
+  const o = e.target.closest('[data-dopen]'); if (o) return openApiFile('/api/docs/file', { id: o.dataset.dopen });
+  const ed = e.target.closest('[data-dedit]'); if (ed) return docsForm(docs.items.find(d => String(d.id) === ed.dataset.dedit));
+  const rm = e.target.closest('[data-dremind]');
+  if (rm) { rm.disabled = true; try { const j = await invApi('/api/docs/remind', { id: rm.dataset.dremind }); toast(`Rappel envoyé à ${j.sent} personne${j.sent > 1 ? 's' : ''} ⏰`); } catch {} rm.disabled = false; return; }
+  const del = e.target.closest('[data-ddel]');
+  if (del && await uiOk('Supprimer ce document ? L\'équipe ne le verra plus (les approbations restent gardées).')) { try { await invApi('/api/docs/delete', { id: del.dataset.ddel }); toast('Document supprimé'); loadDocs(); } catch {} }
+});
+// Employé : ses documents, à ouvrir puis approuver.
+async function loadMeDocs() {
+  try { meDocs = (await getApi('/api/docs', {})).items; } catch { meDocs = []; }
+  const todo = meDocs.filter(d => !d.approvedAt).length, c = $('#meDocsCount');
+  if (c) { c.textContent = todo || ''; c.hidden = !todo; }
+  if (document.body.dataset.page === 'me' && ['home', 'docs'].includes(meTab)) renderMe();
+}
+function meDocsBanner() {
+  const todo = (meDocs || []).filter(d => !d.approvedAt); if (!todo.length) return '';
+  return `<button class="card me-news-banner imp" data-me-go="docs"><span>📄</span><div><b>${todo.length > 1 ? todo.length + ' documents à lire et approuver' : 'À lire et approuver : ' + esc(todo[0].title)}</b><small>${todo.length > 1 ? todo.map(d => esc(d.title)).slice(0, 3).join(' · ') : 'Appuie pour l\'ouvrir'}</small></div><span class="me-news-go">Ouvrir ›</span></button>`;
+}
+function meDocsHtml() {
+  if (!meDocs) { loadMeDocs(); return '<p class="muted">Chargement…</p>'; }
+  const list = [...meDocs].sort((a, b) => !!a.approvedAt - !!b.approvedAt || b.at.localeCompare(a.at));
+  return list.length ? list.map(d => `<div class="card news-item doc-item ${d.approvedAt ? 'read' : 'unread'}"><div class="card-head"><h3>${esc(d.title)}</h3><span class="muted small">${newsWhen(d.at)}${d.by ? ' · ' + esc(personLabel(d.by)) : ''}</span></div>
+      <button class="doc-file" data-dopen="${d.id}"><span>${docsIcon(d.file.type)}</span><b>${esc(d.file.name || 'Document')}</b><small>${docsSize(d.file.size || 0)} · appuie pour l'ouvrir</small></button>
+      ${d.body ? `<p class="news-text">${newsBody(d.body)}</p>` : ''}
+      ${d.approvedAt ? `<p class="news-done">✓ Lu et approuvé le ${newsWhen(d.approvedAt)}</p>`
+        : `<div class="doc-approve"><label class="check"><input type="checkbox" data-dcheck="${d.id}"> J'ai lu et j'approuve ce document</label><button class="primary" data-dok="${d.id}" disabled>Valider</button></div>`}</div>`).join('')
+    : '<div class="card hrx-empty"><span>📄</span><p>Pas de document à lire pour le moment.</p></div>';
+}
+document.addEventListener('change', e => { const c = e.target.closest && e.target.closest('[data-dcheck]'); if (c) { const b = document.querySelector(`[data-dok="${c.dataset.dcheck}"]`); if (b) b.disabled = !c.checked; } });
+document.addEventListener('click', async e => {
+  if (!document.body.classList.contains('employee')) return;
+  const o = e.target.closest('[data-dopen]'); if (o) return openApiFile('/api/docs/file', { id: o.dataset.dopen });
+  const b = e.target.closest('[data-dok]'); if (!b) return;
+  const c = document.querySelector(`[data-dcheck="${b.dataset.dok}"]`); if (!c || !c.checked) return toast('Coche « J\'ai lu et j\'approuve ».');
+  b.disabled = true;
+  try { await invApi('/api/docs/approve', { id: b.dataset.dok, read: true }); toast('Merci, c\'est noté ✓'); loadMeDocs(); } catch { b.disabled = false; }
 });
 
 // ----- Connexion -----
