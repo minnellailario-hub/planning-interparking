@@ -73,50 +73,50 @@ html.theme-new .weeknav { display: inline-flex; align-items: center; gap: 4px; b
 html.theme-new .weeknav span { font-weight: 600; font-size: 14px; padding: 0 8px; min-width: 210px; text-align: center; }
 html.theme-new .weeknav .ghost { font-weight: 500; color: var(--ok); }
 html.theme-new #tableView { border-radius: var(--radius); }
-html.theme-new #grid { font-size: 12px; }
-html.theme-new #grid th, html.theme-new #grid td { border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-html.theme-new #grid thead th { background: #fff; color: var(--text); font-weight: 600; padding: 10px 4px; }
-html.theme-new #grid thead th .d { display: inline; color: var(--muted); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .03em; }
-html.theme-new #grid thead th.today .n { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; background: var(--mint); color: var(--mint-ink); }
-html.theme-new #grid th.name, html.theme-new #grid td.name { background: #fff; border-left: 0; }
-html.theme-new #grid td.closed, html.theme-new #grid th.closed { background: var(--surface-2); }
-html.theme-new #grid td.outside { opacity: .45; }
-html.theme-new #grid td.cell:hover { box-shadow: inset 0 0 0 2px #abefc6; }
-html.theme-new #grid td.cell span { border-radius: 6px; font-weight: 600; line-height: 1.2; }
-html.theme-new #grid td.cell span .t { font-weight: 600; }
-html.theme-new #grid tr.sep td { border-top: 1px solid var(--line-strong); }
-html.theme-new #grid tr.chef td { background: #fcfcfd; }
-html.theme-new #grid tr.student td.name { color: var(--muted); }
-html.theme-new #grid tr.sum td { background: var(--surface-2); color: var(--muted); }
-html.theme-new #grid tr.sum td.bad { background: var(--danger-soft); color: var(--danger); }
-html.theme-new #grid tr.addrow td { background: #fff; }
-html.theme-new #grid .add-emp { border-style: dashed; box-shadow: none; color: var(--muted); }
+html.theme-new :is(#grid, .me-grid) { font-size: 12px; }
+html.theme-new :is(#grid, .me-grid) th, html.theme-new :is(#grid, .me-grid) td { border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+html.theme-new :is(#grid, .me-grid) thead th { background: #fff; color: var(--text); font-weight: 600; padding: 10px 4px; }
+html.theme-new :is(#grid, .me-grid) thead th .d { display: inline; color: var(--muted); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .03em; }
+html.theme-new :is(#grid, .me-grid) thead th.today .n { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; background: var(--mint); color: var(--mint-ink); }
+html.theme-new :is(#grid, .me-grid) th.name, html.theme-new :is(#grid, .me-grid) td.name { background: #fff; border-left: 0; }
+html.theme-new :is(#grid, .me-grid) td.closed, html.theme-new :is(#grid, .me-grid) th.closed { background: var(--surface-2); }
+html.theme-new :is(#grid, .me-grid) td.outside { opacity: .45; }
+html.theme-new :is(#grid, .me-grid) td.cell:hover { box-shadow: inset 0 0 0 2px #abefc6; }
+html.theme-new :is(#grid, .me-grid) td.cell span { border-radius: 6px; font-weight: 600; line-height: 1.2; }
+html.theme-new :is(#grid, .me-grid) td.cell span .t { font-weight: 600; }
+html.theme-new :is(#grid, .me-grid) tr.sep td { border-top: 1px solid var(--line-strong); }
+html.theme-new :is(#grid, .me-grid) tr.chef td { background: #fcfcfd; }
+html.theme-new :is(#grid, .me-grid) tr.student td.name { color: var(--muted); }
+html.theme-new :is(#grid, .me-grid) tr.sum td { background: var(--surface-2); color: var(--muted); }
+html.theme-new :is(#grid, .me-grid) tr.sum td.bad { background: var(--danger-soft); color: var(--danger); }
+html.theme-new :is(#grid, .me-grid) tr.addrow td { background: #fff; }
+html.theme-new :is(#grid, .me-grid) .add-emp { border-style: dashed; box-shadow: none; color: var(--muted); }
 /* Nom : avatar à initiales de couleur douce + nom + heures */
 html.theme-new .namebox { display: flex; align-items: center; gap: 10px; }
 html.theme-new .namebox > span { min-width: 0; flex: 1; font-weight: 600; font-size: 13px; }
-html.theme-new #grid td.name small { font-weight: 400; color: var(--muted); }
+html.theme-new :is(#grid, .me-grid) td.name small { font-weight: 400; color: var(--muted); }
 html.theme-new .av { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; font-size: 11.5px; font-weight: 600; font-style: normal; }
 html.theme-new .av.av0 { background: #eef4ff; color: #3538cd; } html.theme-new .av.av1 { background: #ecfdf3; color: #067647; }
 html.theme-new .av.av2 { background: #fff6ed; color: #c4320a; } html.theme-new .av.av3 { background: #fdf2fa; color: #c11574; }
 html.theme-new .av.av4 { background: #f4f3ff; color: #5925dc; } html.theme-new .av.av5 { background: #f0f9ff; color: #026aa2; }
 html.theme-new .hrs { display: block !important; font-size: 11.5px; }
-html.theme-new #grid .edit-emp, html.theme-new #grid .edit-chef { box-shadow: none; }
+html.theme-new :is(#grid, .me-grid) .edit-emp, html.theme-new :is(#grid, .me-grid) .edit-chef { box-shadow: none; }
 /* Vue Mois : cases compactes */
-html.theme-new #grid:not(.week) td.cell { height: 38px; min-width: 50px; }
-html.theme-new #grid:not(.week) td.cell span { margin: 4px 3px; padding: 5px 2px; }
-html.theme-new #grid:not(.week) td.cell span .dur { display: none; }
+html.theme-new :is(#grid, .me-grid):not(.week) td.cell { height: 38px; min-width: 50px; }
+html.theme-new :is(#grid, .me-grid):not(.week) td.cell span { margin: 4px 3px; padding: 5px 2px; }
+html.theme-new :is(#grid, .me-grid):not(.week) td.cell span .dur { display: none; }
 /* Vue Semaine : grandes cases lisibles, heures complètes et durée */
-html.theme-new #grid.week { width: 100%; table-layout: fixed; }
-html.theme-new #grid.week th.name, html.theme-new #grid.week td.name { width: 200px; min-width: 200px; padding: 10px 14px; }
-html.theme-new #grid.week thead th { padding: 12px 6px; font-size: 13px; }
-html.theme-new #grid.week td.cell { height: 64px; min-width: 0; vertical-align: middle; }
-html.theme-new #grid.week thead th:not(.name) { min-width: 0; }
-html.theme-new #grid.week td.cell span { margin: 6px; padding: 8px 10px; text-align: left; border-radius: 8px; }
-html.theme-new #grid.week td.cell span .t { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.theme-new #grid.week td.cell span .dur { display: block; font-size: 11.5px; font-weight: 500; opacity: .75; margin-top: 2px; }
-html.theme-new #grid.week td.cell span.c-REPOS, html.theme-new #grid.week td.cell span.c-WE, html.theme-new #grid.week td.cell span.c-NONE { text-align: center; background: transparent; color: var(--muted); font-weight: 500; }
-html.theme-new #grid.week tr.sum td { font-size: 12.5px; padding: 8px; }
-html.theme-new #grid.week td.cell.lock::after { top: 6px; right: 8px; font-size: 9px; }
+html.theme-new :is(#grid, .me-grid).week { width: 100%; table-layout: fixed; }
+html.theme-new :is(#grid, .me-grid).week th.name, html.theme-new :is(#grid, .me-grid).week td.name { width: 200px; min-width: 200px; padding: 10px 14px; }
+html.theme-new :is(#grid, .me-grid).week thead th { padding: 12px 6px; font-size: 13px; }
+html.theme-new :is(#grid, .me-grid).week td.cell { height: 64px; min-width: 0; vertical-align: middle; }
+html.theme-new :is(#grid, .me-grid).week thead th:not(.name) { min-width: 0; }
+html.theme-new :is(#grid, .me-grid).week td.cell span { margin: 6px; padding: 8px 10px; text-align: left; border-radius: 8px; }
+html.theme-new :is(#grid, .me-grid).week td.cell span .t { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.theme-new :is(#grid, .me-grid).week td.cell span .dur { display: block; font-size: 11.5px; font-weight: 500; opacity: .75; margin-top: 2px; }
+html.theme-new :is(#grid, .me-grid).week td.cell span.c-REPOS, html.theme-new :is(#grid, .me-grid).week td.cell span.c-WE, html.theme-new :is(#grid, .me-grid).week td.cell span.c-NONE { text-align: center; background: transparent; color: var(--muted); font-weight: 500; }
+html.theme-new :is(#grid, .me-grid).week tr.sum td { font-size: 12.5px; padding: 8px; }
+html.theme-new :is(#grid, .me-grid).week td.cell.lock::after { top: 6px; right: 8px; font-size: 9px; }
 
 /* ----- Autres pages : mêmes arrondis et accents doux ----- */
 html.theme-new .daycard { border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -155,13 +155,13 @@ html.theme-new .inv-store { border-top-color: var(--line); }
   html.theme-new .page-title { flex: 1 1 200px; }
   html.theme-new .topbar .monthnav { flex: 1 1 auto; }
   html.theme-new .page { padding: 16px 14px 40px; }
-  html.theme-new #grid .av, html.theme-new #grid .hrs { display: none !important; }
-  html.theme-new #grid:not(.week) td.cell { height: auto; min-width: 0; }
-  html.theme-new #grid.week { table-layout: auto; }
-  html.theme-new #grid.week th.name, html.theme-new #grid.week td.name { width: 84px; min-width: 84px; padding: 8px; }
-  html.theme-new #grid.week td.cell { min-width: 64px; height: 54px; }
-  html.theme-new #grid.week td.cell span { margin: 4px; padding: 6px; }
-  html.theme-new #grid.week td.cell span .t { font-size: 11px; white-space: normal; }
+  html.theme-new :is(#grid, .me-grid) .av, html.theme-new :is(#grid, .me-grid) .hrs { display: none !important; }
+  html.theme-new :is(#grid, .me-grid):not(.week) td.cell { height: auto; min-width: 0; }
+  html.theme-new :is(#grid, .me-grid).week { table-layout: auto; }
+  html.theme-new :is(#grid, .me-grid).week th.name, html.theme-new :is(#grid, .me-grid).week td.name { width: 84px; min-width: 84px; padding: 8px; }
+  html.theme-new :is(#grid, .me-grid).week td.cell { min-width: 64px; height: 54px; }
+  html.theme-new :is(#grid, .me-grid).week td.cell span { margin: 4px; padding: 6px; }
+  html.theme-new :is(#grid, .me-grid).week td.cell span .t { font-size: 11px; white-space: normal; }
   html.theme-new .weeknav { width: 100%; justify-content: space-between; }
   html.theme-new .weeknav span { min-width: 0; font-size: 13px; }
 }

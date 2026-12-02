@@ -86,13 +86,13 @@ html.theme-site .hint, html.theme-site .muted.small { font-size: 12.5px; }
 
 /* ----- Horaire ----- */
 html.theme-site #tableView { border-radius: var(--radius); }
-html.theme-site #grid thead th { background: #fff; }
-html.theme-site #grid thead th .d { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; }
-html.theme-site #grid thead th.today .n { background: var(--ink); color: var(--mint); }
-html.theme-site #grid th.name, html.theme-site #grid td.name { background: #fff; }
-html.theme-site #grid td.cell span { border-radius: 10px; }
-html.theme-site #grid td.cell:hover { box-shadow: inset 0 0 0 2px var(--mint); }
-html.theme-site #grid tr.chef td { background: var(--surface-2); }
+html.theme-site :is(#grid, .me-grid) thead th { background: #fff; }
+html.theme-site :is(#grid, .me-grid) thead th .d { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; }
+html.theme-site :is(#grid, .me-grid) thead th.today .n { background: var(--ink); color: var(--mint); }
+html.theme-site :is(#grid, .me-grid) th.name, html.theme-site :is(#grid, .me-grid) td.name { background: #fff; }
+html.theme-site :is(#grid, .me-grid) td.cell span { border-radius: 10px; }
+html.theme-site :is(#grid, .me-grid) td.cell:hover { box-shadow: inset 0 0 0 2px var(--mint); }
+html.theme-site :is(#grid, .me-grid) tr.chef td { background: var(--surface-2); }
 html.theme-site .av { font-family: var(--title); font-weight: 700; }
 
 /* ----- Petits messages, fenêtres, menu d'une case ----- */
@@ -138,23 +138,23 @@ html.theme-site .me-path li.now { animation: sitePulse 2.4s ease-in-out infinite
   html.theme-site .viewswitch button { flex: 0 0 auto; white-space: nowrap; padding: 8px 14px; }
   /* Horaire, vue Semaine : les 7 jours tiennent dans l'écran (prénom, horaire court, codes courts) */
   html.theme-site #tableView { overflow-x: hidden; }
-  html.theme-site #grid.week { table-layout: fixed; width: 100%; }
-  html.theme-site #grid.week th.name, html.theme-site #grid.week td.name { width: 64px; min-width: 0; padding: 6px 4px 6px 8px; }
-  html.theme-site #grid.week td.name .namebox > span { font-size: 12px; line-height: 1.2; word-break: break-word; }
-  html.theme-site #grid.week td.name small, html.theme-site #grid .edit-emp, html.theme-site #grid .edit-chef { display: none !important; }
-  html.theme-site #grid.week thead th { padding: 6px 0; font-size: 11px; }
-  html.theme-site #grid.week thead th .d { display: block; font-size: 9px; }
-  html.theme-site #grid.week thead th .n { font-size: 12px; }
-  html.theme-site #grid.week thead th .o, html.theme-site #grid.week thead th .f, html.theme-site #grid.week thead th .m { display: block; font-size: 8.5px; }
-  html.theme-site #grid.week td.cell { height: 40px; padding: 0; }
-  html.theme-site #grid.week td.cell span { margin: 2px; padding: 6px 0; text-align: center; border-radius: 8px; }
-  html.theme-site #grid.week td.cell span .t { font-size: 10.5px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-  html.theme-site #grid.week td.cell span .dur { display: none; }
-  html.theme-site #grid.week td.cell span.c-REPOS, html.theme-site #grid.week td.cell span.c-WE, html.theme-site #grid.week td.cell span.c-NONE { font-size: 10.5px; }
-  html.theme-site #grid.week td.cell:hover span { transform: none; }
-  html.theme-site #grid.week tr.sum td { font-size: 10.5px; padding: 6px 0; }
-  html.theme-site #grid tr.addrow { display: none; }
-  html.theme-site #grid.week .add-emp { font-size: 11px; padding: 6px 8px; white-space: normal; }
+  html.theme-site :is(#grid, .me-grid).week { table-layout: fixed; width: 100%; }
+  html.theme-site :is(#grid, .me-grid).week th.name, html.theme-site :is(#grid, .me-grid).week td.name { width: 64px; min-width: 0; padding: 6px 4px 6px 8px; }
+  html.theme-site :is(#grid, .me-grid).week td.name .namebox > span { font-size: 12px; line-height: 1.2; word-break: break-word; }
+  html.theme-site :is(#grid, .me-grid).week td.name small, html.theme-site :is(#grid, .me-grid) .edit-emp, html.theme-site :is(#grid, .me-grid) .edit-chef { display: none !important; }
+  html.theme-site :is(#grid, .me-grid).week thead th { padding: 6px 0; font-size: 11px; }
+  html.theme-site :is(#grid, .me-grid).week thead th .d { display: block; font-size: 9px; }
+  html.theme-site :is(#grid, .me-grid).week thead th .n { font-size: 12px; }
+  html.theme-site :is(#grid, .me-grid).week thead th .o, html.theme-site :is(#grid, .me-grid).week thead th .f, html.theme-site :is(#grid, .me-grid).week thead th .m { display: block; font-size: 8.5px; }
+  html.theme-site :is(#grid, .me-grid).week td.cell { height: 40px; padding: 0; }
+  html.theme-site :is(#grid, .me-grid).week td.cell span { margin: 2px; padding: 6px 0; text-align: center; border-radius: 8px; }
+  html.theme-site :is(#grid, .me-grid).week td.cell span .t { font-size: 10.5px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  html.theme-site :is(#grid, .me-grid).week td.cell span .dur { display: none; }
+  html.theme-site :is(#grid, .me-grid).week td.cell span.c-REPOS, html.theme-site :is(#grid, .me-grid).week td.cell span.c-WE, html.theme-site :is(#grid, .me-grid).week td.cell span.c-NONE { font-size: 10.5px; }
+  html.theme-site :is(#grid, .me-grid).week td.cell:hover span { transform: none; }
+  html.theme-site :is(#grid, .me-grid).week tr.sum td { font-size: 10.5px; padding: 6px 0; }
+  html.theme-site :is(#grid, .me-grid) tr.addrow { display: none; }
+  html.theme-site :is(#grid, .me-grid).week .add-emp { font-size: 11px; padding: 6px 8px; white-space: normal; }
   html.theme-site .weeknav span { font-size: 12.5px; }
   /* Tableaux des zones et de l'horaire fixe : première colonne étroite et collée à gauche pendant qu'on fait défiler */
   html.theme-site .ztable th.name, html.theme-site .ztable td.name { min-width: 84px; width: 84px; padding: 6px 8px; font-size: 12px; position: sticky; left: 0; z-index: 2; background: var(--surface); }

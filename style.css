@@ -114,37 +114,37 @@ label.check { margin: 10px 0; }
 .viewswitch button { border: 0; border-radius: 9px; background: transparent; padding: 7px 16px; font-size: 13px; }
 .viewswitch button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .tablewrap { overflow-x: auto; }
-#grid { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 100%; }
-#grid th, #grid td { border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); padding: 0; text-align: center; white-space: nowrap; }
-#grid th.name, #grid td.name { position: sticky; left: 0; background: var(--surface); text-align: left; padding: 8px 12px; z-index: 1; min-width: 150px; border-left: 0; }
-#grid thead th { background: var(--surface-2); padding: 8px 2px 6px; font-weight: 600; cursor: pointer; vertical-align: top; font-size: 13px; }
-#grid thead th.name { background: var(--surface-2); color: var(--muted); font-size: 12px; }
-#grid td.name small { color: var(--muted); display: block; font-size: 10.5px; font-weight: 400; }
-#grid .namebox { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 600; }
-#grid .edit-emp, #grid .edit-chef { font-size: 13px; padding: 2px 6px; color: var(--muted); opacity: .45; border: 0; }
-#grid tr:hover .edit-emp, #grid tr:hover .edit-chef { opacity: 1; }
-#grid .edit-emp:hover, #grid .edit-chef:hover { color: var(--accent); background: var(--accent-soft); }
-#grid tr.addrow td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
-#grid .add-emp { font-size: 12px; padding: 5px 10px; color: var(--accent); border-style: dashed; border-color: #c9c6f5; white-space: nowrap; }
-#grid thead th .d { font-size: 10.5px; color: var(--muted); font-weight: 500; text-transform: uppercase; }
-#grid thead th .m { display: block; font-size: 10px; color: var(--foot-ink); background: var(--foot); border-radius: 6px; margin: 3px 2px 0; padding: 1px 2px; }
-#grid thead th .m.tbc { outline: 1px dashed var(--foot-ink); }
-#grid thead th .o { display: block; font-size: 10px; color: var(--rtt-ink); background: var(--rtt); border-radius: 6px; margin: 3px 2px 0; padding: 1px 2px; }
-#grid .outside { opacity: .45; }
-#grid thead th.outside { opacity: .6; }
-#grid thead th .f { display: block; font-size: 10px; color: var(--danger); background: var(--danger-soft); border-radius: 6px; margin: 3px 2px 0; padding: 1px 2px; }
-#grid .monday { border-left: 2px solid var(--line-strong); }
-#grid .closed { background: var(--closed); }
-#grid .sat { background: #fafbff; }
-#grid td.cell { min-width: 50px; height: 36px; cursor: pointer; position: relative; }
-#grid td.cell:hover { box-shadow: inset 0 0 0 2px var(--accent); }
-#grid td.cell span { display: block; margin: 3px; padding: 6px 2px; border-radius: 7px; font-weight: 600; }
-#grid td.cell.lock::after { content: "🔒"; position: absolute; top: 1px; right: 2px; font-size: 8px; }
-#grid tr.chef td { background: #fbfbfe; }
-#grid tr.student td.name { color: var(--muted); font-weight: 600; }
-#grid tr.sum td { font-size: 11.5px; padding: 6px 2px; color: var(--muted); background: var(--surface-2); }
-#grid tr.sum td.bad { color: var(--danger); font-weight: 700; background: var(--danger-soft); }
-#grid tr.sep td { border-top: 2px solid var(--line-strong); }
+:is(#grid, .me-grid) { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 100%; }
+:is(#grid, .me-grid) th, :is(#grid, .me-grid) td { border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); padding: 0; text-align: center; white-space: nowrap; }
+:is(#grid, .me-grid) th.name, :is(#grid, .me-grid) td.name { position: sticky; left: 0; background: var(--surface); text-align: left; padding: 8px 12px; z-index: 1; min-width: 150px; border-left: 0; }
+:is(#grid, .me-grid) thead th { background: var(--surface-2); padding: 8px 2px 6px; font-weight: 600; cursor: pointer; vertical-align: top; font-size: 13px; }
+:is(#grid, .me-grid) thead th.name { background: var(--surface-2); color: var(--muted); font-size: 12px; }
+:is(#grid, .me-grid) td.name small { color: var(--muted); display: block; font-size: 10.5px; font-weight: 400; }
+:is(#grid, .me-grid) .namebox { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 600; }
+:is(#grid, .me-grid) .edit-emp, :is(#grid, .me-grid) .edit-chef { font-size: 13px; padding: 2px 6px; color: var(--muted); opacity: .45; border: 0; }
+:is(#grid, .me-grid) tr:hover .edit-emp, :is(#grid, .me-grid) tr:hover .edit-chef { opacity: 1; }
+:is(#grid, .me-grid) .edit-emp:hover, :is(#grid, .me-grid) .edit-chef:hover { color: var(--accent); background: var(--accent-soft); }
+:is(#grid, .me-grid) tr.addrow td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+:is(#grid, .me-grid) .add-emp { font-size: 12px; padding: 5px 10px; color: var(--accent); border-style: dashed; border-color: #c9c6f5; white-space: nowrap; }
+:is(#grid, .me-grid) thead th .d { font-size: 10.5px; color: var(--muted); font-weight: 500; text-transform: uppercase; }
+:is(#grid, .me-grid) thead th .m { display: block; font-size: 10px; color: var(--foot-ink); background: var(--foot); border-radius: 6px; margin: 3px 2px 0; padding: 1px 2px; }
+:is(#grid, .me-grid) thead th .m.tbc { outline: 1px dashed var(--foot-ink); }
+:is(#grid, .me-grid) thead th .o { display: block; font-size: 10px; color: var(--rtt-ink); background: var(--rtt); border-radius: 6px; margin: 3px 2px 0; padding: 1px 2px; }
+:is(#grid, .me-grid) .outside { opacity: .45; }
+:is(#grid, .me-grid) thead th.outside { opacity: .6; }
+:is(#grid, .me-grid) thead th .f { display: block; font-size: 10px; color: var(--danger); background: var(--danger-soft); border-radius: 6px; margin: 3px 2px 0; padding: 1px 2px; }
+:is(#grid, .me-grid) .monday { border-left: 2px solid var(--line-strong); }
+:is(#grid, .me-grid) .closed { background: var(--closed); }
+:is(#grid, .me-grid) .sat { background: #fafbff; }
+:is(#grid, .me-grid) td.cell { min-width: 50px; height: 36px; cursor: pointer; position: relative; }
+:is(#grid, .me-grid) td.cell:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+:is(#grid, .me-grid) td.cell span { display: block; margin: 3px; padding: 6px 2px; border-radius: 7px; font-weight: 600; }
+:is(#grid, .me-grid) td.cell.lock::after { content: "🔒"; position: absolute; top: 1px; right: 2px; font-size: 8px; }
+:is(#grid, .me-grid) tr.chef td { background: #fbfbfe; }
+:is(#grid, .me-grid) tr.student td.name { color: var(--muted); font-weight: 600; }
+:is(#grid, .me-grid) tr.sum td { font-size: 11.5px; padding: 6px 2px; color: var(--muted); background: var(--surface-2); }
+:is(#grid, .me-grid) tr.sum td.bad { color: var(--danger); font-weight: 700; background: var(--danger-soft); }
+:is(#grid, .me-grid) tr.sep td { border-top: 2px solid var(--line-strong); }
 .c-8-16 { background: var(--s8); color: var(--s8-ink); }
 .c-10-18 { background: var(--s10); color: var(--s10-ink); }
 .c-12-20 { background: var(--s12); color: var(--s12-ink); }
@@ -266,8 +266,8 @@ button.link:hover { text-decoration: underline; }
   .quick { grid-template-columns: 1fr; }
   .viewswitch { display: flex; width: 100%; }
   .viewswitch button { flex: 1; }
-  #grid th.name, #grid td.name { min-width: 100px; padding: 6px 8px; }
-  #grid td.cell { min-width: 44px; }
+  :is(#grid, .me-grid) th.name, :is(#grid, .me-grid) td.name { min-width: 100px; padding: 6px 8px; }
+  :is(#grid, .me-grid) td.cell { min-width: 44px; }
   .team { display: block; overflow-x: auto; }
   dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; padding: 16px; }
   dialog label, .card label { flex-wrap: wrap; }
@@ -288,16 +288,16 @@ button.link:hover { text-decoration: underline; }
   @page { size: A4 landscape; margin: 8mm; }
   body { background: #fff; color: #000; }
   .sidebar, .scrim, .topbar .actions, .monthnav button, .page-title p, .menu-btn, .planning-bar, .legend, .popover, .toast,
-  #grid .edit-emp, #grid .edit-chef, #grid tr.addrow, .dayview { display: none !important; }
+  :is(#grid, .me-grid) .edit-emp, :is(#grid, .me-grid) .edit-chef, :is(#grid, .me-grid) tr.addrow, .dayview { display: none !important; }
   .page:not([data-page="planning"]) { display: none !important; }
   .page[data-page="planning"], #tableView { display: block !important; }
   .topbar { position: static; border: 0; padding: 0 0 6px; }
   .page { padding: 0; }
   .card { box-shadow: none; border: 0; }
-  #grid { font-size: 9px; }
-  #grid td.cell { min-width: 0; height: auto; }
-  #grid td.cell span { padding: 2px 0; margin: 1px; }
-  #grid td.cell.lock::after { content: ""; }
+  :is(#grid, .me-grid) { font-size: 9px; }
+  :is(#grid, .me-grid) td.cell { min-width: 0; height: auto; }
+  :is(#grid, .me-grid) td.cell span { padding: 2px 0; margin: 1px; }
+  :is(#grid, .me-grid) td.cell.lock::after { content: ""; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
@@ -452,8 +452,8 @@ input.wide { width: 100%; }
 .robar { background: var(--accent-soft); color: var(--accent); padding: 8px 20px; font-size: 13px; text-align: center; font-weight: 500; }
 /* Lecteur : pas de boutons de modification */
 body.readonly #generate, body.readonly #undoBtn, body.readonly .nav[data-go="sick"], body.readonly .nav[data-go="formation"], body.readonly .nav[data-go="requests"],
-body.readonly .quick, body.readonly #grid .edit-emp, body.readonly #grid .edit-chef, body.readonly #grid tr.addrow, body.readonly .card .row button.primary { display: none !important; }
-body.readonly #grid td.cell { cursor: default; }
+body.readonly .quick, body.readonly :is(#grid, .me-grid) .edit-emp, body.readonly :is(#grid, .me-grid) .edit-chef, body.readonly :is(#grid, .me-grid) tr.addrow, body.readonly .card .row button.primary { display: none !important; }
+body.readonly :is(#grid, .me-grid) td.cell { cursor: default; }
 /* Pas administrateur : pas de RH, ni gestion des accès / sauvegardes */
 body.not-admin .nav[data-go="hr"], body.not-admin .admin-only { display: none !important; }
 .abs-wrap { overflow-x: auto; }
@@ -585,13 +585,13 @@ body.readonly #logNew, body.readonly .log-item .row { display: none; }
   .row > button { min-height: 42px; }
   .card .row > button.primary { flex: 1 1 auto; }
   /* Horaire du mois : colonne des noms plus étroite pour voir plus de jours. */
-  #grid { font-size: 11px; }
-  #grid th.name, #grid td.name { min-width: 0; width: 86px; max-width: 86px; padding: 6px; white-space: normal; }
-  #grid .namebox { font-size: 12px; line-height: 1.2; }
-  #grid .edit-emp, #grid .edit-chef { display: none; }
-  #grid td.cell { min-width: 40px; height: 34px; }
-  #grid td.cell span { margin: 2px; padding: 5px 1px; }
-  #grid thead th { font-size: 12px; padding: 6px 1px 4px; }
+  :is(#grid, .me-grid) { font-size: 11px; }
+  :is(#grid, .me-grid) th.name, :is(#grid, .me-grid) td.name { min-width: 0; width: 86px; max-width: 86px; padding: 6px; white-space: normal; }
+  :is(#grid, .me-grid) .namebox { font-size: 12px; line-height: 1.2; }
+  :is(#grid, .me-grid) .edit-emp, :is(#grid, .me-grid) .edit-chef { display: none; }
+  :is(#grid, .me-grid) td.cell { min-width: 40px; height: 34px; }
+  :is(#grid, .me-grid) td.cell span { margin: 2px; padding: 5px 1px; }
+  :is(#grid, .me-grid) thead th { font-size: 12px; padding: 6px 1px 4px; }
   .legend { font-size: 11px; gap: 6px 12px; }
   /* Zones : menu de choix en bas de l'écran. */
   .zmenu { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: 0; border-radius: 18px 18px 0 0; min-width: 0;
@@ -633,7 +633,7 @@ body.readonly #logNew, body.readonly .log-item .row { display: none; }
 .log-orig p { color: var(--muted); }
 
 /* Échange de deux horaires par glisser-déposer (appui long) */
-#grid td.cell, #zBox .zcell, #zBox .zp { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+:is(#grid, .me-grid) td.cell, #zBox .zcell, #zBox .zp { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 body.dragging, body.dragging * { cursor: grabbing !important; }
 .drag-src { opacity: .45; }
 .drag-ok { outline: 2px dashed var(--accent, #4f46e5); outline-offset: -3px; }
@@ -805,7 +805,7 @@ body.readonly .edit-only { display: none !important; }
 }
 
 /* Éléments du nouveau thème, cachés dans le thème classique (voir theme-shyfter.css) */
-.av, .hrs, #grid .namebox small.hrs, #grid td.cell span .dur { display: none; }
+.av, .hrs, :is(#grid, .me-grid) .namebox small.hrs, :is(#grid, .me-grid) td.cell span .dur { display: none; }
 
 /* ===== Espace employé, cloche, publication (les deux apparences) ===== */
 .me-nav { display: none !important; }
@@ -936,10 +936,10 @@ body.employee .topbar .monthnav, body.employee .topbar .actions, body.employee #
 @media (max-width: 700px) { .grp-row { grid-template-columns: 1fr auto; } .grp-people { grid-column: 1 / -1; } }
 
 /* Semaine figée (horaire reçu) : impossible à modifier */
-#grid th.frozen { box-shadow: inset 0 3px 0 #475467; }
-#grid th.frozen .n::after { content: " 🔒"; font-size: 10px; }
-#grid td.cell.frozen { cursor: not-allowed; background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(71, 84, 103, .05) 6px 12px); }
-#grid td.cell.frozen.lock::after { content: ""; }
+:is(#grid, .me-grid) th.frozen { box-shadow: inset 0 3px 0 #475467; }
+:is(#grid, .me-grid) th.frozen .n::after { content: " 🔒"; font-size: 10px; }
+:is(#grid, .me-grid) td.cell.frozen { cursor: not-allowed; background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(71, 84, 103, .05) 6px 12px); }
+:is(#grid, .me-grid) td.cell.frozen.lock::after { content: ""; }
 
 /* Compteur des maladies et certificats */
 .sick-count tr[data-person] { cursor: pointer; }
@@ -1476,3 +1476,24 @@ html body button.me-counter-chip.pos b { color: #0b8a4a; } html body button.me-c
 .nav .nav-count { font-style: normal; margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #d92d20; color: #fff; font-size: 11.5px; font-weight: 700; display: inline-grid; place-items: center; }
 .nav .nav-count[hidden] { display: none; }
 @media (max-width: 700px) { .req-list li { flex-direction: column; align-items: stretch; } .req-right { justify-content: flex-start; } }
+
+/* Mon espace › Équipe : le tableau de l'horaire des chefs ; sa propre ligne en vert clair */
+.me-tablewrap { overflow-x: auto; padding: 0; }
+.me-grid tr.mine td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.me-grid tr.mine td.name { box-shadow: inset 4px 0 0 var(--accent); }
+.me-grid .me-np { color: var(--muted); }
+
+/* Espace employé : menu en catégories, accueil en raccourcis */
+.me-label { display: none !important; }
+body.employee .sidebar .nav-label.me-label { display: block !important; }
+.me-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+html body button.me-tile { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font-weight: 400; min-height: 120px; }
+html body button.me-tile:hover { border-color: var(--accent); }
+.me-tile-ic { font-size: 22px; margin-bottom: 6px; }
+.me-tile b { font-size: 15px; }
+.me-tile-big { font-size: 20px; font-weight: 700; margin-top: 2px; }
+.me-tile small { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 700px) { .me-tiles { grid-template-columns: 1fr 1fr; gap: 10px; } html body button.me-tile { min-height: 104px; padding: 14px; } }
+/* Boutons ronds du haut (mode sombre, cloche) : l'icône prend toute la place */
+html body .dark-btn, html body .bell-btn { padding: 0 !important; display: inline-grid; place-items: center; }
+html body .dark-btn svg, html body .bell-btn svg { width: 20px !important; height: 20px !important; flex: 0 0 20px; }

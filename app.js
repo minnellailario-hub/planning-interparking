@@ -721,7 +721,15 @@ $('#hrExportNotes').onclick = () => downloadXlsx('/api/export-hr.xlsx', hrSel ? 
 $('#hrExportHours').onclick = () => downloadXlsx('/api/export-hours.xlsx', hrSel ? { emp: hrSel } : {});
 
 // ----- Espace employé : son horaire publié, l'équipe, ses zones du jour et ses heures -----
-let meTab = 'mine', meWeek = null;
+let meTab = 'home', meWeek = null;
+// Pages de l'espace employé (menu de gauche) : titre et phrase sous le titre.
+const ME_PAGES = { home: ['Mon espace', 'Tes raccourcis.'], mine: ['Mon horaire', 'Tes jours de travail, en semaine ou en mois.'], team: ['Horaire de l\'équipe', 'Toute l\'équipe, en semaine ou en mois.'],
+  hours: ['Compteur d\'heures', 'Tes heures supp, tes heures à faire et ta récup.'], req: ['Mes demandes', 'Demande un congé, un RTT ou une récup.'], punch: ['Mon pointage', 'Tes arrivées et départs pointés avec le QR code.'] };
+function meNav() {
+  if (!ME_PAGES[meTab]) meTab = 'home';
+  document.querySelectorAll('.nav[data-me]').forEach(b => b.classList.toggle('on', document.body.dataset.page === 'me' && b.dataset.me === meTab));
+  if (document.body.dataset.page === 'me') { $('#pageTitle').textContent = ME_PAGES[meTab][0]; $('#pageSub').textContent = ME_PAGES[meTab][1]; }
+}
 // Vue de l'horaire dans l'espace employé : la semaine ou tout le mois (par défaut). Gardée sur l'appareil.
 let meScope = (() => { try { return localStorage.getItem('meScope') === 'week' ? 'week' : 'month'; } catch { return 'month'; } })(), meYm = null;
 const ME_OFF = OFF;
@@ -776,9 +784,33 @@ function renderMe() {
       ${next ? `<p class="muted">Prochain travail : ${DOW_FR[nd.getDay()]} ${nd.getDate()} ${MONTHS[nd.getMonth()]} · ${esc(niceTimes(next.c.w))}</p>` : ''}
       ${(me.hours || []).length ? (b => `<button class="me-counter-chip ${b > 0 ? 'pos' : b < 0 ? 'neg' : ''}" id="meCounterGo">⏱ Compteur : <b>${b ? (b > 0 ? '+' : '−') + hm(Math.abs(b)) : '0h00'}</b> ${b > 0 ? 'à récupérer' : b < 0 ? 'à faire' : '· à jour'}</button>`)(meBalance()) : ''}</div>`;
   phDock(false);
+  meNav();
+  $('#meHero').hidden = meTab !== 'home';
   if (meTab === 'photos') { $('#meBody').innerHTML = ''; phDock(true); loadPhotos(); return; }
-  $('#meBody').innerHTML = meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meTab === 'req' ? meReqHtml() : meHoursHtml();
+  $('#meBody').innerHTML = meTab === 'home' ? meHomeHtml() : meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meTab === 'req' ? meReqHtml() : meHoursHtml();
 }
+// Accueil de l'espace employé : des raccourcis vers chaque partie.
+function meHomeHtml() {
+  const me = data.me, c = meCell(me.today), bal = meBalance(), pend = (me.requests || []).filter(r => r.status === 'pending').length;
+  const tile = (attr, icon, title, big, small) => `<button class="me-tile" ${attr}><span class="me-tile-ic">${icon}</span><b>${title}</b>${big ? `<span class="me-tile-big">${big}</span>` : ''}<small>${small}</small></button>`;
+  return `<div class="me-tiles">
+    ${tile('data-me-go="mine"', '🗓', 'Mon horaire', c === undefined ? '' : c && c.w ? esc(niceTimes(c.w)) : c ? esc(ME_OFF[c.o] || c.o) : 'Libre', c === undefined ? 'Pas encore publié' : 'aujourd\'hui · semaine ou mois')}
+    ${tile('data-me-go="team"', '👥', 'Horaire de l\'équipe', '', 'qui travaille quand')}
+    ${tile('data-me-go="hours"', '⏱', 'Compteur d\'heures', (bal > 0 ? '+' : bal < 0 ? '−' : '') + hm(Math.abs(bal)), bal > 0 ? 'à récupérer' : bal < 0 ? 'à faire' : 'à jour')}
+    ${tile('data-me-go="req"', '✉️', 'Mes demandes', pend ? pend + ' en attente' : '', 'congé, RTT, récup')}
+    ${tile('data-me-go="punch"', '📲', 'Mon pointage', '', 'arrivées et départs')}
+    ${tile('data-go="zones"', '📍', 'Zones du jour', '', 'où je suis, heure par heure')}
+    ${tile('data-go="photos"', '📷', 'Photos', '', 'ajouter une photo')}
+    ${tile('data-go="log"', '📝', 'Reporting', '', 'les événements du jour')}
+    ${tile('data-go="agenda"', '📅', 'Agenda', '', 'tâches et livraisons')}
+  </div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-me-go], .nav[data-me]'); if (!t || !data || !data.me) return;
+  meTab = t.dataset.meGo || t.dataset.me;
+  if (document.body.dataset.page !== 'me') go('me');
+  renderMe(); window.scrollTo(0, 0);
+});
 function meWeekNav() {
   const sw = `<div class="me-scope"><button class="${meScope === 'week' ? 'on' : ''}" data-ms="week">Semaine</button><button class="${meScope === 'month' ? 'on' : ''}" data-ms="month">Mois</button></div>`;
   if (meScope === 'month') {
@@ -819,16 +851,31 @@ function meMine() {
 function meTeam() {
   const days = weekDates(), ms = [...new Set(days.map(d => d.slice(0, 7)))].map(ym => data.me.months.find(m => m.ym === ym)).filter(Boolean);
   if (!ms.length) return `${meWeekNav()}<div class="card hrx-empty"><span>🗓</span><p>Pas encore publié</p><small>L'horaire ${meScope === 'month' ? 'de ce mois' : 'de cette semaine'} apparaîtra ici quand il sera publié.</small></div>`;
+  const wide = meScope !== 'month';
   const people = [];
   for (const m of ms) for (const r of m.rows) if (!people.some(p => p.id === r.id)) people.push({ id: r.id, name: r.name, chef: r.chef });
   const cellAt = (id, d) => { const m = meMonth(d); const r = m && m.rows.find(x => x.id === id); return m ? (r && r.cells[d]) || null : undefined; };
-  const td = c => c === undefined ? '<td class="np">·</td>' : c && c.w ? `<td><span class="c-${shiftKey(c)}">${esc(c.w.replace('⚽', '').trim())}</span></td>` : `<td class="off">${c ? esc(ME_SHORT[c.o] || c.o) : ''}</td>`;
-  const head = days.map(d => { const dt = new Date(d + 'T12:00:00'); return `<th class="${d === data.me.today ? 'today' : ''}">${DOW_FR[dt.getDay()]}<br><b>${dt.getDate()}</b></th>`; }).join('');
-  const body = people.map(p => `<tr class="${p.id === data.me.id ? 'mine' : ''}"><th>${esc(p.name)}${p.chef ? '<small>Chef terrain</small>' : ''}</th>${days.map(d => td(cellAt(p.id, d))).join('')}</tr>`).join('');
+  // Case publiée → même rendu que dans l'horaire des chefs.
+  const asCell = c => !c ? null : c.w ? { kind: 'work', label: c.w, shift: c.s } : { kind: 'off', code: c.o };
+  const colCls = d => { const x = new Date(d + 'T12:00:00').getDay(); return [x === 1 ? 'monday' : '', x === 6 ? 'sat' : ''].join(' '); };
+  let h = '<thead><tr><th class="name">Employé</th>';
+  for (const d of days) { const dt = new Date(d + 'T12:00:00'); h += `<th class="${colCls(d)} ${d === data.me.today ? 'today' : ''}"><span class="d">${DOW_FR[dt.getDay()]}</span>${wide ? ' ' : '<br>'}<span class="n">${dt.getDate()}</span></th>`; }
+  h += '</tr></thead><tbody>';
+  people.forEach((p, k) => {
+    const hrs = days.reduce((t, d) => t + cellHours(cellAt(p.id, d)), 0);
+    h += `<tr class="${p.chef ? 'chef' : k > 0 && people[k - 1].chef ? 'sep' : ''} ${p.id === data.me.id ? 'mine' : ''}"><td class="name"><div class="namebox"><i class="av ${avColor(p.id)}">${esc(initials(p.name))}</i><span>${esc(innerWidth < 700 ? p.name.split(' ')[0] : p.name)}${p.chef ? '<small>Chef terrain</small>' : ''}${hrs ? `<small class="hrs">${hrs}h ${wide ? 'cette semaine' : 'ce mois'}</small>` : ''}</span></div></td>`;
+    for (const d of days) { const c = cellAt(p.id, d); h += `<td class="cell ${colCls(d)}">${c === undefined ? '<span class="me-np">·</span>' : cellHtml(asCell(c), p.chef, wide)}</td>`; }
+    h += '</tr>';
+  });
   const stud = [];
-  for (const m of ms) for (const s of m.students) { const ex = stud.find(x => x.name === s.name); if (ex) Object.assign(ex.cells, s.cells); else stud.push({ name: s.name, cells: { ...s.cells } }); }
-  const sbody = stud.filter(s => days.some(d => s.cells[d] && s.cells[d].w)).map(s => `<tr class="stud"><th>${esc(s.name)}</th>${days.map(d => { const c = s.cells[d]; return c && c.w ? `<td><span class="c-STUDENT">${esc(c.w.replace('⚽', '').trim())}</span></td>` : '<td></td>'; }).join('')}</tr>`).join('');
-  return `${meWeekNav()}<div class="card me-teamcard"><table class="me-team${meScope === 'month' ? ' month' : ''}"><thead><tr><th></th>${head}</tr></thead><tbody>${body}${sbody}</tbody></table></div>`;
+  for (const m of ms) for (const st of m.students) { const ex = stud.find(x => x.name === st.name); if (ex) Object.assign(ex.cells, st.cells); else stud.push({ name: st.name, cells: { ...st.cells } }); }
+  stud.filter(st => days.some(d => st.cells[d] && st.cells[d].w)).forEach((st, k) => {
+    h += `<tr class="student ${k === 0 ? 'sep' : ''}"><td class="name">${esc(st.name)}${k === 0 ? '<small>Étudiants</small>' : ''}</td>`;
+    for (const d of days) { const c = st.cells[d]; h += `<td class="cell ${colCls(d)}">${c && c.w ? `<span class="c-STUDENT"><b class="t">${esc(wide ? fullTimes(c.w.replace('⚽', '').trim()) : c.w.replace('⚽', '').trim())}</b>${wide && shiftDur(c.w) ? `<small class="dur">${shiftDur(c.w)}</small>` : ''}</span>` : ''}</td>`; }
+    h += '</tr>';
+  });
+  h += '</tbody>';
+  return `${meWeekNav()}<div class="tablewrap card flat me-tablewrap"><table class="me-grid${wide ? ' week' : ''}">${h}</table></div>`;
 }
 // Zones du jour : son parcours heure par heure, puis toute l'équipe.
 function meZones() {
@@ -1150,6 +1197,7 @@ function go(page) {
   // Espace employé : sous-titres de présentation (pas les consignes destinées au chef terrain).
   $('#pageSub').textContent = (emp && el.dataset.subEmp) || el.dataset.sub || '';
   document.querySelectorAll('.nav[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === el.dataset.page));
+  if (typeof meNav === 'function') meNav();
   document.body.classList.remove('menu-open');
   try { localStorage.setItem('page', el.dataset.page); } catch {}
   if (['settings', 'team', 'access'].includes(el.dataset.page)) loadAccess();
