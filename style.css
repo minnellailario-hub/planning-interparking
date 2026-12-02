@@ -1464,6 +1464,11 @@ html body button.me-counter-chip.pos b { color: #0b8a4a; } html body button.me-c
 .me-req-dates label, .me-req-com { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .me-req-dates input, .me-req-com textarea { font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; color: var(--text); }
 .req-list { list-style: none; margin: 0; padding: 0; }
+.me-sick-intro { margin: 0; font-size: 14px; color: var(--muted); }
+.me-sick-file .btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-sick-file .btn.on { border-color: #22c55e; color: #0b6b3a; }
+label.btn.busy { opacity: .5; pointer-events: none; }
+#sickInbox:empty { display: none; }
 .req-list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .req-list li:last-child { border-bottom: 0; }
 .req-list p { margin: 4px 0 0; font-size: 13.5px; }
@@ -1557,3 +1562,8 @@ html body button.me-news-banner.imp { background: #fff1c2; border-color: #f7b500
 .me-news-banner div { flex: 1; display: flex; flex-direction: column; }
 .me-news-banner small { color: var(--muted); }
 .me-news-go { font-weight: 600; white-space: nowrap; }
+/* Demandes / maladie sur téléphone : champs pleine largeur, rien qui dépasse */
+.me-req-dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.me-req-dates label, .me-req-com { align-items: stretch; text-align: left; }
+.me-req-dates input, .me-req-com textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.me-req-com textarea { resize: vertical; min-height: 72px; }

@@ -124,6 +124,7 @@ function render() {
   renderSite();
   applyWorkspace();
   renderReqInbox();
+  renderSickInbox();
   // Propriétaire de l'outil : à l'ouverture, l'espace Lintel (sauf s'il était dans son outil la dernière fois).
   if (LINTEL_ONLY && !render.lintelBoot) { render.lintelBoot = true; setTimeout(() => openLintel(true)); }
   // Dépannage demandé depuis Lintel (#support=<espace>) : on ouvre l'outil de ce client.
@@ -4549,10 +4550,47 @@ const REQ_STATUS = { pending: ['En attente', 'wait'], accepted: ['Acceptée', 'o
 const reqWhen = r => { const f = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }); return r.date_from === r.date_to ? f(r.date_from) : `${f(r.date_from)} → ${f(r.date_to)}`; };
 const reqDays = r => Math.round((new Date(r.date_to) - new Date(r.date_from)) / 864e5) + 1;
 let meReqKind = 'CONGE';
+// Maladies signalées par l'employé (+ certificat).
+function meSickHtml() {
+  const t = data.me.today, min = new Date(new Date(t + 'T12:00:00').getTime() - 7 * 864e5).toISOString().slice(0, 10), list = data.me.sickReports || [];
+  return `<div class="card me-req-form"><h3>Nouvelle demande</h3>
+      <div class="me-scope me-req-kinds">${meReqKinds()}</div>
+      <p class="me-sick-intro">Préviens ton chef dès que possible. Envoie aussi ton certificat (photo ou PDF) : maintenant, ou plus tard depuis cette page.</p>
+      <div class="me-req-dates"><label>Du<input type="date" id="meSickFrom" min="${min}" value="${t}"></label><label>Au (dernier jour malade)<input type="date" id="meSickTo" min="${min}" value="${t}"></label></div>
+      <label class="me-sick-file"><input type="file" id="meSickFile" accept="image/*,application/pdf" hidden><span class="btn" id="meSickFileBtn">📎 Joindre le certificat (facultatif)</span></label>
+      <label class="me-req-com">Message pour ton chef (facultatif)<textarea id="meSickCom" rows="2" maxlength="500" placeholder="ex. grippe, je préviens dès que j'ai vu le médecin"></textarea></label>
+      <button class="primary" id="meSickSend">Prévenir mon chef</button>
+      <p class="hint">Ton chef est prévenu tout de suite (cloche 🔔) et met la maladie dans l'horaire.</p></div>
+    <div class="card"><h3>Mes maladies signalées</h3>${list.length ? `<ul class="req-list">${list.map(r => `<li>
+        <div><b>🤒 Maladie</b> · ${reqWhen(r)} <small>(${reqDays(r)} j)</small>${r.comment ? `<p class="muted">« ${esc(r.comment)} »</p>` : ''}
+          <p>${r.cert_path ? `📎 <a href="#" data-sickfile="${r.id}">${esc(r.cert_name || 'certificat')}</a>` : '<span class="cert missing">⚠ certificat pas encore envoyé</span>'}</p></div>
+        <div class="req-right"><span class="req-st ${r.status === 'handled' ? 'ok' : 'wait'}">${r.status === 'handled' ? 'Notée ✓' : 'Envoyée'}</span>
+          ${r.cert_path ? '' : `<label class="btn primary">+ Certificat<input type="file" accept="image/*,application/pdf" hidden data-sickcert="${r.id}"></label>`}</div></li>`).join('')}</ul>` : '<p class="muted">Rien de signalé.</p>'}</div>`;
+}
+const meReqKinds = () => Object.entries(REQ_KIND).map(([k, l]) => `<button type="button" data-rk="${k}" class="${meReqKind === k ? 'on' : ''}">${l}</button>`).join('') + `<button type="button" data-rk="SICK" class="${meReqKind === 'SICK' ? 'on' : ''}">🤒 Malade</button>`;
+// Certificat : une photo est réduite (2000 px, lisible) ; un PDF part tel quel.
+async function sickFilePayload(file) {
+  if (file.size > 25e6) throw Object.assign(new Error('Fichier trop lourd.'), { local: true });
+  if (/^image\//.test(file.type) && !/hei[cf]/i.test(file.type)) {
+    try { const s = await phShrink(file, 2000, 0.85); return { name: file.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg', type: 'image/jpeg', data: s.data }; } catch {}
+  }
+  try { return { name: file.name, type: file.type || 'application/pdf', data: await readB64(file) }; } catch (e) { throw Object.assign(e, { local: true }); }
+}
+async function openSickFile(id) {
+  const q = { id };
+  if (!backend) { window.open('/api/sick/file?' + new URLSearchParams(q), '_blank'); return; }
+  const w = window.open('', '_blank');
+  const out = await backend.handle('GET', '/api/sick/file', q, {});
+  if (!out.file) { if (w) w.close(); return toast((out.json && out.json.error) || 'Ouverture impossible'); }
+  const url = URL.createObjectURL(new Blob([out.file], { type: out.type }));
+  if (w) w.location.href = url; else saveFile(new File([out.file], out.filename, { type: out.type }));
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 function meReqHtml() {
+  if (meReqKind === 'SICK') return meSickHtml();
   const list = data.me.requests || [], t = data.me.today;
   return `<div class="card me-req-form"><h3>Nouvelle demande</h3>
-      <div class="me-scope me-req-kinds">${Object.entries(REQ_KIND).map(([k, l]) => `<button type="button" data-rk="${k}" class="${meReqKind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="me-scope me-req-kinds">${meReqKinds()}</div>
       <div class="me-req-dates"><label>Du<input type="date" id="meReqFrom" min="${t}" value="${t}"></label><label>Au<input type="date" id="meReqTo" min="${t}" value="${t}"></label></div>
       <label class="me-req-com">Message pour ton chef (facultatif)<textarea id="meReqCom" rows="2" maxlength="500" placeholder="ex. mariage de ma sœur"></textarea></label>
       <button class="primary" id="meReqSend">Envoyer la demande</button>
@@ -4562,7 +4600,19 @@ function meReqHtml() {
         <div class="req-right"><span class="req-st ${cls}">${st}</span>${r.status === 'pending' ? `<button class="ghost danger" data-rcancel="${r.id}">Annuler</button>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="muted">Pas encore de demande.</p>'}</div>`;
 }
 document.addEventListener('click', async e => {
-  const k = e.target.closest('[data-rk]'); if (k) { meReqKind = k.dataset.rk; document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === k)); return; }
+  const k = e.target.closest('[data-rk]'); if (k) { const was = meReqKind; meReqKind = k.dataset.rk; if ((was === 'SICK') !== (meReqKind === 'SICK')) { meTab = 'req'; renderMe(); return; } document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === k)); return; }
+  const sf = e.target.closest('[data-sickfile]'); if (sf) { e.preventDefault(); openSickFile(sf.dataset.sickfile); return; }
+  if (e.target.id === 'meSickSend') {
+    const from = $('#meSickFrom').value, to = $('#meSickTo').value || from, f = $('#meSickFile').files[0];
+    if (!from) return toast('Choisis la date.');
+    if (to < from) return toast('La date de fin est avant la date de début.');
+    e.target.disabled = true; e.target.textContent = f ? 'Envoi du certificat…' : 'Envoi…';
+    try {
+      const file = f ? await sickFilePayload(f) : null;
+      await api('/api/sick/report', { from, to, comment: $('#meSickCom').value, file }); meTab = 'req'; renderMe(); toast('Ton chef est prévenu ✓ Bon rétablissement !');
+    } catch (err) { if (err && err.local) toast(err.message); e.target.disabled = false; e.target.textContent = 'Prévenir mon chef'; }
+    return;
+  }
   if (e.target.id === 'meReqSend') {
     const from = $('#meReqFrom').value, to = $('#meReqTo').value || from;
     if (!from) return toast('Choisis la date.');
@@ -4574,7 +4624,46 @@ document.addEventListener('click', async e => {
   const c = e.target.closest('[data-rcancel]');
   if (c && await uiOk('Annuler cette demande ?')) { try { await api('/api/emp-requests/cancel', { id: c.dataset.rcancel }); meTab = 'req'; renderMe(); toast('Demande annulée'); } catch {} }
 });
-document.addEventListener('change', e => { if (e.target.id === 'meReqFrom' && $('#meReqTo') && $('#meReqTo').value < e.target.value) $('#meReqTo').value = e.target.value; });
+document.addEventListener('change', async e => {
+  if (e.target.id === 'meReqFrom' && $('#meReqTo') && $('#meReqTo').value < e.target.value) $('#meReqTo').value = e.target.value;
+  if (e.target.id === 'meSickFrom' && $('#meSickTo') && $('#meSickTo').value < e.target.value) $('#meSickTo').value = e.target.value;
+  if (e.target.id === 'meSickFile') { const f = e.target.files[0]; $('#meSickFileBtn').textContent = f ? '📎 ' + f.name : '📎 Joindre le certificat (facultatif)'; $('#meSickFileBtn').classList.toggle('on', !!f); }
+  const up = e.target.closest && e.target.closest('input[data-sickcert]');
+  if (up && up.files.length) {
+    const lab = up.closest('label'); if (lab) lab.classList.add('busy');
+    try {
+      const j = await api('/api/sick/cert', { id: up.dataset.sickcert, file: await sickFilePayload(up.files[0]) });
+      if (j && j.account && j.account.role !== 'employee') { data = j; render(); } else { meTab = 'req'; renderMe(); }
+      toast('Certificat envoyé ✓');
+    } catch (err) { if (lab) lab.classList.remove('busy'); if (err && err.local) toast(err.message); }
+  }
+});
+// Chef : maladies signalées par l'équipe, en haut de la page Maladie (+ pastille dans le menu).
+function renderSickInbox() {
+  const box = $('#sickInbox'); if (!box || !data || !data.sickReports) return;
+  const all = data.sickReports, fresh = all.filter(r => r.status === 'new'), done = all.filter(r => r.status === 'handled').slice(0, 10);
+  const name = id => (absentPeopleUi().find(e => e.id === id) || {}).name || id;
+  const nav = document.querySelector('.side-nav .nav[data-go="sick"]');
+  if (nav) { let i = nav.querySelector('.nav-count'); if (!i) { i = document.createElement('i'); i.className = 'nav-count'; nav.appendChild(i); } i.textContent = fresh.length || ''; i.hidden = !fresh.length; }
+  if (!fresh.length && !done.length) { box.innerHTML = ''; return; }
+  const cert = r => r.cert_path ? `📎 <a href="#" data-sickfile="${r.id}">${esc(r.cert_name || 'certificat')}</a>` : `<span class="cert missing">⚠ certificat pas encore envoyé</span> <label class="btn cert-add">+ Certificat<input type="file" accept="image/*,application/pdf" hidden data-sickcert="${r.id}"></label>`;
+  box.innerHTML = `<div class="card req-inbox"><div class="card-head"><h3>Maladies signalées par l'équipe</h3>${fresh.length ? `<span class="chip">${fresh.length} à mettre dans l'horaire</span>` : ''}</div>
+    ${fresh.length ? `<ul class="req-list">${fresh.map(r => `<li><div><b>🤒 ${esc(name(r.employee_id))}</b> · ${reqWhen(r)} <small>(${reqDays(r)} j)</small>
+        ${r.comment ? `<p class="muted">« ${esc(r.comment)} »</p>` : ''}<p>${cert(r)}</p><small class="muted">Signalée le ${new Date(r.created_at).toLocaleDateString('fr-BE')} à ${new Date(r.created_at).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}</small></div>
+        <div class="req-right"><button class="primary" data-sickapply="${r.id}">Mettre dans l'horaire</button></div></li>`).join('')}</ul>`
+      : '<p class="muted">Rien de nouveau.</p>'}
+    ${done.length ? `<details class="req-done"><summary>Déjà dans l'horaire (${done.length})</summary><ul class="req-list">${done.map(r => `<li><div><b>${esc(name(r.employee_id))}</b> · ${reqWhen(r)}<p>${cert(r)}</p></div><div class="req-right"><span class="req-st ok">Posée ✓</span><small class="muted">${esc(personLabel(r.handled_by))}</small></div></li>`).join('')}</ul></details>` : ''}</div>`;
+}
+const absentPeopleUi = () => [...(data.config.employees || []), data.config.chef, data.config.parkChief].filter(Boolean);
+$('#sickInbox') && $('#sickInbox').addEventListener('click', async e => {
+  const sf = e.target.closest('[data-sickfile]'); if (sf) { e.preventDefault(); openSickFile(sf.dataset.sickfile); return; }
+  const b = e.target.closest('[data-sickapply]'); if (!b) return;
+  const r = data.sickReports.find(x => String(x.id) === b.dataset.sickapply); if (!r) return;
+  const who = ((absentPeopleUi().find(x => x.id === r.employee_id) || {}).name || '').split(' ')[0];
+  if (!await uiOk(`Mettre la maladie de ${who} dans l'horaire (${reqWhen(r)}) ? Les jours sont marqués « M » et l'horaire des autres est recalculé pour le remplacer.${r.cert_path ? ' Le certificat va dans le compteur des maladies.' : ''}`)) return;
+  b.disabled = true;
+  try { const j = await invApi('/api/sick/apply', { id: r.id, month }); data = j; render(); toast(`Maladie de ${who} mise dans l'horaire ✓ — ${who} est prévenu(e)`); } catch { b.disabled = false; }
+});
 // Chef : boîte « Demandes de l'équipe » en haut de la page Demandes + pastille dans le menu.
 function renderReqInbox() {
   const box = $('#reqInbox'); if (!box || !data || !data.empRequests) return;
