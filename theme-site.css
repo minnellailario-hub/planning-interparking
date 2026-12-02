@@ -103,9 +103,9 @@ html.theme-site .toast::before { content: ""; display: inline-block; width: 8px;
 html.theme-site .toast:not([hidden]) { animation: siteToast .5s var(--ease) both; }
 @keyframes siteToast { from { opacity: 0; transform: translate(-50%, 14px) scale(.96); } }
 html.theme-site dialog { border-radius: 24px; border: 1px solid var(--line); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .35); }
-html.theme-site dialog[open] { animation: siteDialog .45s var(--ease) both; }
+html.theme-site dialog[open] { animation: siteDialog .14s ease-out both; }
 @keyframes siteDialog { from { opacity: 0; transform: translateY(18px) scale(.97); } }
-html.theme-site .popover { border-radius: 16px; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .35); animation: siteDialog .3s var(--ease) both; }
+html.theme-site .popover { border-radius: 16px; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .35); animation: siteDialog .14s ease-out both; }
 html.theme-site .popover button { border-radius: 10px; }
 
 /* ----- Connexion ----- */

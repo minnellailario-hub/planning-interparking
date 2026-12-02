@@ -220,7 +220,7 @@ label.check { margin: 10px 0; }
 /* Fenêtres */
 dialog { border: 0; border-radius: 18px; background: var(--surface); color: var(--text); max-width: 760px; width: calc(100% - 32px); padding: 22px 26px 26px;
   box-shadow: 0 24px 64px rgba(20, 28, 60, .25); }
-dialog::backdrop { background: rgba(22, 27, 51, .45); backdrop-filter: blur(2px); }
+dialog::backdrop { background: rgba(22, 27, 51, .45); }
 .dlg-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 6px; }
 .dlg-head h3 { margin: 0; font-size: 18px; }
 .dlg-head .ghost { font-size: 18px; }
@@ -1418,3 +1418,8 @@ html body button.ui-color { width: 30px; height: 30px; padding: 0; border-radius
 html body button.ui-color.on { box-shadow: 0 0 0 2px var(--text); }
 .ui-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
 html body .ui-row button.danger:not(.ghost) { background: #d92d20; color: #fff; border-color: #d92d20; }
+/* Fenêtres rapides : pas de flou derrière (coûteux), apparition très courte */
+dialog::backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.theme-site dialog.ui-dlg[open] { animation: uiPop .12s ease-out both; }
+@keyframes uiPop { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+.ui-dlg * { transition: none !important; animation: none !important; }

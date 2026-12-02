@@ -474,7 +474,7 @@ $('#hrSheet').addEventListener('click', async e => {
   const o = e.target.closest('[data-hrfile]');
   if (o) { e.preventDefault(); return openHrFile(o.dataset.hrfile); }
   const d = e.target.closest('[data-hrfiledel]');
-  if (d && confirm('Retirer ce fichier du dossier ? Il sera supprimé.')) {
+  if (d && await uiOk('Retirer ce fichier du dossier ? Il sera supprimé.')) {
     const j = await invApi('/api/hr/file/delete', { month, id: d.dataset.hrfiledel }).catch(() => null);
     if (j) { data = j; render(); toast('Fichier retiré'); }
   }
@@ -597,9 +597,9 @@ $('#hrxTimeline').addEventListener('click', async e => {
   const o = e.target.closest('[data-orig]');
   if (o) { hrOrig.has(o.dataset.orig) ? hrOrig.delete(o.dataset.orig) : hrOrig.add(o.dataset.orig); return renderHr(); }
   const d = e.target.closest('[data-del]');
-  if (d && confirm('Supprimer cette remarque du dossier ?')) api('/api/hr/delete', { id: d.dataset.del }).catch(() => {});
+  if (d && await uiOk('Supprimer cette remarque du dossier ?')) api('/api/hr/delete', { id: d.dataset.del }).catch(() => {});
   const h = e.target.closest('[data-hdel]');
-  if (h && confirm('Supprimer cette ligne d\'heures ?')) api('/api/hr/hours/delete', { id: h.dataset.hdel }).catch(() => {});
+  if (h && await uiOk('Supprimer cette ligne d\'heures ?')) api('/api/hr/hours/delete', { id: h.dataset.hdel }).catch(() => {});
 });
 $('#hrxTodo').addEventListener('click', async e => {
   const b = e.target.closest('#hrReform'); if (!b) return;
@@ -943,14 +943,14 @@ $('#pubBar').addEventListener('click', async e => {
   const u = e.target.closest('#pubUndo');
   if (u) {
     const name = `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
-    if (!confirm(`Retirer la publication de ${name} ? L'équipe ne verra plus ce mois dans son espace jusqu'à ce que tu le publies à nouveau. L'horaire lui-même ne change pas.`)) return;
+    if (!await uiOk(`Retirer la publication de ${name} ? L'équipe ne verra plus ce mois dans son espace jusqu'à ce que tu le publies à nouveau. L'horaire lui-même ne change pas.`)) return;
     u.disabled = true;
     try { await api('/api/unpublish', {}); toast(`${cap(name)} n'est plus visible par l'équipe`); } catch { u.disabled = false; }
     return;
   }
   const b = e.target.closest('#pubGo'); if (!b) return;
   const name = `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
-  if (!data.publish.published && !confirm(`Publier ${name} ? Toute l'équipe le verra dans son espace et sera prévenue.`)) return;
+  if (!data.publish.published && !await uiOk(`Publier ${name} ? Toute l'équipe le verra dans son espace et sera prévenue.`)) return;
   b.disabled = true;
   try {
     const j = await api('/api/publish', {});
@@ -977,7 +977,7 @@ $('#teamAccess').addEventListener('click', async e => {
   const inv = e.target.closest('[data-inv]');
   if (inv) {
     const emp = data.config.employees.find(x => x.id === inv.dataset.inv);
-    const email = inv.dataset.email || (prompt(`Adresse e-mail de ${emp.name} (celle qu'il utilisera pour se connecter) :`) || '').trim();
+    const email = inv.dataset.email || (await uiPrompt(`Adresse e-mail de ${emp.name} (celle qu'il utilisera pour se connecter) :`) || '').trim();
     if (!email) return;
     inv.disabled = true; inv.textContent = 'Création du lien…';
     const j = await call('/api/access/invite', { month, employeeId: emp.id, email }).catch(err => ({ error: err.message }));
@@ -986,7 +986,7 @@ $('#teamAccess').addEventListener('click', async e => {
     return;
   }
   const rm = e.target.closest('[data-rmuser]');
-  if (rm && confirm("Retirer l'accès ? La personne ne pourra plus ouvrir son espace (son compte n'est pas supprimé).")) accessCall('/api/access/remove', { userId: rm.dataset.rmuser }, 'Accès retiré');
+  if (rm && await uiOk("Retirer l'accès ? La personne ne pourra plus ouvrir son espace (son compte n'est pas supprimé).")) accessCall('/api/access/remove', { userId: rm.dataset.rmuser }, 'Accès retiré');
 });
 let inviteMsg = '';
 function showInvite(inv) {
@@ -1051,24 +1051,24 @@ async function undo(id) {
   const j = await api('/api/undo', id ? { id } : {});
   toast(`Annulé : ${j.undone}`);
 }
-$('#undoBtn').onclick = () => { const last = data.history[0]; if (last && confirm(`Annuler « ${last.label} » ?`)) undo(); };
+$('#undoBtn').onclick = async () => { const last = data.history[0]; if (last && await uiOk(`Annuler « ${last.label} » ?`)) undo(); };
 $('#undoBtn2').onclick = () => $('#undoBtn').onclick();
-$('#historyList').addEventListener('click', e => {
+$('#historyList').addEventListener('click', async e => {
   const b = e.target.closest('[data-hist]'); if (!b) return;
   const h = data.history.find(x => x.id === b.dataset.hist);
-  if (confirm(`Revenir à l'état d'avant « ${h.label} » (${hrWhen(h.at)}) ? Les modifications faites après seront aussi annulées.`)) undo(h.id);
+  if (await uiOk(`Revenir à l'état d'avant « ${h.label} » (${hrWhen(h.at)}) ? Les modifications faites après seront aussi annulées.`)) undo(h.id);
 });
 $('#memberAdd').onclick = () => accessCall('/api/access/add', { email: $('#memberEmail').value, role: $('#memberRole').value }, 'Accès donné');
 $('#membersList').addEventListener('change', e => {
   const s = e.target.closest('[data-role]'); if (s) accessCall('/api/access/add', { email: s.dataset.role, role: s.value }, 'Rôle modifié');
 });
-$('#membersList').addEventListener('click', e => {
-  const b = e.target.closest('[data-rmuser]'); if (b && confirm('Retirer l\'accès de ce compte ?')) accessCall('/api/access/remove', { userId: b.dataset.rmuser }, 'Accès retiré');
+$('#membersList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rmuser]'); if (b && await uiOk('Retirer l\'accès de ce compte ?')) accessCall('/api/access/remove', { userId: b.dataset.rmuser }, 'Accès retiré');
 });
 $('#backupNow').onclick = () => accessCall('/api/backup/now', {}, 'Sauvegarde faite');
-$('#backupList').addEventListener('click', e => {
+$('#backupList').addEventListener('click', async e => {
   const b = e.target.closest('[data-restore]');
-  if (b && confirm('Restaurer cette sauvegarde ? Le planning actuel est d\'abord sauvegardé, puis remplacé.')) accessCall('/api/backup/restore', { id: b.dataset.restore }, 'Sauvegarde restaurée');
+  if (b && await uiOk('Restaurer cette sauvegarde ? Le planning actuel est d\'abord sauvegardé, puis remplacé.')) accessCall('/api/backup/restore', { id: b.dataset.restore }, 'Sauvegarde restaurée');
 });
 $('#wsSwitch').onclick = () => api('/api/workspace/switch', { id: $('#wsSelect').value }).then(() => { access = null; loadAccess(); toast('Espace ouvert'); });
 
@@ -1509,13 +1509,13 @@ applyView();
 
 // ----- Édition d'une case -----
 const pop = $('#popover');
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const th = e.target.closest('#grid thead th[data-date]');
   if (th) {
     const d = (data.view.allDays || data.view.days).find(x => x.date === th.dataset.date);
     if (d.dow === 0) return;
     const what = d.holiday ? ` (férié : ${d.holiday})` : '';
-    if (confirm(d.closed ? `Rouvrir le ${fmtDate(d.date)}${what} ?` : `Marquer le ${fmtDate(d.date)}${what} comme jour de fermeture ?`))
+    if (await uiOk(d.closed ? `Rouvrir le ${fmtDate(d.date)}${what} ?` : `Marquer le ${fmtDate(d.date)}${what} comme jour de fermeture ?`))
       api('/api/config', { toggleClosed: d.date });
     return;
   }
@@ -1770,7 +1770,7 @@ $('#openSettings').onclick = () => $('#settingsDlg').showModal();
 $('#saveRotation').onclick = () => api('/api/config', { rotation: { refSaturday: $('#refSat').value, refGroup: $('#refGroup').value } }).then(() => toast('Roulement enregistré'));
 $('#saveChef').onclick = () => api('/api/config', { chefWeek: { month, monday: $('#chefWeek').value } }).then(() => toast('Semaine enregistrée'));
 $('#unlock').onclick = () => api('/api/unlock', {}).then(() => toast('Cases déverrouillées'));
-$('#clear').onclick = () => confirm('Vider le mois (les cases verrouillées sont gardées) ?') && api('/api/clear', {});
+$('#clear').onclick = async () => await uiOk('Vider le mois (les cases verrouillées sont gardées) ?') && api('/api/clear', {});
 
 // ----- Maladie et demandes (même fenêtre, plusieurs lignes) -----
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1885,7 +1885,7 @@ $('#sickCounter').addEventListener('click', async e => {
     return;
   }
   const del = e.target.closest('[data-certdel]');
-  if (del) { if (confirm('Retirer ce certificat ? Le fichier sera supprimé.')) { const j = await invApi('/api/hr/certificate/delete', { month, id: del.dataset.certdel }).catch(() => null); if (j) { data = j; render(); toast('Certificat retiré'); } } return; }
+  if (del) { if (await uiOk('Retirer ce certificat ? Le fichier sera supprimé.')) { const j = await invApi('/api/hr/certificate/delete', { month, id: del.dataset.certdel }).catch(() => null); if (j) { data = j; render(); toast('Certificat retiré'); } } return; }
   if (e.target.closest('label, input')) return;
   const tr = e.target.closest('tr[data-person]');
   if (tr) { sickOpen = sickOpen === tr.dataset.person ? null : tr.dataset.person; renderSickCounter(); }
@@ -1933,7 +1933,7 @@ for (const { prefix, word } of ABSENCE_LISTS) $('#' + prefix + 'List').addEventL
   if (e.target.closest('.abs-edit')) { absEdit = `${a.code}|${a.empId}|${a.from}`; renderAbsences(); }
   else if (e.target.closest('.abs-cancel')) { absEdit = null; renderAbsences(); }
   else if (e.target.closest('.abs-del')) {
-    if (confirm(`Supprimer la ${word} de ${name} (${fmtDate(a.from)} → ${fmtDate(a.to)}) ? Son horaire sera recalculé.`))
+    if (await uiOk(`Supprimer la ${word} de ${name} (${fmtDate(a.from)} → ${fmtDate(a.to)}) ? Son horaire sera recalculé.`))
       await send({ remove: true }, `${word[0].toUpperCase() + word.slice(1)} de ${name} supprimée.`);
   } else if (e.target.closest('.abs-save')) {
     const newFrom = tr.querySelector('.abs-from').value, newTo = tr.querySelector('.abs-to').value;
@@ -2109,7 +2109,7 @@ $('#zTeamSave').onclick = async () => {
   zTeamDirty = false; zData = j.zones; syncZTeam(); renderZones(); toast('Équipe du jour enregistrée');
 };
 $('#zTeamUse').onclick = async () => {
-  if (!confirm("Effacer l'équipe enregistrée et reprendre l'horaire du jour de l'outil ?")) return;
+  if (!await uiOk("Effacer l'équipe enregistrée et reprendre l'horaire du jour de l'outil ?")) return;
   const j = await api('/api/zones/team', { date: zDate, team: null });
   zTeamDirty = false; zData = j.zones; syncZTeam(); renderZones(); toast("Horaire du jour repris");
 };
@@ -2119,7 +2119,7 @@ $('#zTeamCopy').onclick = async () => {
   const j = await call('/api/zones', null, { month: prev.slice(0, 7), date: prev });
   if (j.error) return toast(j.error);
   if (!j.zones.people.length) return toast("Personne au travail la veille");
-  if (zTeam.length && !confirm("Remplacer l'équipe actuelle par celle de la veille ?")) return;
+  if (zTeam.length && !await uiOk("Remplacer l'équipe actuelle par celle de la veille ?")) return;
   zTeam = j.zones.people.map(p => ({ id: p.id, name: p.name, shift: p.raw }));
   zTeamDirty = true; renderZTeam(); toast("Équipe de la veille copiée : vérifie puis enregistre");
 };
@@ -2128,9 +2128,9 @@ async function zonesCell(body) {
   const j = await api('/api/zones/cell', { date: zDate, ...body });
   zData = j.zones; renderZones();
 }
-function zGo(date) {
+async function zGo(date) {
   if (!date) return;
-  if (zTeamDirty && !confirm("L'équipe du jour n'est pas enregistrée. Changer de jour quand même ?")) return renderZones();
+  if (zTeamDirty && !await uiOk("L'équipe du jour n'est pas enregistrée. Changer de jour quand même ?")) return renderZones();
   zTeamDirty = false; zTeam = []; zDate = date; zData = null; renderZones(); loadZones();
 }
 $('#zonesOpen').onclick = () => { go('zones'); if (zDate === localDay()) zTab = 'now'; renderZones(); loadZones(); };
@@ -2142,7 +2142,7 @@ $('#zvPeople').onclick = () => { zView = 'people'; try { localStorage.setItem('z
 $('#zvZones').onclick = () => { zView = 'zones'; try { localStorage.setItem('zView', zView); } catch {} renderZones(); };
 $('#zExport').onclick = () => downloadXlsx('/api/export-zones.xlsx', { month: zDate.slice(0, 7), date: zDate });
 $('#zReset').onclick = async () => {
-  if (!confirm('Enlever tous les changements faits à la main ce jour-là et tout recalculer ?')) return;
+  if (!await uiOk('Enlever tous les changements faits à la main ce jour-là et tout recalculer ?')) return;
   const j = await api('/api/zones/reset', { date: zDate });
   zData = j.zones; renderZones(); toast('Zones remises en automatique');
 };
@@ -2339,7 +2339,7 @@ $('#zNow').addEventListener('click', e => {
 });
 async function clearEvent(id) {
   const name = (zData.absent || []).concat(zData.people).find(p => p.id === id)?.name || id;
-  if (!confirm(`Annuler l'imprévu de ${name} ? Les créneaux pas encore passés seront recalculés.`)) return;
+  if (!await uiOk(`Annuler l'imprévu de ${name} ? Les créneaux pas encore passés seront recalculés.`)) return;
   const j = await api('/api/zones/event', { date: zDate, personId: id, kind: 'clear' }).catch(() => null);
   if (j) { zData = j.zones; zCounts = j.fieldCounts; renderZones(); toast('Imprévu annulé'); }
 }
@@ -2378,7 +2378,7 @@ async function shareDayMessage() {
     try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(text); toast('Message copié : colle-le dans le groupe WhatsApp'); }
-  catch { prompt('Copie ce message :', text); }
+  catch { await uiPrompt('Copie ce message :', text); }
 }
 
 // ----- Remarque terrain : motif en 2 touches, texte libre (ou dicté), « dit oralement », récidive -----
@@ -2461,7 +2461,7 @@ $('#zSheetBody').addEventListener('click', async e => {
     if (e.target.closest('#zsMic')) return zDictate();
     if (e.target.closest('#zsSave')) {
       const r = remark;
-      if (r.motif === 'talk' && !r.colleague && !confirm('Aucun collègue choisi. Enregistrer quand même ?')) return;
+      if (r.motif === 'talk' && !r.colleague && !await uiOk('Aucun collègue choisi. Enregistrer quand même ?')) return;
       const btn = e.target.closest('#zsSave'); btn.disabled = true; btn.textContent = String(r.text || '').trim() ? '✨ Mise au propre…' : 'Enregistrement…';
       const j = await api('/api/hr/field', { date: zDate, personId: r.personId, motif: r.motif, colleague: r.colleague, text: r.text, told: r.told, time: r.time, slot: r.slot }).catch(() => null);
       if (j) { zData = j.zones; zCounts = j.fieldCounts; sheet.close(); renderZones(); toast(j.reformError ? 'Remarque enregistrée (texte gardé tel quel : ' + j.reformError + ')' : 'Remarque enregistrée et mise au propre (RH et Reporting du jour)'); }
@@ -2525,7 +2525,7 @@ async function applyEvent() {
   zData = j.zones; zCounts = j.fieldCounts; sheet.close(); renderZones();
   toast(e.kind === 'absent' ? 'Absent enregistré : tournantes mises à jour' : 'Retard enregistré : tournantes mises à jour');
   // Retard d'un employé : proposer la remarque « Retard » (avec l'heure d'arrivée).
-  if (e.kind === 'late' && canRemark(e.personId) && confirm('Faire aussi une remarque « Retard » (RH et Reporting) ?')) openRemarkSheet(e.personId, 'late', e.time);
+  if (e.kind === 'late' && canRemark(e.personId) && await uiOk('Faire aussi une remarque « Retard » (RH et Reporting) ?')) openRemarkSheet(e.personId, 'late', e.time);
 }
 
 // ----- Horaire fixe : un tableau par type de journée, par horaire (8-16, 10-18, 12-20 A…), à imprimer -----
@@ -2569,7 +2569,7 @@ $('#fxTypes').addEventListener('click', e => {
   renderFixed();
 });
 $('#fxReset').onclick = async () => {
-  if (!confirm('Enlever les changements faits à la main sur ce tableau et tout recalculer ?')) return;
+  if (!await uiOk('Enlever les changements faits à la main sur ce tableau et tout recalculer ?')) return;
   const j = await api('/api/fixed/reset', { plan: fxType });
   fxData = j.fixed; renderFixed(); toast('Tableau remis en automatique');
 };
@@ -2614,7 +2614,7 @@ $('#fxNew').onclick = () => openFxForm(null);
 $('#fxEdit').onclick = () => openFxForm(fxData.find(p => p.id === fxType));
 $('#fxDelete').onclick = async () => {
   const p = fxData.find(x => x.id === fxType);
-  if (!p || !confirm(`Supprimer le jour « ${p.title} » ? (« Annuler » en haut permet de revenir en arrière)`)) return;
+  if (!p || !await uiOk(`Supprimer le jour « ${p.title} » ? (« Annuler » en haut permet de revenir en arrière)`)) return;
   const j = await api('/api/fixed/custom/delete', { id: p.id });
   fxData = j.fixed; fxType = 'jour4'; renderFixed(); toast('Jour supprimé');
 };
@@ -2815,13 +2815,13 @@ $('#logList').addEventListener('click', async e => {
   if (e.target.closest('.log-edit')) {
     logForm = { ...entry };
     renderLog(); $('#logForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } else if (e.target.closest('.log-del') && confirm(`Supprimer l'événement de ${entry.time} (${lbl(logData.types, entry.type)}) ?`)) {
+  } else if (e.target.closest('.log-del') && await uiOk(`Supprimer l'événement de ${entry.time} (${lbl(logData.types, entry.type)}) ?`)) {
     await logCall('/api/log/delete', { id: entry.id }); toast('Événement supprimé');
   }
 });
-function logGo(date) {
+async function logGo(date) {
   if (!date) return;
-  if (logForm && !confirm("L'événement en cours n'est pas enregistré. Changer de jour quand même ?")) return;
+  if (logForm && !await uiOk("L'événement en cours n'est pas enregistré. Changer de jour quand même ?")) return;
   logForm = null; logDate = date; logData = null; renderLog(); loadLog();
 }
 $('#logOpen').onclick = () => { go('log'); renderLog(); loadLog(); };
@@ -2915,15 +2915,15 @@ $('#empSave').onclick = () => {
   if (empId) empAction({ action: 'update', ...body }, 'Modifications enregistrées');
   else empAction({ action: 'add', start: $('#empStart').value, ...body }, `${name} ajouté à l'équipe`);
 };
-$('#empLeave').onclick = () => {
+$('#empLeave').onclick = async () => {
   const end = $('#empEnd').value;
   if (!end) return toast('Indique le dernier jour de travail');
-  if (confirm(`${$('#empName').value} ne sera plus dans le planning après le ${fmtDate(end)}. Continuer ?`))
+  if (await uiOk(`${$('#empName').value} ne sera plus dans le planning après le ${fmtDate(end)}. Continuer ?`))
     empAction({ action: 'leave', end }, 'Départ enregistré');
 };
 $('#empRejoin').onclick = () => empAction({ action: 'rejoin' }, 'Départ annulé');
-$('#empDelete').onclick = () => {
-  if (confirm(`Supprimer définitivement ${$('#empName').value} et tout son historique ? Cette action est irréversible.`))
+$('#empDelete').onclick = async () => {
+  if (await uiOk(`Supprimer définitivement ${$('#empName').value} et tout son historique ? Cette action est irréversible.`))
     empAction({ action: 'delete' }, 'Employé supprimé');
 };
 
@@ -3053,7 +3053,7 @@ $('#agBox').addEventListener('click', async e => {
   if (b.dataset.agEdit) return openAgForm(find(b.dataset.agEdit));
   if (b.dataset.agDel) {
     const it = find(b.dataset.agDel);
-    if (!confirm(`Supprimer « ${it.title} » de l'outil ?${it.sentAt ? " (Il reste dans l'agenda Outlook : supprime-le aussi là-bas.)" : ''}`)) return;
+    if (!await uiOk(`Supprimer « ${it.title} » de l'outil ?${it.sentAt ? " (Il reste dans l'agenda Outlook : supprime-le aussi là-bas.)" : ''}`)) return;
     await agApi('/api/agenda/delete', { id: it.id }).catch(() => null); return renderAgenda();
   }
   if (b.dataset.agOut) {
@@ -3135,7 +3135,7 @@ $('#invBox').addEventListener('change', async e => {
   const input = e.target.closest('input[data-up]'); if (!input || !input.files.length) return;
   const store = input.dataset.up, files = [...input.files];
   let label = '';
-  if (input.dataset.other) { label = (prompt('Facture pour qui ? (ex. nom du client)') || '').trim(); if (!label) { input.value = ''; return; } }
+  if (input.dataset.other) { label = (await uiPrompt('Facture pour qui ? (ex. nom du client)') || '').trim(); if (!label) { input.value = ''; return; } }
   for (const [k, f] of files.entries()) {
     if (f.size > 10 * 1024 * 1024) { toast(`${f.name} : trop lourd (10 Mo maximum)`); continue; }
     toast(`Envoi ${files.length > 1 ? `${k + 1}/${files.length} ` : ''}: ${f.name}…`);
@@ -3168,7 +3168,7 @@ $('#invBox').addEventListener('click', async e => {
   if (del) {
     const [store, id] = del.dataset.del.split('|');
     const f = (invData.files[store] || []).find(x => x.id === id);
-    if (!confirm(`Supprimer définitivement « ${f ? f.name : 'ce fichier'} » ? Il ne pourra pas être récupéré.`)) return;
+    if (!await uiOk(`Supprimer définitivement « ${f ? f.name : 'ce fichier'} » ? Il ne pourra pas être récupéré.`)) return;
     const j = await invApi('/api/invoices/delete', { month: invMonth, store, id }).catch(() => null);
     if (j) { invData = j.invoices; renderInvoices(); toast('Fichier supprimé'); }
     return;
@@ -3306,7 +3306,7 @@ $('#teamList').addEventListener('click', async e => {
   const t = team[Number(leave !== undefined ? leave : del)];
   const body = leave !== undefined ? { action: 'leave', end: $('#empLastDay').value } : { action: 'delete' };
   if (leave !== undefined && !body.end) return toast('Indique le dernier jour de travail');
-  if (del !== undefined && !confirm(`Supprimer définitivement ${t.name} et tout son historique ? C'est irréversible.`)) return;
+  if (del !== undefined && !await uiOk(`Supprimer définitivement ${t.name} et tout son historique ? C'est irréversible.`)) return;
   b.disabled = true;
   try {
     await api('/api/employee', { ...body, id: t.id, regenerate: true });
@@ -3392,7 +3392,7 @@ $('#payHistory').addEventListener('click', e => { const b = e.target.closest('[d
 $('#payEmailSave').onclick = () => api('/api/payroll/email', { email: $('#payEmail').value }).then(() => { renderPaySend(); toast('Adresse de la RH enregistrée'); }).catch(() => {});
 $('#paySent').onclick = async () => {
   const n = ((data.hr.payroll || {})[month] || []).length + 1;
-  if (!confirm(`Marquer la fiche de ${$('#payMonth').textContent} comme envoyée à la RH (envoi n°${n}) ?\nLa prochaine fiche montrera en orange ce qui a changé depuis.`)) return;
+  if (!await uiOk(`Marquer la fiche de ${$('#payMonth').textContent} comme envoyée à la RH (envoi n°${n}) ?\nLa prochaine fiche montrera en orange ce qui a changé depuis.`)) return;
   try { await api('/api/payroll/sent', {}); renderPayPage(); toast(`Envoi n°${n} enregistré`); } catch {}
 };
 // Mail : sur ordinateur, un nouveau message dans Outlook sur le web (adresse de la RH, objet et texte déjà remplis)
@@ -3508,11 +3508,11 @@ $('#grpBoard').addEventListener('change', e => {
   grp[k] = [...gone, ...now];
   grpDirty = true; $('#grpErr').hidden = true; renderGroups();
 });
-$('#grpBoard').addEventListener('click', e => {
+$('#grpBoard').addEventListener('click', async e => {
   if (e.target.closest('#grpAdd')) { grp.push([]); grpDirty = true; return renderGroups(); }
   const d = e.target.closest('[data-del]'); if (!d) return;
   const k = Number(d.dataset.del), names = grp[k].filter(grpActive).map(grpName);
-  if (names.length && !confirm(`Supprimer le Groupe ${k + 1} ? ${names.join(' et ')} n'auront plus de groupe.`)) return;
+  if (names.length && !await uiOk(`Supprimer le Groupe ${k + 1} ? ${names.join(' et ')} n'auront plus de groupe.`)) return;
   grp.splice(k, 1); grpDirty = true; renderGroups();
 });
 $('#grpReset').onclick = () => loadGroups(true);
@@ -3538,7 +3538,7 @@ $('#prev').onclick = () => { month = addMonth(month, -1); api('/api/state'); };
 $('#next').onclick = () => { month = addMonth(month, 1); api('/api/state'); };
 $('#print').onclick = () => window.print();
 $('#generate').onclick = async e => {
-  if (data.view.generated && !confirm('Régénérer le mois ? Les cases non verrouillées seront remplacées.')) return;
+  if (data.view.generated && !await uiOk('Régénérer le mois ? Les cases non verrouillées seront remplacées.')) return;
   const b = $('#generate');
   b.disabled = true; b.textContent = 'Calcul en cours…';
   try { await api('/api/generate', {}); toast('Planning généré'); } finally { b.disabled = false; b.innerHTML = 'Générer<span class="long"> le mois</span>'; }
@@ -3606,7 +3606,7 @@ $('#puForm').onsubmit = async e => {
   } catch {}
 };
 $('#puDel').onclick = async () => {
-  if (!confirm('Enlever ce pointage ? (il reste gardé dans l\'historique, marqué « enlevé »)')) return;
+  if (!await uiOk('Enlever ce pointage ? (il reste gardé dans l\'historique, marqué « enlevé »)')) return;
   try { await invApi('/api/punch/delete', { id: puEdit.id }); $('#puDlg').close(); toast('Pointage enlevé'); loadPunches(); } catch {}
 };
 $('#puSetBtn').onclick = () => $('#puSetDlg').showModal();
@@ -3626,7 +3626,7 @@ $('#puKioskClose').onclick = () => $('#puKioskDlg').close();
 $('#puKioskBody').addEventListener('click', async e => {
   if (e.target.id === 'puKioskCopy') { try { await navigator.clipboard.writeText($('#puKioskLink').value); toast('Lien copié'); } catch { $('#puKioskLink').select(); } return; }
   if (e.target.id !== 'puKioskGo') return;
-  if (!confirm("Installer une nouvelle tablette ? Si une tablette était déjà installée, elle ne marchera plus (il faudra l'installer à nouveau avec ce lien).")) return;
+  if (!await uiOk("Installer une nouvelle tablette ? Si une tablette était déjà installée, elle ne marchera plus (il faudra l'installer à nouveau avec ce lien).")) return;
   try {
     const { token } = await invApi('/api/punch/kiosk', {});
     const link = appBase() + 'pointage.html#t=' + token;
@@ -3973,7 +3973,7 @@ $('#liPanel').addEventListener('click', async e => {
     d.setMonth(d.getMonth() + Number(t.dataset.addm)); f.paid_until.value = d.toISOString().slice(0, 10); return;
   }
   if (t.dataset.mdel) {
-    if (!confirm(`Retirer l'accès de ${t.dataset.email} à cet espace ? (le compte n'est pas supprimé)`)) return;
+    if (!await uiOk(`Retirer l'accès de ${t.dataset.email} à cet espace ? (le compte n'est pas supprimé)`)) return;
     try { await invApi('/api/lintel/member/set', { ws: liPWs, member: t.dataset.mdel }); toast('Accès retiré'); liMembers = null; renderPanel(); } catch {}
     return;
   }
@@ -4063,6 +4063,19 @@ function uiDialog(o) {
 }
 const uiAsk = async (title, value, placeholder) => { const r = await uiDialog({ title, input: { value, placeholder }, ok: 'OK' }); return r ? r.value : ''; };
 const uiConfirm = async (title, text, ok = 'Supprimer') => !!(await uiDialog({ title, text, ok, danger: true }));
+// À la place de confirm( ) : la question (jusqu'au « ? ») en titre, la suite en petit ; bouton rouge pour supprimer / retirer.
+const UI_VERBS = ['Supprimer', 'Retirer', 'Vider', 'Enlever', 'Effacer', 'Remplacer', 'Restaurer', 'Publier', 'Marquer', 'Régénérer', 'Installer', 'Rouvrir', 'Revenir', 'Annuler', 'Faire', 'Enregistrer', 'Changer'];
+async function uiOk(msg) {
+  msg = String(msg || '');
+  const i = msg.indexOf('?'), title = i > 0 ? msg.slice(0, i + 1) : msg, text = i > 0 ? msg.slice(i + 1).trim() : '';
+  const verb = UI_VERBS.find(v => title.startsWith(v)), danger = /^(Supprimer|Retirer|Vider|Enlever|Effacer)/.test(title);
+  return !!(await uiDialog({ title, text, ok: verb === 'Annuler' ? 'Oui, annuler' : verb || 'OK', danger }));
+}
+// À la place de prompt( ) : renvoie le texte tapé, ou null si on annule.
+async function uiPrompt(msg, value = '') {
+  const r = await uiDialog({ title: String(msg || ''), input: { value, max: 2000 }, ok: 'OK' });
+  return r ? r.value : null;
+}
 
 // ----- Photos : dossiers (créés par les chefs), photos ajoutées par toute l'équipe -----
 let phFolder = null, ph = null, phIdx = 0;
