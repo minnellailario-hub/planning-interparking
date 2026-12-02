@@ -125,6 +125,7 @@ function render() {
   applyWorkspace();
   renderReqInbox();
   renderSickInbox();
+  renderSwapInbox();
   // Propriétaire de l'outil : à l'ouverture, l'espace Lintel (sauf s'il était dans son outil la dernière fois).
   if (LINTEL_ONLY && !render.lintelBoot) { render.lintelBoot = true; setTimeout(() => openLintel(true)); }
   // Dépannage demandé depuis Lintel (#support=<espace>) : on ouvre l'outil de ce client.
@@ -725,7 +726,7 @@ $('#hrExportHours').onclick = () => downloadXlsx('/api/export-hours.xlsx', hrSel
 let meTab = 'home', meWeek = null;
 // Pages de l'espace employé (menu de gauche) : titre et phrase sous le titre.
 const ME_PAGES = { home: ['Mon espace', 'Tes raccourcis.'], mine: ['Mon horaire', 'Tes jours de travail, en semaine ou en mois.'], team: ['Horaire de l\'équipe', 'Toute l\'équipe, en semaine ou en mois.'],
-  hours: ['Compteur d\'heures', 'Tes heures supp, tes heures à faire et ta récup.'], req: ['Mes demandes', 'Demande un congé, un RTT ou une récup.'], punch: ['Mon pointage', 'Tes arrivées et départs pointés avec le QR code.'], news: ['Annonces', 'Les messages de ton chef.'] };
+  hours: ['Compteur d\'heures', 'Tes heures supp, tes heures à faire et ta récup.'], req: ['Mes demandes', 'Congé, RTT, récup, maladie ou échange de shift avec un collègue.'], punch: ['Mon pointage', 'Tes arrivées et départs pointés avec le QR code.'], news: ['Annonces', 'Les messages de ton chef.'] };
 function meNav() {
   if (!ME_PAGES[meTab]) meTab = 'home';
   document.querySelectorAll('.nav[data-me]').forEach(b => b.classList.toggle('on', document.body.dataset.page === 'me' && b.dataset.me === meTab));
@@ -799,7 +800,7 @@ function meHomeHtml() {
     ${tile('data-me-go="mine"', '🗓', 'Mon horaire', c === undefined ? '' : c && c.w ? esc(niceTimes(c.w)) : c ? esc(ME_OFF[c.o] || c.o) : 'Libre', c === undefined ? 'Pas encore publié' : 'aujourd\'hui · semaine ou mois')}
     ${tile('data-me-go="team"', '👥', 'Horaire de l\'équipe', '', 'qui travaille quand')}
     ${tile('data-me-go="hours"', '⏱', 'Compteur d\'heures', (bal > 0 ? '+' : bal < 0 ? '−' : '') + hm(Math.abs(bal)), bal > 0 ? 'à récupérer' : bal < 0 ? 'à faire' : 'à jour')}
-    ${tile('data-me-go="req"', '✉️', 'Mes demandes', pend ? pend + ' en attente' : '', 'congé, RTT, récup')}
+    ${tile('data-me-go="req"', '✉️', 'Mes demandes', swapForMe().length ? swapForMe().length + ' échange' + (swapForMe().length > 1 ? 's' : '') + ' proposé' + (swapForMe().length > 1 ? 's' : '') : pend ? pend + ' en attente' : '', 'congé, maladie, échange')}
     ${tile('data-me-go="punch"', '📲', 'Mon pointage', '', 'arrivées et départs')}
     ${tile('data-go="zones"', '📍', 'Zones du jour', '', 'où je suis, heure par heure')}
     ${tile('data-me-go="news"', '📣', 'Annonces', (meNews || []).filter(n => !n.readAt).length ? (meNews || []).filter(n => !n.readAt).length + ' à lire' : '', 'les messages du chef')}
@@ -4567,7 +4568,96 @@ function meSickHtml() {
         <div class="req-right"><span class="req-st ${r.status === 'handled' ? 'ok' : 'wait'}">${r.status === 'handled' ? 'Notée ✓' : 'Envoyée'}</span>
           ${r.cert_path ? '' : `<label class="btn primary">+ Certificat<input type="file" accept="image/*,application/pdf" hidden data-sickcert="${r.id}"></label>`}</div></li>`).join('')}</ul>` : '<p class="muted">Rien de signalé.</p>'}</div>`;
 }
-const meReqKinds = () => Object.entries(REQ_KIND).map(([k, l]) => `<button type="button" data-rk="${k}" class="${meReqKind === k ? 'on' : ''}">${l}</button>`).join('') + `<button type="button" data-rk="SICK" class="${meReqKind === 'SICK' ? 'on' : ''}">🤒 Malade</button>`;
+const meReqKinds = () => Object.entries(REQ_KIND).map(([k, l]) => `<button type="button" data-rk="${k}" class="${meReqKind === k ? 'on' : ''}">${l}</button>`).join('')
+  + `<button type="button" data-rk="SICK" class="${meReqKind === 'SICK' ? 'on' : ''}">🤒 Malade</button><button type="button" data-rk="SWAP" class="${meReqKind === 'SWAP' ? 'on' : ''}">🔁 Échange${swapForMe().length ? ` <i class="me-count">${swapForMe().length}</i>` : ''}</button>`;
+// ----- Échange de shift (même jour) : proposer à un collègue ou à toute l'équipe, répondre, suivre -----
+const SWAP_STATUS = { open: ['En attente du collègue', 'wait'], accepted: ['En attente du chef', 'wait'], approved: ['Validé ✓', 'ok'], refused: ['Refusé par le chef', 'ko'], declined: ['Refusé par le collègue', 'ko'], cancelled: ['Annulé', 'off'] };
+const swapDay = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+const swapName = id => (((data.config.employees || []).find(e => e.id === id) || {}).name || 'Un collègue').split(' ')[0];
+// Propositions auxquelles je peux répondre (à moi, ou à toute l'équipe).
+const swapForMe = () => !data || !data.me ? [] : (data.me.swaps || []).filter(r => r.status === 'open' && r.from_employee !== data.me.id && (!r.to_employee || r.to_employee === data.me.id) && r.swap_date >= data.me.today);
+let swapOpts = null;
+function meSwapHtml() {
+  const me = data.me, t = me.today, forMe = swapForMe();
+  const mine = (me.swaps || []).filter(r => r.from_employee === me.id || (r.to_employee === me.id && r.status !== 'open'));
+  return `${forMe.length ? `<div class="card swap-offers"><h3>On te propose un échange</h3><ul class="req-list">${forMe.map(r => `<li>
+        <div><b>${esc(swapName(r.from_employee))}</b> · ${swapDay(r.swap_date)}<p>Son <b>${esc(r.from_shift)}</b> contre ton horaire de ce jour-là${r.to_employee ? '' : ' <span class="chip">à toute l\'équipe</span>'}</p>${r.comment ? `<p class="muted">« ${esc(r.comment)} »</p>` : ''}</div>
+        <div class="req-right">${r.to_employee ? `<button class="ghost danger" data-swno="${r.id}">Refuser</button>` : ''}<button class="primary" data-swyes="${r.id}">Accepter</button></div></li>`).join('')}</ul>
+      <p class="hint">Si tu acceptes, le chef doit encore valider. Tu verras sa réponse dans la cloche 🔔.</p></div>` : ''}
+    <div class="card me-req-form"><h3>Nouvelle demande</h3>
+      <div class="me-scope me-req-kinds">${meReqKinds()}</div>
+      <p class="me-sick-intro">Tu échanges ton horaire avec un collègue <b>le même jour</b> (ex. ton 12-20 contre son 8-16). Ton collègue accepte, puis le chef valide.</p>
+      <div class="me-req-dates"><label>Jour<input type="date" id="meSwapDate" min="${t}" value="${swapOpts ? swapOpts.date : ''}"></label><span></span></div>
+      <div id="meSwapPick">${swapPickHtml()}</div>
+      <label class="me-req-com">Message (facultatif)<textarea id="meSwapCom" rows="2" maxlength="500" placeholder="ex. j'ai un rendez-vous le matin"></textarea></label>
+      <button class="primary" id="meSwapSend" ${swapOpts && swapOpts.shift ? '' : 'disabled'}>Proposer l'échange</button></div>
+    <div class="card"><h3>Mes échanges</h3>${mine.length ? `<ul class="req-list">${mine.map(r => { const [st, cls] = SWAP_STATUS[r.status] || [r.status, '']; const out = r.from_employee === me.id; return `<li>
+        <div><b>🔁 ${swapDay(r.swap_date)}</b><p>${out ? `Ton <b>${esc(r.from_shift)}</b> ${r.to_employee ? `avec ${esc(swapName(r.to_employee))}${r.to_shift ? ` (son <b>${esc(r.to_shift)}</b>)` : ''}` : 'proposé à toute l\'équipe'}` : `Ton <b>${esc(r.to_shift || '')}</b> avec ${esc(swapName(r.from_employee))} (son <b>${esc(r.from_shift)}</b>)`}</p>${r.answer ? `<p class="req-answer">Chef : ${esc(r.answer)}</p>` : ''}</div>
+        <div class="req-right"><span class="req-st ${cls}">${st}</span>${out && ['open', 'accepted'].includes(r.status) ? `<button class="ghost danger" data-swcancel="${r.id}">Annuler</button>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="muted">Pas encore d\'échange.</p>'}</div>`;
+}
+function swapPickHtml() {
+  const o = swapOpts;
+  if (!o) return '<p class="muted small">Choisis le jour : tu verras qui peut échanger avec toi.</p>';
+  if (o.loading) return '<p class="muted small">Recherche…</p>';
+  if (o.error) return `<p class="swap-err">${esc(o.error)}</p>`;
+  const sel = o.to === undefined ? null : o.to;
+  return `<p class="swap-mine">Ce jour-là tu fais <b>${esc(o.shift)}</b>. Avec qui ?</p><div class="swap-people">
+    <button type="button" class="swap-p ${sel === '' ? 'on' : ''}" data-swto=""><b>👥 Toute l'équipe</b><small>le premier qui accepte</small></button>
+    ${o.people.map(p => `<button type="button" class="swap-p ${sel === p.id ? 'on' : ''}" data-swto="${p.id}" ${p.reason ? 'disabled' : ''}><b>${esc(p.name.split(' ')[0])}</b><small>${p.shift ? esc(p.shift) : 'ne travaille pas'}${p.reason && p.shift ? ' · ' + esc(p.reason.replace(/^Échange impossible : /, '')) : ''}</small></button>`).join('')}</div>`;
+}
+async function loadSwapOpts(date) {
+  swapOpts = { date, loading: true }; if ($('#meSwapPick')) $('#meSwapPick').innerHTML = swapPickHtml();
+  try { const o = await getApi('/api/swaps/options', { date }); swapOpts = { ...o, date }; } catch (e) { swapOpts = { date, error: e.message }; }
+  if ($('#meSwapPick')) $('#meSwapPick').innerHTML = swapPickHtml();
+  if ($('#meSwapSend')) $('#meSwapSend').disabled = !(swapOpts.shift && swapOpts.to !== undefined);
+}
+document.addEventListener('change', e => { if (e.target.id === 'meSwapDate' && e.target.value) loadSwapOpts(e.target.value); });
+document.addEventListener('click', async e => {
+  const p = e.target.closest('[data-swto]');
+  if (p && swapOpts) { swapOpts.to = p.dataset.swto; $('#meSwapPick').innerHTML = swapPickHtml(); $('#meSwapSend').disabled = false; return; }
+  if (e.target.id === 'meSwapSend') {
+    if (!swapOpts || swapOpts.to === undefined) return toast('Choisis avec qui.');
+    const to = swapOpts.to || null, who = to ? swapName(to) : 'toute l\'équipe';
+    e.target.disabled = true;
+    try { await api('/api/swaps/propose', { date: swapOpts.date, to, comment: $('#meSwapCom').value }); swapOpts = null; meTab = 'req'; renderMe(); toast(`Proposé à ${who} ✓`); } catch { e.target.disabled = false; }
+    return;
+  }
+  const y = e.target.closest('[data-swyes]'), n = e.target.closest('[data-swno]');
+  if (y || n) {
+    const r = (data.me.swaps || []).find(x => String(x.id) === (y || n).dataset[y ? 'swyes' : 'swno']); if (!r) return;
+    if (!await uiOk(y ? `Accepter l'échange avec ${swapName(r.from_employee)} le ${swapDay(r.swap_date)} ? Tu feras son ${r.from_shift} (le chef doit encore valider).` : `Refuser l'échange proposé par ${swapName(r.from_employee)} ?`)) return;
+    try { await api('/api/swaps/answer', { id: r.id, accept: !!y }); meTab = 'req'; renderMe(); toast(y ? 'Accepté ✓ — en attente du chef' : 'Refusé — ton collègue est prévenu'); } catch {}
+    return;
+  }
+  const c = e.target.closest('[data-swcancel]');
+  if (c && await uiOk('Annuler cet échange ?')) { try { await api('/api/swaps/cancel', { id: c.dataset.swcancel }); meTab = 'req'; renderMe(); toast('Échange annulé'); } catch {} }
+});
+// Chef : échanges à valider, en haut de la page Demandes (sous les demandes de congé).
+function renderSwapInbox() {
+  const box = $('#swapInbox'); if (!box || !data || !data.swaps) return;
+  const name = id => ((data.config.employees || []).find(e => e.id === id) || {}).name || id;
+  const todo = data.swaps.filter(r => r.status === 'accepted'), open = data.swaps.filter(r => r.status === 'open'), done = data.swaps.filter(r => ['approved', 'refused'].includes(r.status)).slice(0, 10);
+  const nav = document.querySelector('.side-nav .nav[data-go="requests"]');
+  if (nav) { const n = (data.empRequests || []).filter(r => r.status === 'pending').length + todo.length; let i = nav.querySelector('.nav-count'); if (!i) { i = document.createElement('i'); i.className = 'nav-count'; nav.appendChild(i); } i.textContent = n || ''; i.hidden = !n; }
+  if (!todo.length && !open.length && !done.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="card req-inbox"><div class="card-head"><h3>Échanges de shift</h3>${todo.length ? `<span class="chip">${todo.length} à valider</span>` : ''}</div>
+    ${todo.length ? `<ul class="req-list">${todo.map(r => `<li><div><b>🔁 ${swapDay(r.swap_date)}</b>
+        <p><b>${esc(name(r.from_employee))}</b> ${esc(r.from_shift)} ⇄ <b>${esc(name(r.to_employee))}</b> ${esc(r.to_shift || '')}</p>
+        <p class="muted small">Après l'échange : ${esc(name(r.from_employee).split(' ')[0])} fait ${esc(r.to_shift || '')}, ${esc(name(r.to_employee).split(' ')[0])} fait ${esc(r.from_shift)}. Les règles sont déjà vérifiées.</p>${r.comment ? `<p class="muted">« ${esc(r.comment)} »</p>` : ''}</div>
+        <div class="req-right"><button class="ghost danger" data-swdec="${r.id}" data-ok="0">Refuser</button><button class="primary" data-swdec="${r.id}" data-ok="1">Valider</button></div></li>`).join('')}</ul>` : '<p class="muted">Aucun échange à valider.</p>'}
+    ${open.length ? `<details class="req-done"><summary>En attente d'un collègue (${open.length})</summary><ul class="req-list">${open.map(r => `<li><div><b>${esc(name(r.from_employee))}</b> · ${swapDay(r.swap_date)} · son ${esc(r.from_shift)} → ${r.to_employee ? esc(name(r.to_employee)) : 'toute l\'équipe'}</div></li>`).join('')}</ul></details>` : ''}
+    ${done.length ? `<details class="req-done"><summary>Réponses récentes (${done.length})</summary><ul class="req-list">${done.map(r => { const [st, cls] = SWAP_STATUS[r.status]; return `<li><div><b>${esc(name(r.from_employee))} ⇄ ${esc(name(r.to_employee))}</b> · ${swapDay(r.swap_date)}${r.answer ? `<p class="muted">${esc(r.answer)}</p>` : ''}</div><div class="req-right"><span class="req-st ${cls}">${r.status === 'approved' ? 'Validé ✓' : 'Refusé'}</span><small class="muted">${esc(personLabel(r.decided_by))}</small></div></li>`; }).join('')}</ul></details>` : ''}</div>`;
+}
+$('#swapInbox') && $('#swapInbox').addEventListener('click', async e => {
+  const b = e.target.closest('[data-swdec]'); if (!b) return;
+  const r = data.swaps.find(x => String(x.id) === b.dataset.swdec); if (!r) return;
+  const ok = b.dataset.ok === '1', a = swapName(r.from_employee), c = swapName(r.to_employee);
+  const d = await uiDialog({ title: `${ok ? 'Valider' : 'Refuser'} l'échange ${a} ⇄ ${c}, ${swapDay(r.swap_date)}`,
+    text: ok ? `${a} fera ${r.to_shift}, ${c} fera ${r.from_shift}. Ce sera mis dans l'horaire (et dans l'horaire publié) ; tous les deux sont prévenus.` : 'Tous les deux reçoivent ta réponse dans leur cloche.',
+    input: { placeholder: ok ? 'Message (facultatif)' : 'Raison du refus (facultatif)', optional: true, max: 500 }, ok: ok ? 'Valider' : 'Refuser', danger: !ok });
+  if (!d) return;
+  try { const j = await invApi('/api/swaps/decide', { id: r.id, approve: ok, answer: d.value, month }); data = j; render(); toast(ok ? 'Échange validé ✓ — mis dans l\'horaire' : 'Échange refusé'); } catch {}
+});
 // Certificat : une photo est réduite (2000 px, lisible) ; un PDF part tel quel.
 async function sickFilePayload(file) {
   if (file.size > 25e6) throw Object.assign(new Error('Fichier trop lourd.'), { local: true });
@@ -4588,6 +4678,7 @@ async function openSickFile(id) {
 }
 function meReqHtml() {
   if (meReqKind === 'SICK') return meSickHtml();
+  if (meReqKind === 'SWAP') return meSwapHtml();
   const list = data.me.requests || [], t = data.me.today;
   return `<div class="card me-req-form"><h3>Nouvelle demande</h3>
       <div class="me-scope me-req-kinds">${meReqKinds()}</div>
@@ -4600,7 +4691,7 @@ function meReqHtml() {
         <div class="req-right"><span class="req-st ${cls}">${st}</span>${r.status === 'pending' ? `<button class="ghost danger" data-rcancel="${r.id}">Annuler</button>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="muted">Pas encore de demande.</p>'}</div>`;
 }
 document.addEventListener('click', async e => {
-  const k = e.target.closest('[data-rk]'); if (k) { const was = meReqKind; meReqKind = k.dataset.rk; if ((was === 'SICK') !== (meReqKind === 'SICK')) { meTab = 'req'; renderMe(); return; } document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === k)); return; }
+  const k = e.target.closest('[data-rk]'); if (k) { const was = meReqKind; meReqKind = k.dataset.rk; if (was !== meReqKind && [was, meReqKind].some(x => x === 'SICK' || x === 'SWAP')) { meTab = 'req'; renderMe(); return; } document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === k)); return; }
   const sf = e.target.closest('[data-sickfile]'); if (sf) { e.preventDefault(); openSickFile(sf.dataset.sickfile); return; }
   if (e.target.id === 'meSickSend') {
     const from = $('#meSickFrom').value, to = $('#meSickTo').value || from, f = $('#meSickFile').files[0];

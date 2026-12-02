@@ -135,6 +135,10 @@ html.dark body button.me-counter-chip.pos b { color: #acf8d2; }
 html.dark body button.me-counter-chip.neg b { color: #ec857d; }
 html.dark .ph-comment textarea { background: var(--surface); color: #e2e6e1; }
 html.dark .me-sick-file .btn.on { color: #bff8db; }
+html.dark .swap-err { background: #401613; color: #f19a93; }
+html.dark body button.swap-p { background: var(--card, var(--surface)); }
+html.dark body button.swap-p.on { background: #134127; }
+html.dark .me-count { background: #702123; color: #ffffff; }
 html.dark .req-st.wait { background: #483c15; color: #ffe5b6; }
 html.dark .req-st.ok { background: #134127; color: #bff8db; }
 html.dark .req-st.ko { background: #401613; color: #f19a93; }
