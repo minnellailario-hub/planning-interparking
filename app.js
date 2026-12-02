@@ -773,6 +773,8 @@ function renderMe() {
         : c && c.w ? `Aujourd'hui : <b>${esc(niceTimes(c.w))}</b>${zone ? ` · ${zone}` : ''}`
         : `Aujourd'hui : <b>${c ? esc(ME_OFF[c.o] || c.o) : 'pas de travail'}</b>`}</p>
       ${next ? `<p class="muted">Prochain travail : ${DOW_FR[nd.getDay()]} ${nd.getDate()} ${MONTHS[nd.getMonth()]} · ${esc(niceTimes(next.c.w))}</p>` : ''}</div>`;
+  phDock(false);
+  if (meTab === 'photos') { $('#meBody').innerHTML = ''; phDock(true); loadPhotos(); return; }
   $('#meBody').innerHTML = meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meHoursHtml();
 }
 function meWeekNav() {
@@ -3642,9 +3644,11 @@ $('#puKioskBody').addEventListener('click', async e => {
 function punchSplash(ok, title, text) {
   let el = $('#punchDone');
   if (!el) { el = document.createElement('div'); el.id = 'punchDone'; document.body.appendChild(el); }
-  el.className = 'punch-done ' + (ok ? 'ok' : 'ko');
-  el.innerHTML = `<div class="pd-box"><div class="pd-ico">${ok ? '✓' : '!'}</div><h2>${esc(title)}</h2><p>${esc(text)}</p><button class="primary" id="pdOk">OK</button></div>`;
+  // ok = null : en cours (rond qui tourne, pas de bouton).
+  el.className = 'punch-done ' + (ok === null ? 'wait' : ok ? 'ok' : 'ko');
+  el.innerHTML = `<div class="pd-box"><div class="pd-ico">${ok === null ? '<i class="pd-spin"></i>' : ok ? '✓' : '!'}</div><h2>${esc(title)}</h2><p>${esc(text)}</p>${ok === null ? '' : '<button class="primary" id="pdOk">OK</button>'}</div>`;
   el.hidden = false;
+  if (ok === null) return;
   $('#pdOk').onclick = () => { el.hidden = true; if (data && data.me) { meTab = 'punch'; go('me'); renderMe(); } };
 }
 async function claimPunch(code) {
@@ -3658,10 +3662,10 @@ async function finishPunch() {
   let t = null; try { t = JSON.parse(localStorage.getItem('punchTicket') || 'null'); localStorage.removeItem('punchTicket'); } catch {}
   if (!t || Date.now() - t.at > 9.5 * 60e3) return;
   try {
-    const r = await invApi('/api/punch', { ticket: t.ticket });
+    const r = await authCall('/api/punch/now', { ticket: t.ticket });
     const time = new Date(r.at).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
     const first = data && data.me ? data.me.name.split(' ')[0] : '';
-    punchSplash(true, `${PU_KIND[r.kind]} enregistrée${r.again ? ' (déjà fait)' : ''}`, `${first ? first + ', ' : ''}${r.kind === 'in' ? 'bon travail' : 'bonne fin de journée'} ! Pointé à ${time}.`);
+    punchSplash(true, `${PU_KIND[r.kind]} enregistrée${r.again ? ' (déjà fait)' : ''}`, (first ? first + ', ' : '') + ((t => first ? t : t[0].toUpperCase() + t.slice(1))(r.kind === 'in' ? 'bon travail' : 'bonne fin de journée')) + ` ! Pointé à ${time}.`);
     myPunch = null;
   } catch (e) { punchSplash(false, 'Pointage pas enregistré', e.message); }
 }
@@ -4051,7 +4055,7 @@ function renderPhotos() {
       : `<div class="card hrx-empty"><span>📷</span><p>Pas encore de dossier.</p><p class="muted">${ph.admin ? 'Crée un premier dossier (ex. « Dégâts », « Travaux », « Objets trouvés »), puis ajoute des photos dedans.' : 'Les chefs n\'ont pas encore créé de dossier.'}</p></div>`;
     return;
   }
-  $('#phBody').innerHTML = ph.photos.length ? `<div class="ph-grid">${ph.photos.map((p, i) => `<button class="ph-thumb" data-i="${i}" title="${esc(personLabel(p.by))} · ${phDate(p.at)}"><img src="${esc(p.thumb)}" alt="" loading="lazy"></button>`).join('')}</div>`
+  $('#phBody').innerHTML = ph.photos.length ? `<div class="ph-grid">${ph.photos.map((p, i) => `<button class="ph-thumb" data-i="${i}" title="${esc(p.commentPro || p.comment || (personLabel(p.by) + ' · ' + phDate(p.at)))}"><img src="${esc(p.thumb)}" alt="" loading="lazy">${p.comment ? '<i class="ph-has">💬</i>' : ''}</button>`).join('')}</div>`
     : '<div class="card hrx-empty ph-drop"><span>📷</span><p>Ce dossier est vide.</p><p class="muted">Appuie sur « Ajouter des photos » ou glisse des photos ici.</p></div>';
 }
 // Photo réduite (bord le plus long : max px) en JPEG, dans le bon sens.
@@ -4068,15 +4072,17 @@ function phShrink(file, max, quality) {
     img.src = url;
   });
 }
-async function phUpload(files) {
+async function phUpload(files, comment = '') {
   files = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
   if (!files.length || !phFolder) return;
-  let done = 0;
+  let done = 0, pro = '';
+  const folder = (ph.folders.find(x => x.id === phFolder) || {}).name || '';
+  if (comment) { toast('Mise au propre du commentaire…'); try { pro = (await invApi('/api/photos/pro', { folder, comment })).pro || ''; } catch {} }
   for (const [k, file] of files.entries()) {
     toast(`Envoi de la photo ${k + 1}/${files.length}…`);
     try {
       const full = await phShrink(file, 1920, .82), thumb = await phShrink(file, 480, .7);
-      await invApi('/api/photos/upload', { folderId: phFolder, data: full.data, thumb: thumb.data, w: full.w, h: full.h });
+      await invApi('/api/photos/upload', { folderId: phFolder, data: full.data, thumb: thumb.data, w: full.w, h: full.h, comment, pro });
       done++;
     } catch (e) { toast(e.message); }
   }
@@ -4089,10 +4095,17 @@ function phShow(i) {
   $('#phImg').src = p.url; $('#phOpenFull').href = p.url;
   $('#phMeta').textContent = `Ajoutée par ${personLabel(p.by) || '—'} le ${phDate(p.at)} · ${i + 1}/${ph.photos.length}`;
   $('#phDel').hidden = !ph.admin;
+  phCommentShow(p, false);
   $('#phPrev').hidden = i === 0; $('#phNext').hidden = i === ph.photos.length - 1;
   $('#phView').hidden = false;
 }
-$('#photosOpen').addEventListener('click', () => { go('photos'); loadPhotos(); });
+$('#photosOpen').addEventListener('click', () => { phDock(false); go('photos'); loadPhotos(); });
+// Mon espace › Photos : les dossiers et photos s'affichent dans l'onglet (mêmes éléments que la page Photos, déplacés).
+function phDock(inMe) {
+  const host = inMe ? $('#meBody') : document.querySelector('.page[data-page="photos"]'), top = document.querySelector('.ph-top'), body = $('#phBody');
+  if (top.parentElement !== host) host.appendChild(top);
+  if (body.parentElement !== host) host.appendChild(body);
+}
 $('#phBack').onclick = () => { phFolder = null; renderPhotos(); loadPhotos(); };
 $('#phBody').addEventListener('click', e => {
   const f = e.target.closest('[data-folder]'); if (f) { phFolder = Number(f.dataset.folder); ph.photos = []; renderPhotos(); return loadPhotos(); }
@@ -4110,25 +4123,65 @@ $('#phDelFolder').onclick = async () => {
   if (!confirm('Supprimer ce dossier ? (seulement s\'il est vide)')) return;
   try { await invApi('/api/photos/folder/delete', { id: phFolder }); phFolder = null; toast('Dossier supprimé'); loadPhotos(); } catch {}
 };
-$('#phInput').addEventListener('change', e => { phUpload(e.target.files); e.target.value = ''; });
+// Avant l'envoi : un commentaire facultatif (le même pour toutes les photos choisies).
+let phPending = null;
+function phAsk(files) {
+  files = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
+  if (!files.length || !phFolder) return;
+  phPending = files;
+  $('#phSendTitle').textContent = files.length > 1 ? `Ajouter ${files.length} photos` : 'Ajouter une photo';
+  $('#phSendText').value = ''; $('#phSendDlg').showModal(); $('#phSendText').focus();
+}
+$('#phSendCancel').onclick = () => { phPending = null; $('#phSendDlg').close(); };
+$('#phSendForm').onsubmit = e => { e.preventDefault(); const files = phPending, text = $('#phSendText').value.trim(); phPending = null; $('#phSendDlg').close(); phUpload(files, text); };
+$('#phInput').addEventListener('change', e => { phAsk(e.target.files); e.target.value = ''; });
 // Glisser-déposer des photos sur la page d'un dossier.
 const phPage = document.querySelector('.page[data-page="photos"]');
 phPage.addEventListener('dragover', e => { if (phFolder && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); phPage.classList.add('ph-over'); } });
 phPage.addEventListener('dragleave', e => { if (!phPage.contains(e.relatedTarget)) phPage.classList.remove('ph-over'); });
-phPage.addEventListener('drop', e => { if (!phFolder) return; e.preventDefault(); phPage.classList.remove('ph-over'); phUpload(e.dataTransfer.files); });
+phPage.addEventListener('drop', e => { if (!phFolder) return; e.preventDefault(); phPage.classList.remove('ph-over'); phAsk(e.dataTransfer.files); });
 // Grande photo.
 $('#phClose').onclick = () => { $('#phView').hidden = true; $('#phImg').removeAttribute('src'); };
 $('#phPrev').onclick = () => phShow(phIdx - 1);
 $('#phNext').onclick = () => phShow(phIdx + 1);
 $('#phView').addEventListener('click', e => { if (e.target.id === 'phView') $('#phClose').click(); });
 document.addEventListener('keydown', e => {
-  if ($('#phView').hidden) return;
+  if ($('#phView').hidden || /^(TEXTAREA|INPUT)$/.test((document.activeElement || {}).tagName)) return;
   if (e.key === 'Escape') $('#phClose').click(); else if (e.key === 'ArrowLeft' && phIdx > 0) phShow(phIdx - 1); else if (e.key === 'ArrowRight' && phIdx < ph.photos.length - 1) phShow(phIdx + 1);
 });
 // Glisser du doigt à gauche / à droite sur téléphone.
 let phX = null;
 $('#phView').addEventListener('touchstart', e => { phX = e.touches[0].clientX; }, { passive: true });
 $('#phView').addEventListener('touchend', e => { if (phX == null) return; const d = e.changedTouches[0].clientX - phX; phX = null; if (d > 60 && phIdx > 0) phShow(phIdx - 1); else if (d < -60 && phIdx < ph.photos.length - 1) phShow(phIdx + 1); });
+// Commentaire sur la grande photo : texte remis au propre (« Mon texte » montre l'original), modifiable par son auteur ou un chef.
+let phOrig = false;
+function phCommentShow(p, edit) {
+  const can = ph.admin || p.by === ph.me, el = $('#phComment');
+  if (edit) {
+    el.innerHTML = `<textarea id="phCText" rows="2" maxlength="1000" placeholder="Commentaire (ex. barrière abîmée entrée Delhaize)">${esc(p.comment)}</textarea>
+      <div class="row"><button class="ghost" id="phCCancel">Annuler</button><button id="phCRaw">Enregistrer tel quel</button><button class="primary" id="phCPro">Enregistrer et mettre au propre</button></div>`;
+    $('#phCText').focus(); return;
+  }
+  const shown = p.commentPro && !phOrig ? p.commentPro : p.comment;
+  el.innerHTML = (shown ? `<p>${esc(shown)}</p>${p.commentPro && p.commentPro !== p.comment ? `<button class="link" id="phCOrig">${phOrig ? 'Texte remis au propre' : 'Mon texte'}</button>` : ''}` : '')
+    + (can ? `<button class="link" id="phCEdit">${p.comment ? '✎ Modifier le commentaire' : '💬 Ajouter un commentaire'}</button>` : '');
+}
+$('#phComment').addEventListener('click', async e => {
+  const p = ph.photos[phIdx]; if (!p) return;
+  if (e.target.id === 'phCOrig') { phOrig = !phOrig; return phCommentShow(p, false); }
+  if (e.target.id === 'phCEdit') return phCommentShow(p, true);
+  if (e.target.id === 'phCCancel') return phCommentShow(p, false);
+  if (e.target.id === 'phCRaw' || e.target.id === 'phCPro') {
+    const comment = $('#phCText').value.trim(), raw = e.target.id === 'phCRaw';
+    e.target.disabled = true; if (!raw) e.target.textContent = 'Mise au propre…';
+    try {
+      const r = await invApi('/api/photos/comment', { id: p.id, comment, raw, folder: (ph.folders.find(x => x.id === phFolder) || {}).name || '' });
+      p.comment = comment; p.commentPro = r.pro || '';
+      if (r.error) toast('Commentaire enregistré, mise au propre impossible : ' + r.error); else toast('Commentaire enregistré');
+      phOrig = false; phCommentShow(p, false); renderPhotos();
+    } catch { e.target.disabled = false; }
+  }
+});
 $('#phDel').onclick = async () => {
   const p = ph.photos[phIdx]; if (!p || !confirm('Supprimer cette photo ? Elle sera effacée pour tout le monde.')) return;
   try { await invApi('/api/photos/delete', { id: p.id }); $('#phClose').click(); toast('Photo supprimée'); loadPhotos(); } catch {}
@@ -4267,7 +4320,13 @@ if (backend && 'serviceWorker' in navigator) navigator.serviceWorker.register('s
   if (/(^|&)pointer=/.test(hash)) {
     const code = new URLSearchParams(hash).get('pointer');
     history.replaceState(null, '', here);
-    if (await claimPunch(code)) { const st = await authCall('/api/auth/status').catch(() => ({})); if (st.mode === 'cloud' && !st.loggedIn) { showLogin(); loginMsg('Scan reçu : connecte-toi pour enregistrer ton pointage.', true); return; } }
+    punchSplash(null, 'Pointage…', 'Un instant, on enregistre ton heure.');
+    if (await claimPunch(code)) {
+      const st = await authCall('/api/auth/status').catch(() => ({}));
+      if (st.mode === 'cloud' && !st.loggedIn) { $('#punchDone').hidden = true; showLogin(); loginMsg('Scan reçu : connecte-toi pour enregistrer ton pointage.', true); return; }
+      // Connecté : enregistré tout de suite, le planning se charge ensuite.
+      await finishPunch();
+    }
   }
   // Lien d'invitation de l'outil : on garde le code, la personne choisit son mot de passe (le code sert à ce moment-là).
   if (backend && /(^|&)activer=/.test(hash)) {

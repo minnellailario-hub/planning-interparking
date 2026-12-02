@@ -23,15 +23,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261202192121">
+  <link rel="stylesheet" href="style.css?v=20261202193005">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261202192121">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261202192121">
-  <link rel="stylesheet" href="theme-site.css?v=20261202192121">
-  <link rel="stylesheet" href="theme-dark.css?v=20261202192121">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261202193005">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261202193005">
+  <link rel="stylesheet" href="theme-site.css?v=20261202193005">
+  <link rel="stylesheet" href="theme-dark.css?v=20261202193005">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
@@ -310,11 +310,17 @@
       <section class="page" data-page="me" data-title="Mon espace" data-sub="Ton horaire, l'équipe, tes zones du jour et tes heures.">
         <div class="me-hero card" id="meHero"></div>
         <div class="viewswitch me-tabs" id="meTabs" role="tablist">
-          <button data-t="mine" class="on">Horaire</button><button data-t="team">Équipe</button><button data-t="zones">Aujourd'hui</button><button data-t="hours">Heures</button><button data-t="punch">Pointage</button>
+          <button data-t="mine" class="on">Horaire</button><button data-t="team">Équipe</button><button data-t="zones">Aujourd'hui</button><button data-t="hours">Heures</button><button data-t="punch">Pointage</button><button data-t="photos">Photos</button>
         </div>
         <div id="meBody"></div>
       </section>
 
+      <dialog id="phSendDlg" class="invite-dlg punch-dlg"><form method="dialog" id="phSendForm">
+        <h3 id="phSendTitle">Ajouter des photos</h3>
+        <label>Commentaire (facultatif)<textarea id="phSendText" rows="3" maxlength="1000" placeholder="ex. rétroviseur cassé place 214 niveau -1, client prévenu"></textarea></label>
+        <p class="hint">L'IA remet le commentaire au propre (orthographe, phrases claires) ; ton texte reste visible avec « Mon texte ».</p>
+        <div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="phSendCancel">Annuler</button><button class="primary" id="phSendGo">Envoyer</button></div>
+      </form></dialog>
       <dialog id="puDlg" class="invite-dlg punch-dlg"><form method="dialog" id="puForm">
         <h3 id="puDlgTitle"></h3>
         <label>Heure<input type="time" id="puTime" required></label>
@@ -822,12 +828,13 @@
     <button class="ph-nav prev" id="phPrev" aria-label="Photo précédente">‹</button>
     <img id="phImg" alt="">
     <button class="ph-nav next" id="phNext" aria-label="Photo suivante">›</button>
+    <div class="ph-comment" id="phComment"></div>
     <div class="ph-info"><span id="phMeta"></span><span style="flex:1"></span><a class="btn" id="phOpenFull" target="_blank" rel="noopener">⤢ Ouvrir</a><button class="danger" id="phDel" hidden>Supprimer</button></div>
   </div>
 
   <div id="toast" class="toast" hidden></div>
   <script src="vendor/qrcode.js"></script>
-  <script src="backend.js?v=20261202192121"></script>
-  <script src="app.js?v=20261202192121"></script>
+  <script src="backend.js?v=20261202193005"></script>
+  <script src="app.js?v=20261202193005"></script>
 </body>
 </html>

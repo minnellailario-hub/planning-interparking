@@ -121,6 +121,9 @@ html.dark .li-sw::after { background: var(--surface); }
 html.dark .li-prev-nav { color: #e2e6e1; }
 html.dark body .ph-view button { background: rgba(0, 0, 0, .3); color: #ffffff; }
 html.dark .ph-info .btn { color: #ffffff; background: rgba(0, 0, 0, .3); }
+html.dark .punch-done.wait .pd-ico { background: var(--surface-2, #202631); }
+html.dark .ph-has { background: rgba(255, 255, 255, .08); }
+html.dark .ph-comment p { background: rgba(255, 255, 255, .08); }
 
 /* ----- depuis theme-shyfter.css ----- */
 html.dark.theme-new button, html.dark.theme-new .btn { color: #cdd4e0; }
