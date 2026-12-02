@@ -23,15 +23,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261202211616">
+  <link rel="stylesheet" href="style.css?v=20261202213018">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261202211616">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261202211616">
-  <link rel="stylesheet" href="theme-site.css?v=20261202211616">
-  <link rel="stylesheet" href="theme-dark.css?v=20261202211616">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261202213018">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261202213018">
+  <link rel="stylesheet" href="theme-site.css?v=20261202213018">
+  <link rel="stylesheet" href="theme-dark.css?v=20261202213018">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
@@ -261,8 +261,9 @@
 
       <!-- Demandes -->
       <section class="page" id="reqDlg" data-page="requests" data-title="Demandes" data-sub="Ex. « Ilario voudrait faire 8-16 le jeudi 12 ». Pour un seul jour, mets la même date dans « Du » et « Au ». L'horaire des autres est recalculé en changeant le moins possible.">
+        <div id="reqInbox"></div>
         <div class="card form-card">
-          <h3>Demandes des employés</h3>
+          <h3>Ajouter une demande à la main</h3>
           <div id="reqRows" class="entries"></div>
           <div class="row"><button id="reqAdd">+ Ajouter une autre demande</button></div>
           <label class="check"><input type="checkbox" id="reqRegen" checked> Recalculer l'horaire automatiquement</label>
@@ -311,7 +312,7 @@
       <section class="page" data-page="me" data-title="Mon espace" data-sub="Ton horaire, l'équipe, tes zones du jour et tes heures.">
         <div class="me-hero card" id="meHero"></div>
         <div class="viewswitch me-tabs" id="meTabs" role="tablist">
-          <button data-t="mine" class="on">Horaire</button><button data-t="team">Équipe</button><button data-t="zones">Aujourd'hui</button><button data-t="hours">Heures</button><button data-t="punch">Pointage</button><button data-t="photos">Photos</button>
+          <button data-t="mine" class="on">Horaire</button><button data-t="team">Équipe</button><button data-t="zones">Aujourd'hui</button><button data-t="hours">Heures</button><button data-t="req">Demandes</button><button data-t="punch">Pointage</button><button data-t="photos">Photos</button>
         </div>
         <div id="meBody"></div>
       </section>
@@ -871,7 +872,7 @@
 
   <div id="toast" class="toast" hidden></div>
   <script src="vendor/qrcode.js"></script>
-  <script src="backend.js?v=20261202211616"></script>
-  <script src="app.js?v=20261202211616"></script>
+  <script src="backend.js?v=20261202213018"></script>
+  <script src="app.js?v=20261202213018"></script>
 </body>
 </html>

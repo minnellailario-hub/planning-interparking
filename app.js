@@ -123,6 +123,7 @@ function render() {
   document.body.classList.toggle('platform', !!(data.account && data.account.platformAdmin));
   renderSite();
   applyWorkspace();
+  renderReqInbox();
   // Propriétaire de l'outil : à l'ouverture, l'espace Lintel (sauf s'il était dans son outil la dernière fois).
   if (LINTEL_ONLY && !render.lintelBoot) { render.lintelBoot = true; setTimeout(() => openLintel(true)); }
   // Dépannage demandé depuis Lintel (#support=<espace>) : on ouvre l'outil de ce client.
@@ -776,7 +777,7 @@ function renderMe() {
       ${(me.hours || []).length ? (b => `<button class="me-counter-chip ${b > 0 ? 'pos' : b < 0 ? 'neg' : ''}" id="meCounterGo">⏱ Compteur : <b>${b ? (b > 0 ? '+' : '−') + hm(Math.abs(b)) : '0h00'}</b> ${b > 0 ? 'à récupérer' : b < 0 ? 'à faire' : '· à jour'}</button>`)(meBalance()) : ''}</div>`;
   phDock(false);
   if (meTab === 'photos') { $('#meBody').innerHTML = ''; phDock(true); loadPhotos(); return; }
-  $('#meBody').innerHTML = meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meHoursHtml();
+  $('#meBody').innerHTML = meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meTab === 'req' ? meReqHtml() : meHoursHtml();
 }
 function meWeekNav() {
   const sw = `<div class="me-scope"><button class="${meScope === 'week' ? 'on' : ''}" data-ms="week">Semaine</button><button class="${meScope === 'month' ? 'on' : ''}" data-ms="month">Mois</button></div>`;
@@ -4093,7 +4094,7 @@ function uiDialog(o) {
     d.querySelector('.ui-cancel').onclick = () => end(null);
     d.querySelectorAll('.ui-color').forEach(b => b.onclick = () => { color = b.dataset.c; d.querySelectorAll('.ui-color').forEach(x => x.classList.toggle('on', x === b)); });
     if (o.extra) d.querySelector('.ui-extra').onclick = () => end({ action: o.extra.value, value: inp ? inp.value.trim() : '', color });
-    d.querySelector('form').onsubmit = e => { e.preventDefault(); if (inp && !inp.value.trim()) return inp.focus(); end({ action: 'ok', value: inp ? inp.value.trim() : '', color }); };
+    d.querySelector('form').onsubmit = e => { e.preventDefault(); if (inp && !inp.value.trim() && !(o.input && o.input.optional)) return inp.focus(); end({ action: 'ok', value: inp ? inp.value.trim() : '', color }); };
     d.oncancel = e => { e.preventDefault(); end(null); };
     d.showModal();
     if (inp) { inp.focus(); inp.select(); } else d.querySelector('.ui-ok').focus();
@@ -4488,6 +4489,67 @@ document.addEventListener('selectionchange', () => {
   const s = getSelection(); if (!s.anchorNode || !ed().contains(s.anchorNode)) return;
   const el = (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement).closest('h2,h3,p,div,li');
   $('#ntBlock').value = el && /^H[23]$/.test(el.tagName) ? el.tagName.toLowerCase() : 'p';
+});
+
+// ----- Demandes des employés (congé, RTT, récup) : envoyées depuis Mon espace, acceptées ou refusées par un chef -----
+const REQ_KIND = { CONGE: 'Congé', RTT: 'RTT', RECUP: 'Récup' };
+const REQ_STATUS = { pending: ['En attente', 'wait'], accepted: ['Acceptée', 'ok'], refused: ['Refusée', 'ko'], cancelled: ['Annulée', 'off'] };
+const reqWhen = r => { const f = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }); return r.date_from === r.date_to ? f(r.date_from) : `${f(r.date_from)} → ${f(r.date_to)}`; };
+const reqDays = r => Math.round((new Date(r.date_to) - new Date(r.date_from)) / 864e5) + 1;
+let meReqKind = 'CONGE';
+function meReqHtml() {
+  const list = data.me.requests || [], t = data.me.today;
+  return `<div class="card me-req-form"><h3>Nouvelle demande</h3>
+      <div class="me-scope me-req-kinds">${Object.entries(REQ_KIND).map(([k, l]) => `<button type="button" data-rk="${k}" class="${meReqKind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="me-req-dates"><label>Du<input type="date" id="meReqFrom" min="${t}" value="${t}"></label><label>Au<input type="date" id="meReqTo" min="${t}" value="${t}"></label></div>
+      <label class="me-req-com">Message pour ton chef (facultatif)<textarea id="meReqCom" rows="2" maxlength="500" placeholder="ex. mariage de ma sœur"></textarea></label>
+      <button class="primary" id="meReqSend">Envoyer la demande</button>
+      <p class="hint">Ton chef reçoit la demande tout de suite ; tu verras sa réponse ici et dans la cloche 🔔.</p></div>
+    <div class="card"><h3>Mes demandes</h3>${list.length ? `<ul class="req-list">${list.map(r => { const [st, cls] = REQ_STATUS[r.status] || [r.status, '']; return `<li>
+        <div><b>${REQ_KIND[r.kind] || r.kind}</b> · ${reqWhen(r)} <small>(${reqDays(r)} j)</small>${r.comment ? `<p class="muted">« ${esc(r.comment)} »</p>` : ''}${r.answer ? `<p class="req-answer">Réponse : ${esc(r.answer)}</p>` : ''}</div>
+        <div class="req-right"><span class="req-st ${cls}">${st}</span>${r.status === 'pending' ? `<button class="ghost danger" data-rcancel="${r.id}">Annuler</button>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="muted">Pas encore de demande.</p>'}</div>`;
+}
+document.addEventListener('click', async e => {
+  const k = e.target.closest('[data-rk]'); if (k) { meReqKind = k.dataset.rk; document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === k)); return; }
+  if (e.target.id === 'meReqSend') {
+    const from = $('#meReqFrom').value, to = $('#meReqTo').value || from;
+    if (!from) return toast('Choisis la date.');
+    if (to < from) return toast('La date de fin est avant la date de début.');
+    e.target.disabled = true;
+    try { await api('/api/emp-requests/add', { kind: meReqKind, from, to, comment: $('#meReqCom').value }); meTab = 'req'; renderMe(); toast('Demande envoyée ✓'); } catch { e.target.disabled = false; }
+    return;
+  }
+  const c = e.target.closest('[data-rcancel]');
+  if (c && await uiOk('Annuler cette demande ?')) { try { await api('/api/emp-requests/cancel', { id: c.dataset.rcancel }); meTab = 'req'; renderMe(); toast('Demande annulée'); } catch {} }
+});
+document.addEventListener('change', e => { if (e.target.id === 'meReqFrom' && $('#meReqTo') && $('#meReqTo').value < e.target.value) $('#meReqTo').value = e.target.value; });
+// Chef : boîte « Demandes de l'équipe » en haut de la page Demandes + pastille dans le menu.
+function renderReqInbox() {
+  const box = $('#reqInbox'); if (!box || !data || !data.empRequests) return;
+  const all = data.empRequests, pend = all.filter(r => r.status === 'pending'), done = all.filter(r => r.status !== 'pending' && r.status !== 'cancelled').slice(0, 10);
+  const name = id => (data.config.employees.find(e => e.id === id) || {}).name || id;
+  const nav = document.querySelector('.side-nav .nav[data-go="requests"]');
+  if (nav) { let i = nav.querySelector('.nav-count'); if (!i) { i = document.createElement('i'); i.className = 'nav-count'; nav.appendChild(i); } i.textContent = pend.length || ''; i.hidden = !pend.length; }
+  box.innerHTML = `<div class="card req-inbox"><div class="card-head"><h3>Demandes de l'équipe</h3>${pend.length ? `<span class="chip">${pend.length} à valider</span>` : ''}</div>
+    ${pend.length ? `<ul class="req-list">${pend.map(r => `<li><div><b>${esc(name(r.employee_id))}</b> · ${REQ_KIND[r.kind]} · ${reqWhen(r)} <small>(${reqDays(r)} j)</small>
+        ${r.comment ? `<p class="muted">« ${esc(r.comment)} »</p>` : ''}<small class="muted">Envoyée le ${new Date(r.created_at).toLocaleDateString('fr-BE')}</small></div>
+        <div class="req-right"><button class="ghost danger" data-rno="${r.id}">Refuser</button><button class="primary" data-ryes="${r.id}">Accepter</button></div></li>`).join('')}</ul>`
+      : '<p class="muted">Aucune demande en attente. Les employés envoient leurs demandes de congé, RTT ou récup depuis leur téléphone (Mon espace › Demandes).</p>'}
+    ${done.length ? `<details class="req-done"><summary>Réponses récentes (${done.length})</summary><ul class="req-list">${done.map(r => { const [st, cls] = REQ_STATUS[r.status]; return `<li><div><b>${esc(name(r.employee_id))}</b> · ${REQ_KIND[r.kind]} · ${reqWhen(r)}${r.answer ? `<p class="muted">${esc(r.answer)}</p>` : ''}</div><div class="req-right"><span class="req-st ${cls}">${st}</span><small class="muted">${esc(personLabel(r.decided_by))}</small></div></li>`; }).join('')}</ul></details>` : ''}</div>`;
+}
+$('#reqInbox') && $('#reqInbox').addEventListener('click', async e => {
+  const yes = e.target.closest('[data-ryes]'), no = e.target.closest('[data-rno]'); if (!yes && !no) return;
+  const r = data.empRequests.find(x => String(x.id) === (yes || no).dataset[yes ? 'ryes' : 'rno']); if (!r) return;
+  const who = (data.config.employees.find(x => x.id === r.employee_id) || {}).name || '';
+  const d = await uiDialog({ title: `${yes ? 'Accepter' : 'Refuser'} : ${REQ_KIND[r.kind]} de ${who.split(' ')[0]}, ${reqWhen(r)}`, text: yes ? 'Ce sera mis dans son horaire (verrouillé). L\'horaire des autres ne bouge pas : si l\'équipe devient trop petite ces jours-là, les alertes du mois te le diront.' : 'La personne reçoit ta réponse dans sa cloche.',
+    input: { placeholder: yes ? 'Message (facultatif)' : 'Raison du refus (facultatif)', optional: true, max: 500 }, ok: yes ? 'Accepter' : 'Refuser', danger: !yes });
+  if (!d) return;
+  try {
+    const j = await invApi('/api/emp-requests/decide', { id: r.id, accept: !!yes, answer: d.value, month });
+    data = j; render();
+    const ch = j.result && j.result.changes ? j.result.changes.length : 0;
+    toast(yes ? 'Accepté ✓ — mis dans son horaire, la personne est prévenue' : 'Refusé — la personne est prévenue');
+  } catch {}
 });
 
 // ----- Connexion -----
