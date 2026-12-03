@@ -3217,7 +3217,7 @@ async function agApi(path, body) {
 }
 const agTitle = (type, fields) => {
   const T = { planon: f => ['PLANON ' + (f.numero || ''), f.equipement, '2411 ' + agData.place], materiel: f => ['MATERIEL', 'FOURNISSEUR', '2411', f.detail],
-    livraison: f => ['LIVRAISON', '2411', f.detail], evenement: f => ['EVENEMENT', '2411', f.detail], foot: f => ['FOOT', 'RSCA', f.detail], tache: f => [f.detail] }[type];
+    livraison: f => ['LIVRAISON', '2411', f.detail], evenement: f => ['EVENEMENT', '2411', f.detail], foot: f => ['FOOT', 'RSCA', f.detail], dagomzet: f => ['DAGOMZET', '2411', f.detail], tache: f => [f.detail] }[type];
   return T ? T(fields || {}).map(x => String(x || '').trim()).filter(Boolean).join(' - ').toUpperCase() : '';
 };
 const agWhen = it => it.allDay ? 'Toute la journée' : `${it.start} – ${it.end}`;

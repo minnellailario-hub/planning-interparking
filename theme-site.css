@@ -333,6 +333,7 @@ html.theme-site .log-types [data-type="panne"] > span, html.theme-site .log-type
 html.theme-site .log-types [data-type="objet"] > span, html.theme-site .log-types [data-ag-type="tache"] > span { background: var(--s8); color: var(--s8-ink); }
 html.theme-site .log-types [data-type="securite"] > span, html.theme-site .log-types [data-ag-type="evenement"] > span { background: var(--foot); color: var(--foot-ink); }
 html.theme-site .log-types [data-type="proprete"] > span, html.theme-site .log-types [data-ag-type="foot"] > span { background: var(--rtt); color: var(--rtt-ink); }
+html.theme-site .log-types [data-ag-type="dagomzet"] > span { background: var(--s10); color: var(--s10-ink); }
 html.theme-site .log-types button:hover:not(:disabled) { border-color: var(--ink-2); background: var(--surface-2); }
 html.theme-site .log-types button.on { border-color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink); }
 /* Événements du jour : une bande de la couleur de la gravité à gauche (déjà dans style.css), cartes plates */
