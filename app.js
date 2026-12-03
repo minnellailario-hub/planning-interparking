@@ -729,6 +729,7 @@ const ME_PAGES = { home: ['Mon espace', 'Tes raccourcis.'], mine: ['Mon horaire'
   hours: ['Compteur d\'heures', 'Tes heures supp, tes heures à faire et ta récup.'], req: ['Mes demandes', 'Congé, RTT, récup, maladie ou échange de shift avec un collègue.'], punch: ['Mon pointage', 'Tes arrivées et départs pointés avec le QR code.'], news: ['Annonces', 'Les messages de ton chef.'], docs: ['Documents', 'À lire et à approuver : règlement, consignes, procédures.'] };
 function meNav() {
   if (!ME_PAGES[meTab]) meTab = 'home';
+  if (typeof histSync === 'function') setTimeout(histSync);
   document.querySelectorAll('.nav[data-me]').forEach(b => b.classList.toggle('on', document.body.dataset.page === 'me' && b.dataset.me === meTab));
   if (document.body.dataset.page === 'me') { $('#pageTitle').textContent = ME_PAGES[meTab][0]; $('#pageSub').textContent = ME_PAGES[meTab][1]; }
 }
@@ -1207,7 +1208,31 @@ function go(page) {
   try { localStorage.setItem('page', el.dataset.page); } catch {}
   if (['settings', 'team', 'access'].includes(el.dataset.page)) loadAccess();
   if (!rfOn() || el.dataset.page === 'me') window.scrollTo(0, 0);
+  histSync();
 }
+// Flèche « retour » du navigateur (ou du téléphone) : chaque page ouverte est notée dans l'historique du navigateur,
+// le retour rouvre la page d'avant au lieu de quitter l'outil. Même adresse : seul l'état change.
+let histBack = false;
+function histSync() {
+  if (histBack || !document.body.dataset.page) return;
+  const page = document.body.dataset.page, me = page === 'me' && typeof meTab !== 'undefined' ? meTab : null, key = page + (me ? ':' + me : '');
+  const st = history.state || {};
+  if (st.key === key) return;
+  if (!st.key) history.replaceState({ ...st, key, page, me }, '');
+  else history.pushState({ key, page, me }, '');
+}
+window.addEventListener('popstate', e => {
+  const st = e.state; if (!st || !st.page || !data) return;
+  // Une fenêtre ouverte se ferme d'abord.
+  document.querySelectorAll('dialog[open]').forEach(d => { try { d.close(); } catch {} });
+  histBack = true;
+  try {
+    // Même chemin qu'un clic dans le menu : la page se recharge comme d'habitude (Agenda, Photos, Documents…).
+    const btn = st.page === 'me' && st.me ? document.querySelector(`.nav[data-me="${st.me}"]`) : document.querySelector(`.side-nav .nav[data-go="${st.page}"]:not([data-me])`);
+    if (btn && !btn.closest('[hidden]')) btn.click();
+    else { if (st.me && typeof meTab !== 'undefined') meTab = st.me; go(st.page); if (st.page === 'me' && typeof renderMe === 'function') renderMe(); }
+  } finally { histBack = false; }
+});
 // ----- Refonte : en-tête (logo, parking, menu en pilules), pages « Overview » d'encadrés, grande fenêtre -----
 // Chaque onglet du menu montre des encadrés ; un clic sur un encadré ouvre la page dans une grande fenêtre
 // (85 % de l'écran, fond flouté ; plein écran sur téléphone). Les pages d'avant sont rangées dans #rfStore.
