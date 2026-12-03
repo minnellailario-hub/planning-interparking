@@ -3315,7 +3315,13 @@ $('#agBox').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const find = id => [...agData.items, ...agData.upcoming].find(x => x.id === id);
   b.closest('details.ag-more')?.removeAttribute('open');
-  if (b.dataset.agType) { agForm.type = b.dataset.agType; return renderAgenda(); }
+  if (b.dataset.agType) {
+    const was = agForm.type; agForm.type = b.dataset.agType;
+    // DAGOMZET : toujours de 07:30 à 08:00 (nouvel élément) ; en quittant DAGOMZET, on revient à « Toute la journée ».
+    if (!agForm.id && agForm.type === 'dagomzet') Object.assign(agForm, { allDay: false, start: '07:30', end: '08:00' });
+    else if (!agForm.id && was === 'dagomzet' && agForm.start === '07:30' && agForm.end === '08:00') Object.assign(agForm, { allDay: true, start: '09:00', end: '10:00' });
+    return renderAgenda();
+  }
   if (b.dataset.agAllday) { agForm.allDay = b.dataset.agAllday === '1'; return renderAgenda(); }
   if (b.dataset.agNew) return openAgForm(null);
   if (b.id === 'agCancel' || b.id === 'agCancel2') { agForm = null; return renderAgenda(); }
