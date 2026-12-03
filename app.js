@@ -42,9 +42,12 @@ async function authCall(path, body) {
   if (j.error) throw new Error(j.error);
   return j;
 }
-function toast(msg) {
+function toast(msg, onOpen) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3500);
+  // Message d'une alerte : un appui ouvre la page concernée.
+  t.classList.toggle('toast-link', !!onOpen); t.onclick = onOpen ? () => { t.hidden = true; onOpen(); } : null;
+  if (onOpen) { const go = document.createElement('b'); go.className = 'toast-go'; go.textContent = 'Voir ›'; t.appendChild(go); }
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, onOpen ? 7000 : 3500);
 }
 const addMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const fmtDate = d => `${d.slice(8)}/${d.slice(5, 7)}`;
@@ -993,9 +996,24 @@ function renderBell() {
   $('#bellCount').hidden = !n; $('#bellCount').textContent = n > 9 ? '9+' : n;
   if (!$('#bellPanel').hidden) renderBellPanel();
 }
+// Où mène une alerte (selon son genre) : un onglet de Mon espace pour l'employé, une page pour le chef.
+function notifTarget(n) {
+  if (!n || !data || !data.account) return null;
+  if (data.account.role === 'employee') return ({ news: { me: 'news' }, doc: { me: 'docs' }, request: { me: 'req', kind: 'CONGE' }, sick: { me: 'req', kind: 'SICK' }, swap: { me: 'req', kind: 'SWAP' },
+    publish: { me: 'mine' }, change: { me: 'mine' }, checklist: { go: 'checklists' } })[n.kind] || { me: 'home' };
+  return ({ request: { go: 'requests' }, swap: { go: 'requests' }, sick: { go: 'sick' }, checklist: { go: 'checklists' } })[n.kind] || null;
+}
+function notifOpen(n) {
+  const t = notifTarget(n); if (!t) return;
+  $('#bellPanel').hidden = true;
+  if (t.kind && typeof meReqKind !== 'undefined') meReqKind = t.kind;
+  const btn = t.me ? document.querySelector(`.nav[data-me="${t.me}"]`) : document.querySelector(`.side-nav .nav[data-go="${t.go}"]:not([data-me])`);
+  if (btn) btn.click(); else if (t.go) go(t.go);
+  if (t.me === 'req' && document.body.dataset.page === 'me') renderMe();
+}
 function renderBellPanel() {
-  $('#bellPanel').innerHTML = '<div class="bell-head">Notifications</div>' + (bellList.length ? bellList.map(x => `<div class="bell-item ${x.read_at ? '' : 'new'}">
-      <b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body).replace(/\n/g, '<br>')}</p>` : ''}<small>${hrWhen(x.created_at)}</small></div>`).join('')
+  $('#bellPanel').innerHTML = '<div class="bell-head">Notifications</div>' + (bellList.length ? bellList.map((x, i) => `<div class="bell-item ${x.read_at ? '' : 'new'} ${notifTarget(x) ? 'link' : ''}" ${notifTarget(x) ? `data-bi="${i}" role="button" tabindex="0"` : ''}>
+      <b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body).replace(/\n/g, '<br>')}</p>` : ''}<small>${hrWhen(x.created_at)}${notifTarget(x) ? ' · <span class="bell-go">Voir ›</span>' : ''}</small></div>`).join('')
     : '<div class="bell-empty">🔔<p>Rien de neuf pour le moment.</p></div>');
 }
 $('#bellBtn').onclick = async e => {
@@ -1013,6 +1031,7 @@ $('#bellBtn').onclick = async e => {
   }
 };
 document.addEventListener('click', e => { if (!e.target.closest('#bellPanel, #bellBtn')) $('#bellPanel').hidden = true; });
+$('#bellPanel').addEventListener('click', e => { const it = e.target.closest('[data-bi]'); if (it) notifOpen(bellList[Number(it.dataset.bi)]); });
 // Alertes sans rafraîchir : en direct (Realtime) quand l'outil tourne dans le navigateur, sinon toutes les minutes
 // et à chaque retour sur l'onglet. Une nouvelle alerte = petit message + cloche + la page concernée se met à jour.
 let bellSeen = null;
@@ -1023,7 +1042,7 @@ async function bellTick(rec) {
   const fresh = first ? [] : bellList.filter(x => !x.read_at && !before.has(String(x.id)));
   const list = rec ? [rec, ...fresh.filter(x => String(x.id) !== String(rec.id))] : fresh;
   if (!list.length) return;
-  toast('🔔 ' + list[0].title + (list.length > 1 ? ` (+${list.length - 1})` : ''));
+  toast('🔔 ' + list[0].title + (list.length > 1 ? ` (+${list.length - 1})` : ''), notifTarget(list[0]) ? () => notifOpen(list[0]) : null);
   liveRefresh(new Set(list.map(x => x.kind)));
 }
 // Met à jour ce qui est à l'écran selon le genre d'alerte, sans effacer ce que la personne est en train d'écrire.

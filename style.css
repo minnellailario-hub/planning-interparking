@@ -1590,3 +1590,10 @@ html body button.me-news-banner.imp { background: #fff1c2; border-color: #f7b500
 .me-req-dates label, .me-req-com { align-items: stretch; text-align: left; }
 .me-req-dates input, .me-req-com textarea { width: 100%; min-width: 0; box-sizing: border-box; }
 .me-req-com textarea { resize: vertical; min-height: 72px; }
+
+/* Alertes cliquables : le petit message et les lignes de la cloche ouvrent la page concernée */
+.toast.toast-link { cursor: pointer; }
+.toast .toast-go { margin-left: 12px; font-weight: 700; white-space: nowrap; }
+.bell-item.link { cursor: pointer; }
+.bell-item.link:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.bell-go { font-weight: 600; color: var(--accent); }
