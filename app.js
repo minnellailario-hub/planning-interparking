@@ -794,6 +794,7 @@ function renderMe() {
   meNav();
   $('#meHero').hidden = meTab !== 'home';
   if (meTab === 'photos') { $('#meBody').innerHTML = ''; phDock(true); loadPhotos(); return; }
+  setTimeout(() => { if (meFocus && ['news', 'docs'].includes(meTab)) meFocusCard(); });
   $('#meBody').innerHTML = meTab === 'home' ? meHomeHtml() : meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meTab === 'req' ? meReqHtml() : meTab === 'news' ? meNewsHtml() : meTab === 'docs' ? meDocsHtml() : meHoursHtml();
 }
 // Accueil de l'espace employé : des raccourcis vers chaque partie.
@@ -818,6 +819,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-me-go], .nav[data-me]'); if (!t || !data || !data.me) return;
   meTab = t.dataset.meGo || t.dataset.me;
   if (document.body.dataset.page !== 'me') go('me');
+  if (meTab === 'news') loadMeNews(); if (meTab === 'docs') loadMeDocs();
   renderMe(); window.scrollTo(0, 0);
 });
 function meWeekNav() {
@@ -1006,6 +1008,7 @@ function notifTarget(n) {
 function notifOpen(n) {
   const t = notifTarget(n); if (!t) return;
   $('#bellPanel').hidden = true;
+  meFocus = ['news', 'docs'].includes(t.me) ? n.title : null; meFocusCard.at = 0;
   if (t.kind && typeof meReqKind !== 'undefined') meReqKind = t.kind;
   const btn = t.me ? document.querySelector(`.nav[data-me="${t.me}"]`) : document.querySelector(`.side-nav .nav[data-go="${t.go}"]:not([data-me])`);
   if (btn) btn.click(); else if (t.go) go(t.go);
@@ -5020,18 +5023,35 @@ $('#newsList').addEventListener('click', async e => {
   if (del && await uiOk('Supprimer cette annonce ? L\'équipe ne la verra plus.')) { try { await invApi('/api/news/delete', { id: del.dataset.ndel }); toast('Annonce supprimée'); loadNews(); } catch {} }
 });
 // Employé : les annonces (onglet), le bandeau des annonces pas encore lues sur l'accueil, la pastille du menu.
-async function loadMeNews() {
-  try { meNews = (await getApi('/api/news', {})).items; } catch { meNews = []; }
+// Carte à mettre en avant à l'ouverture depuis une alerte (titre de l'alerte).
+let meFocus = null;
+const meSkeleton = n => Array.from({ length: n }, () => '<div class="card me-skel" aria-hidden="true"><i></i><i></i><i></i></div>').join('') + '<p class="sr-only" role="status">Chargement…</p>';
+function meFocusCard() {
+  if (!meFocus) return;
+  const want = meFocus.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^(Important : |À lire et approuver : |Rappel : « )/, '').replace(/ » à lire et approuver$/, '').trim().toLowerCase();
+  const card = [...document.querySelectorAll('#meBody .news-item')].find(c => { const h = c.querySelector('h3'); return h && want && h.textContent.replace(/^📌 /, '').trim().toLowerCase() === want; });
+  if (!card) return;
+  // La mise en avant tient 3 s, même si la liste est redessinée entre-temps ; on ne fait défiler qu'une fois.
+  if (!meFocusCard.at) { meFocusCard.at = Date.now(); card.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  if (Date.now() - meFocusCard.at > 3000) { meFocus = null; meFocusCard.at = 0; return; }
+  card.classList.add('me-focus');
+  clearTimeout(meFocusCard.t); meFocusCard.t = setTimeout(() => { document.querySelectorAll('.me-focus').forEach(c => c.classList.remove('me-focus')); meFocus = null; meFocusCard.at = 0; }, 3000 - (Date.now() - meFocusCard.at));
+}
+let meNewsLoading = null;
+function loadMeNews() { return meNewsLoading || (meNewsLoading = loadMeNewsNow().finally(() => { meNewsLoading = null; })); }
+async function loadMeNewsNow() {
+  if (meTab === 'news' && document.body.dataset.page === 'me' && (!meNews || !meNews.length)) { meNews = null; renderMe(); }
+  try { meNews = (await getApi('/api/news', {})).items; } catch { meNews = meNews || []; }
   const unread = meNews.filter(n => !n.readAt).length, c = $('#meNewsCount');
   if (c) { c.textContent = unread || ''; c.hidden = !unread; }
-  if (document.body.dataset.page === 'me' && ['home', 'news'].includes(meTab)) renderMe();
+  if (document.body.dataset.page === 'me' && ['home', 'news'].includes(meTab)) { renderMe(); if (meTab === 'news') meFocusCard(); }
 }
 function meNewsBanner() {
   const un = (meNews || []).filter(n => !n.readAt); if (!un.length) return '';
   return `<button class="card me-news-banner ${un.some(n => n.important) ? 'imp' : ''}" data-me-go="news"><span>📣</span><div><b>${un.length > 1 ? un.length + ' nouvelles annonces' : esc(un[0].title)}</b><small>${un.length > 1 ? un.map(n => esc(n.title)).slice(0, 3).join(' · ') : 'Appuie pour la lire'}</small></div><span class="me-news-go">Lire ›</span></button>`;
 }
 function meNewsHtml() {
-  if (!meNews) { loadMeNews(); return '<p class="muted">Chargement…</p>'; }
+  if (!meNews) { loadMeNews(); return meSkeleton(2); }
   return meNews.length ? meNews.map(n => `<div class="card news-item ${n.important ? 'imp' : ''} ${n.readAt ? 'read' : 'unread'}"><div class="card-head"><h3>${n.important ? '📌 ' : ''}${esc(n.title)}</h3><span class="muted small">${newsWhen(n.at)}${n.by ? ' · ' + esc(personLabel(n.by)) : ''}</span></div>
       ${n.body ? `<p class="news-text">${newsBody(n.body)}</p>` : ''}
       ${n.readAt ? `<p class="news-done">✓ Lu le ${newsWhen(n.readAt)}</p>` : `<button class="primary" data-nread="${n.id}">✓ J'ai lu</button>`}</div>`).join('')
@@ -5126,18 +5146,21 @@ $('#docsList').addEventListener('click', async e => {
   if (del && await uiOk('Supprimer ce document ? L\'équipe ne le verra plus (les approbations restent gardées).')) { try { await invApi('/api/docs/delete', { id: del.dataset.ddel }); toast('Document supprimé'); loadDocs(); } catch {} }
 });
 // Employé : ses documents, à ouvrir puis approuver.
-async function loadMeDocs() {
-  try { meDocs = (await getApi('/api/docs', {})).items; } catch { meDocs = []; }
+let meDocsLoading = null;
+function loadMeDocs() { return meDocsLoading || (meDocsLoading = loadMeDocsNow().finally(() => { meDocsLoading = null; })); }
+async function loadMeDocsNow() {
+  if (meTab === 'docs' && document.body.dataset.page === 'me' && (!meDocs || !meDocs.length)) { meDocs = null; renderMe(); }
+  try { meDocs = (await getApi('/api/docs', {})).items; } catch { meDocs = meDocs || []; }
   const todo = meDocs.filter(d => !d.approvedAt).length, c = $('#meDocsCount');
   if (c) { c.textContent = todo || ''; c.hidden = !todo; }
-  if (document.body.dataset.page === 'me' && ['home', 'docs'].includes(meTab)) renderMe();
+  if (document.body.dataset.page === 'me' && ['home', 'docs'].includes(meTab)) { renderMe(); if (meTab === 'docs') meFocusCard(); }
 }
 function meDocsBanner() {
   const todo = (meDocs || []).filter(d => !d.approvedAt); if (!todo.length) return '';
   return `<button class="card me-news-banner imp" data-me-go="docs"><span>📄</span><div><b>${todo.length > 1 ? todo.length + ' documents à lire et approuver' : 'À lire et approuver : ' + esc(todo[0].title)}</b><small>${todo.length > 1 ? todo.map(d => esc(d.title)).slice(0, 3).join(' · ') : 'Appuie pour l\'ouvrir'}</small></div><span class="me-news-go">Ouvrir ›</span></button>`;
 }
 function meDocsHtml() {
-  if (!meDocs) { loadMeDocs(); return '<p class="muted">Chargement…</p>'; }
+  if (!meDocs) { loadMeDocs(); return meSkeleton(2); }
   const list = [...meDocs].sort((a, b) => !!a.approvedAt - !!b.approvedAt || b.at.localeCompare(a.at));
   return list.length ? list.map(d => `<div class="card news-item doc-item ${d.approvedAt ? 'read' : 'unread'}"><div class="card-head"><h3>${esc(d.title)}</h3><span class="muted small">${newsWhen(d.at)}${d.by ? ' · ' + esc(personLabel(d.by)) : ''}</span></div>
       <button class="doc-file" data-dopen="${d.id}"><span>${docsIcon(d.file.type)}</span><b>${esc(d.file.name || 'Document')}</b><small>${docsSize(d.file.size || 0)} · appuie pour l'ouvrir</small></button>

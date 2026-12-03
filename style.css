@@ -1605,3 +1605,15 @@ html body button.me-news-banner.imp { background: #fff1c2; border-color: #f7b500
 }
 html body button.chk-opt { touch-action: manipulation; transition: background .1s, border-color .1s; }
 html body button.chk-opt:hover:not(:disabled) { transform: none; }
+
+/* Chargement d'une liste (Annonces, Documents) : cartes grisées au lieu d'un faux « rien pour le moment » */
+.me-skel { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.me-skel i { display: block; height: 12px; border-radius: 6px; background: var(--line); opacity: .7; }
+.me-skel i:first-child { width: 55%; height: 16px; }
+.me-skel i:nth-child(2) { width: 90%; }
+.me-skel i:nth-child(3) { width: 70%; }
+@media (prefers-reduced-motion: no-preference) { .me-skel i { animation: meSkel 1.1s ease-in-out infinite alternate; } }
+@keyframes meSkel { from { opacity: .35; } to { opacity: .8; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Carte ouverte depuis une alerte : brièvement mise en avant */
+.news-item.me-focus { box-shadow: 0 0 0 3px #22c55e; transition: box-shadow .3s; }
