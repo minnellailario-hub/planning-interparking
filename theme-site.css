@@ -7,25 +7,25 @@
    Le mode sombre est dans theme-dark.css (fabriqué par scripts/dark-css.js à partir de ce fichier et de style.css). */
 :root {
   /* Palette de la marque Lintel : crème, encre, menthe. Jamais de blanc ni de noir purs. Échelle : rayons, ombres, durées. */
-  --lp-bg: #f4f4ec;
-  --lp-surface: #fdfdf8;
-  --lp-surface-2: #f8f8f1;
-  --lp-side: #efeee5;
-  --lp-side-2: #e7e6db;
+  --lp-bg: #f6f6f0;
+  --lp-surface: #fffffb;
+  --lp-surface-2: #f9f9f3;
+  --lp-side: #151814;
+  --lp-side-2: #242a23;
   --lp-text: #151814;
   --lp-ink: #151814;
   --lp-ink-2: #33372f;
-  --lp-muted: #62665d;
-  --lp-side-text: #33372f;
-  --lp-side-muted: #6c7066;
-  --lp-line: #e2e1d5;
-  --lp-line-strong: #cbcabb;
+  --lp-muted: #565b52;
+  --lp-side-text: #e3e7df;
+  --lp-side-muted: #8f978b;
+  --lp-line: #e4e3d8;
+  --lp-line-strong: #cfcdbf;
   --lp-mint: #22e58a;
   --lp-mint-hover: #1cd47d;
   --lp-mint-press: #17bd6f;
   --lp-mint-ink: #151814;
   --lp-accent: #0b6b47;
-  --lp-accent-soft: #dcf7e8;
+  --lp-accent-soft: #d6f8e6;
   --lp-accent-ink: #151814;
   --lp-danger: #b42d0c;
   --lp-danger-soft: #fdeee6;
@@ -44,9 +44,15 @@
   --lp-shadow-pop: 0 12px 32px -12px rgba(21, 24, 20, .28);
   --lp-dur-micro: .08s;
   --lp-dur-short: .12s;
+  --lp-s8: #dce6ff; --lp-s8-ink: #2c35c4; --lp-s10: #d2f6e2; --lp-s10-ink: #04693d; --lp-s12: #ffe5cc; --lp-s12-ink: #b0350a;
+  --lp-foot: #e7e1ff; --lp-foot-ink: #5120d0; --lp-rtt: #d0f4ec; --lp-rtt-ink: #0d6c61; --lp-conge: #fadff0; --lp-conge-ink: #b0156e;
+  --lp-off: #eeeee7; --lp-off-ink: #5d6258; --lp-we: #eeeee7; --lp-chef: #eef6fb; --lp-closed: #f3f3ec;
   --lp-font: "Inter Tight", system-ui, "Segoe UI", Roboto, sans-serif;
 }
 html.theme-new.theme-site {
+  --s8: var(--lp-s8); --s8-ink: var(--lp-s8-ink); --s10: var(--lp-s10); --s10-ink: var(--lp-s10-ink); --s12: var(--lp-s12); --s12-ink: var(--lp-s12-ink);
+  --foot: var(--lp-foot); --foot-ink: var(--lp-foot-ink); --rtt: var(--lp-rtt); --rtt-ink: var(--lp-rtt-ink); --conge: var(--lp-conge); --conge-ink: var(--lp-conge-ink);
+  --off: var(--lp-off); --off-ink: var(--lp-off-ink); --we: var(--lp-we); --chef: var(--lp-chef); --closed: var(--lp-closed);
   --bg: var(--lp-bg);
   --surface: var(--lp-surface);
   --surface-2: var(--lp-surface-2);
@@ -97,19 +103,24 @@ html.theme-site ::selection { background: var(--accent-soft); color: var(--ink);
 html.theme-site :is(a, button, input, select, textarea, [tabindex], summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; transition: none; }
 
 /* ----- Barre latérale : second neutre, page active en surface claire ----- */
-html.theme-site .sidebar { background: var(--side); border-right: 1px solid var(--line); }
-html.theme-site .side-brand .logo { filter: brightness(0); }
+html.theme-site .sidebar { background: var(--side); border-right: 0; color: var(--side-text); }
+html.theme-site .sidebar .side-foot, html.theme-site .sidebar .side-brand { border-color: var(--side-2); }
+html.theme-site .side-brand .logo { filter: brightness(0) invert(1); }
 html.theme-site .side-sub { font: 400 12.5px/1.4 var(--font); text-transform: none; letter-spacing: 0; color: var(--side-muted); }
 html.theme-site .nav-label { font: 500 12.5px/1.2 var(--font); text-transform: none; letter-spacing: 0; color: var(--side-muted); padding: 16px 12px 4px; }
 html.theme-site .nav { background: transparent; border: 0; box-shadow: none; border-radius: var(--radius-sm); padding: 8px 12px; min-height: 36px; color: var(--side-text); font-weight: 500; transition: background-color var(--dur-micro); transform: none; }
 html.theme-site .nav svg { color: var(--side-muted); }
 html.theme-site .nav:hover:not(.on) { background: var(--side-2); color: var(--ink); transform: none; box-shadow: none; }
-html.theme-site .nav.on, html.theme-site .nav.on:hover { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
-html.theme-site .nav.on svg { color: var(--accent); }
+html.theme-site .nav.on, html.theme-site .nav.on:hover { background: var(--mint); color: var(--mint-ink); font-weight: 600; box-shadow: none; }
+html.theme-site .nav.on svg { color: var(--mint-ink); }
+html.theme-site .nav:hover:not(.on) { color: var(--side-text); }
+html.theme-site .sidebar .nav-count { background: var(--mint); color: var(--mint-ink); }
+html.theme-site .sidebar .nav.on .nav-count { background: var(--ink); color: var(--mint); }
 html.theme-site .nav-count { font-variant-numeric: tabular-nums; }
 html.theme-site .site-switch { background: var(--side-2); border-radius: var(--radius-sm); padding: 4px; }
 html.theme-site .site-switch button { border-radius: var(--radius-xs); border: 0; background: transparent; box-shadow: none; }
-html.theme-site .site-switch button.on { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+html.theme-site .site-switch button { color: var(--side-text); }
+html.theme-site .site-switch button.on { background: var(--mint); color: var(--mint-ink); box-shadow: none; }
 
 /* ----- En-tête : plein, sans flou ----- */
 html.theme-site .topbar { background: var(--bg); border-bottom: 1px solid var(--line); }
@@ -121,20 +132,20 @@ html.theme-site button, html.theme-site .btn {
   border-radius: var(--radius-sm); padding: 0 16px; min-height: 36px; font-weight: 500; color: var(--ink); border: 1px solid var(--line-strong); background: var(--surface);
   box-shadow: none; transform: none; transition: background-color var(--dur-micro), border-color var(--dur-micro), color var(--dur-micro); }
 html.theme-site button:hover:not(:disabled), html.theme-site .btn:hover { background: var(--surface-2); border-color: var(--ink-2); transform: none; box-shadow: none; }
-html.theme-site button:active:not(:disabled), html.theme-site .btn:active { background: var(--side-2); transform: none; }
+html.theme-site button:active:not(:disabled), html.theme-site .btn:active { background: var(--off); transform: none; }
 html.theme-site button.primary, html.theme-site .btn.primary { background: var(--mint); border-color: var(--mint); color: var(--mint-ink); font-weight: 600; box-shadow: none; }
 html.theme-site button.primary:hover:not(:disabled), html.theme-site .btn.primary:hover { background: var(--mint-hover); border-color: var(--mint-hover); box-shadow: none; }
 html.theme-site button.primary:active:not(:disabled) { background: var(--mint-press); border-color: var(--mint-press); }
 html.theme-site button.ghost { background: transparent; border-color: transparent; box-shadow: none; }
-html.theme-site button.ghost:hover:not(:disabled) { background: var(--side-2); border-color: transparent; }
+html.theme-site button.ghost:hover:not(:disabled) { background: var(--off); border-color: transparent; }
 html.theme-site button.danger { color: var(--danger); border-color: var(--line-strong); }
 html.theme-site button.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
 /* Désactivé : fond, texte et curseur changent (pas seulement la transparence) */
 html.theme-site button:disabled, html.theme-site .btn[aria-disabled="true"] { opacity: 1; background: var(--surface-2); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
-html.theme-site button.primary:disabled { background: var(--side-2); border-color: var(--side-2); color: var(--muted); }
+html.theme-site button.primary:disabled { background: var(--off); border-color: var(--off); color: var(--muted); }
 html.theme-site .icon-btn, html.theme-site .dark-btn, html.theme-site .bell-btn { border-radius: var(--radius-sm); }
 html.theme-site .icon-btn { border: 0; background: transparent; box-shadow: none; }
-html.theme-site .icon-btn:hover:not(:disabled) { background: var(--side-2); }
+html.theme-site .icon-btn:hover:not(:disabled) { background: var(--off); }
 
 /* ----- Champs ----- */
 html.theme-site input, html.theme-site select, html.theme-site textarea { border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-family: var(--font); box-shadow: none; min-height: 36px; transition: border-color var(--dur-micro); }
@@ -168,7 +179,7 @@ html.theme-site .hrx-card { border-radius: var(--radius); }
 /* ----- Sélecteurs (mois, vues, onglets) ----- */
 html.theme-site .monthnav, html.theme-site .weeknav { border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: none; }
 html.theme-site .monthnav h2 { font-weight: 600; }
-html.theme-site .viewswitch, html.theme-site .me-scope { border-radius: var(--radius-sm); background: var(--side-2); border: 0; padding: 4px; }
+html.theme-site .viewswitch, html.theme-site .me-scope { border-radius: var(--radius-sm); background: var(--off); border: 0; padding: 4px; }
 html.theme-site .viewswitch button, html.theme-site .me-scope button { border-radius: var(--radius-xs); border: 0; background: transparent; min-height: 32px; box-shadow: none; }
 html.theme-site .viewswitch button:hover:not(:disabled), html.theme-site .me-scope button:hover:not(:disabled) { background: var(--surface-2); }
 html.theme-site .viewswitch button.on, html.theme-site .me-scope button.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line-strong); }
@@ -277,7 +288,25 @@ html.theme-site .me-hero { border-radius: var(--radius); }
   html.theme-site body[data-page="dashboard"] .topbar, html.theme-site body[data-page="planning"] .topbar, html.theme-site body[data-page="stats"] .topbar, html.theme-site body[data-page="salaires"] .topbar { flex-wrap: wrap; }
   html.theme-site button.me-tile { min-height: 56px; }
 }
-html.theme-site :is(.av, .hrx-av, .me-av)[class] { background: var(--side-2); color: var(--ink-2); }
+html.theme-site :is(.av, .hrx-av, .me-av)[class] { background: var(--off); color: var(--ink-2); }
 
 /* ----- Zones : « Toutes les zones » en fond uni (plus de rayures multicolores) ; chaque zone garde sa couleur pour se repérer ----- */
 html.theme-site .z-T { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* ----- Un peu de vie (04/12/2026) : la menthe là où c'est utile ----- */
+/* Aujourd'hui : la colonne du jour et la carte du jour en menthe */
+html.theme-site :is(#grid, .me-grid) thead th.today { box-shadow: inset 0 -3px 0 var(--mint); }
+html.theme-site :is(#grid, .me-grid) thead th.today .n { background: var(--mint); color: var(--mint-ink); }
+html.theme-site .daycard.today, html.theme-site .card .daycard.today { box-shadow: inset 3px 0 0 var(--mint); padding-left: 12px; }
+/* Mon espace : l'accueil en menthe douce, les icônes des raccourcis dans une pastille menthe */
+html.theme-site .me-hero { background: var(--accent-soft); border-color: transparent; }
+html.theme-site .me-hero :is(.hrx-av, .av)[class] { background: var(--mint); color: var(--mint-ink); }
+html.theme-site .me-tile-ic { width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); align-items: center; justify-content: center; font-size: 18px; }
+html.theme-site body button.me-tile, html.theme-site button.me-tile { grid-template-columns: 36px minmax(0, 1fr) auto; }
+html.theme-site .me-tile-big { color: var(--accent); }
+/* Tableau de bord : le chiffre principal de chaque case en encre, l'alerte en rouge, un liseré menthe sur la case qu'on survole */
+html.theme-site .kpi[data-go]:hover { background: var(--surface-2); box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line), inset 0 -3px 0 var(--mint); }
+/* Onglets et sélecteurs : l'onglet actif en encre avec le texte clair (contraste net) */
+html.theme-site .viewswitch button.on, html.theme-site .me-scope button.on { background: var(--ink); color: var(--surface); box-shadow: none; }
+/* Pastilles des cartes (« 2 à valider »…) en menthe */
+html.theme-site .card-head .chip { background: var(--accent-soft); color: var(--accent); }
