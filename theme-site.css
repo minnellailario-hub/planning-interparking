@@ -310,10 +310,9 @@ html.theme-site .viewswitch button.on, html.theme-site .me-scope button.on { bac
 /* Pastilles des cartes (« 2 à valider »…) en menthe */
 html.theme-site .card-head .chip { background: var(--accent-soft); color: var(--accent); }
 
-/* ----- Cadrage (04/12/2026) : le contenu est centré dans une largeur fixe, et le haut de page s'aligne sur les mêmes bords ----- */
-html.theme-site { --lp-col: 1400px; }
-html.theme-site .page { max-width: var(--lp-col); margin-inline: auto; padding-inline: 28px; }
-html.theme-site .topbar { padding-inline: max(28px, calc((100% - var(--lp-col)) / 2 + 28px)); }
+/* ----- Cadrage : le contenu prend toute la largeur de l'écran ; le haut de page et le contenu ont les mêmes bords ----- */
+html.theme-site .page { max-width: none; margin-inline: 0; padding-inline: 28px; }
+html.theme-site .topbar { padding-inline: 28px; }
 @media (max-width: 700px) { html.theme-site .page { padding-inline: 16px; } html.theme-site .topbar { padding-inline: 12px; } }
 
 /* ----- Une couleur par personne (avatars) et par type d'événement : six teintes tirées de la palette des horaires ----- */
