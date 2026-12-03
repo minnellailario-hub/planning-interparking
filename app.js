@@ -985,6 +985,8 @@ async function loadBell() {
   const j = await call('/api/notifications', { month }).catch(() => null);
   if (!j || j.error) return;
   bellList = j.notifications || []; renderBell();
+  if (bellSeen === null) bellSeen = true;
+  startLive();
 }
 function renderBell() {
   const n = bellList.filter(x => !x.read_at).length;
@@ -1011,7 +1013,44 @@ $('#bellBtn').onclick = async e => {
   }
 };
 document.addEventListener('click', e => { if (!e.target.closest('#bellPanel, #bellBtn')) $('#bellPanel').hidden = true; });
-setInterval(loadBell, 5 * 60e3);
+// Alertes sans rafraîchir : en direct (Realtime) quand l'outil tourne dans le navigateur, sinon toutes les minutes
+// et à chaque retour sur l'onglet. Une nouvelle alerte = petit message + cloche + la page concernée se met à jour.
+let bellSeen = null;
+async function bellTick(rec) {
+  if (!data || !data.account) return;
+  const before = new Set(bellList.map(x => String(x.id))), first = bellSeen === null;
+  await loadBell();
+  const fresh = first ? [] : bellList.filter(x => !x.read_at && !before.has(String(x.id)));
+  const list = rec ? [rec, ...fresh.filter(x => String(x.id) !== String(rec.id))] : fresh;
+  if (!list.length) return;
+  toast('🔔 ' + list[0].title + (list.length > 1 ? ` (+${list.length - 1})` : ''));
+  liveRefresh(new Set(list.map(x => x.kind)));
+}
+// Met à jour ce qui est à l'écran selon le genre d'alerte, sans effacer ce que la personne est en train d'écrire.
+let liveBusy = false;
+async function liveRefresh(kinds) {
+  const emp = data.account.role === 'employee';
+  if (emp && kinds.has('news') && typeof loadMeNews === 'function') loadMeNews();
+  if (emp && kinds.has('doc') && typeof loadMeDocs === 'function') loadMeDocs();
+  if (!emp && kinds.has('checklist') && document.body.dataset.page === 'checklists' && typeof loadChecklists === 'function') loadChecklists();
+  const needState = [...kinds].some(k => ['request', 'sick', 'swap', 'publish', 'schedule', 'info'].includes(k)) || (!emp && kinds.size);
+  if (!needState || liveBusy) return;
+  liveBusy = true;
+  try {
+    const j = await call('/api/state', null, { month });
+    if (!j || j.error) return;
+    const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement && document.activeElement.isContentEditable;
+    data = j;
+    if (!typing && !document.querySelector('dialog[open]')) render();
+  } finally { liveBusy = false; }
+}
+setInterval(() => { if (document.visibilityState === 'visible') bellTick(); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bellTick(); });
+function startLive() {
+  if (startLive.on || !backend || !backend.live) return;
+  startLive.on = true;
+  backend.live(rec => setTimeout(() => bellTick(rec), 400)); // laisse la base finir d'écrire
+}
 
 // ----- Publication du mois (Horaire) : l'équipe voit le mois quand il est publié -----
 function renderPubBar() {
