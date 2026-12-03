@@ -106,6 +106,8 @@ const ICON_PATHS = {
   book: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>',
   receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   inbox: '<path d="M3.5 13.5l2.5-8h12l2.5 8V19h-17z"/><path d="M3.5 13.5H9l1 2h4l1-2h5.5"/>',
+  box: '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>',
+  truck: '<path d="M2.5 6h11v10h-11zM13.5 9.5h4l3 3.5v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
 };
 const EMOJI_ICON = {
   '⚽': 'ball', '⚠': 'warn', '⏱': 'clock', '⏰': 'clock', '🕐': 'clock', '👍': 'up', '👎': 'down', '📄': 'file', '🧾': 'receipt', '📋': 'file', '📑': 'file',
@@ -113,7 +115,7 @@ const EMOJI_ICON = {
   '📍': 'pin', '🔒': 'lock', '🔓': 'unlock', '☕': 'cup', '🙂': 'smile', '🔔': 'bell', '👁': 'eye', '🛍': 'bag', '🎉': 'flag', '🖨': 'printer', '🚫': 'ban',
   '✍': 'pen', '✏': 'pen', '💬': 'chat', '🎤': 'mic', '🔁': 'repeat', '↩': 'undo', '📝': 'note', '⬇': 'download', '🔗': 'link', '🗑': 'trash', '⚙': 'gear',
   '📱': 'phone', '📲': 'phone', '🛠': 'tool', '🔧': 'tool', '👥': 'users', '📣': 'megaphone', '☑': 'check', '✅': 'check', '🚗': 'car', '🗣': 'speech', '🔑': 'key',
-  '🚓': 'shield', '🧹': 'broom', '🤒': 'thermo', '📓': 'book', '📌': 'pin', '🖍': 'pen', '👋': '',
+  '🚓': 'shield', '🧹': 'broom', '🤒': 'thermo', '📓': 'book', '📌': 'pin', '🖍': 'pen', '📦': 'box', '🚚': 'truck', '👋': '',
 };
 const EMOJI_RE = /(\p{Extended_Pictographic})\uFE0F?/u;
 const EMOJI_RE_G = /(\p{Extended_Pictographic})\uFE0F?\s?/gu;
