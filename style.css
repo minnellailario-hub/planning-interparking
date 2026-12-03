@@ -1597,3 +1597,11 @@ html body button.me-news-banner.imp { background: #fff1c2; border-color: #f7b500
 .bell-item.link { cursor: pointer; }
 .bell-item.link:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .bell-go { font-weight: 600; color: var(--accent); }
+
+/* Écrans tactiles : pas de bouton qui bouge sous le doigt (l'appui doit toujours prendre du premier coup) */
+@media (hover: none) {
+  html.theme-site button:hover:not(:disabled), html.theme-site .btn:hover { transform: none; box-shadow: none; }
+  html body button.chk-opt { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+}
+html body button.chk-opt { touch-action: manipulation; transition: background .1s, border-color .1s; }
+html body button.chk-opt:hover:not(:disabled) { transform: none; }

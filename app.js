@@ -1051,7 +1051,7 @@ async function liveRefresh(kinds) {
   const emp = data.account.role === 'employee';
   if (emp && kinds.has('news') && typeof loadMeNews === 'function') loadMeNews();
   if (emp && kinds.has('doc') && typeof loadMeDocs === 'function') loadMeDocs();
-  if (!emp && kinds.has('checklist') && document.body.dataset.page === 'checklists' && typeof loadChecklists === 'function') loadChecklists();
+  if (!emp && kinds.has('checklist') && document.body.dataset.page === 'checklists' && typeof loadChecklists === 'function' && !chkFill) loadChecklists();
   const needState = [...kinds].some(k => ['request', 'sick', 'swap', 'publish', 'schedule', 'info'].includes(k)) || (!emp && kinds.size);
   if (!needState || liveBusy) return;
   liveBusy = true;
@@ -4909,6 +4909,27 @@ function renderChkFill() {
     ${last ? `<label class="chk-com">Commentaire général (facultatif)<textarea id="chkCom" rows="3" maxlength="2000">${esc(f.comment || '')}</textarea></label>` : ''}
     <div class="chk-nav">${f.step ? '<button class="ghost" id="chkPrev">‹ Précédent</button>' : '<span></span>'}<button class="primary" id="chkNext">${last ? 'Envoyer ✓' : 'Suivant ›'}</button></div></div>`;
 }
+// Réponse à une question : mise à jour sur place (pas de redessin de toute l'étape, l'écran ne saute pas).
+// On ne redessine que si une autre question dépend de cette réponse (« showIf »). Le clavier ne s'ouvre pas tout seul sur téléphone.
+function chkAnswer(opt) {
+  const box = opt.closest('[data-q]'), q = box.dataset.q, f = chkFill, s = f.t.sections[f.step];
+  const it = s.items.find(x => x.id === q); if (!it) return;
+  const a = (f.answers[q] = f.answers[q] || {});
+  if (a.v === opt.dataset.opt) return;
+  const w0 = box.querySelector('.chk-why'); if (w0) a.why = w0.value;
+  a.v = opt.dataset.opt;
+  if (s.items.some(x => x.showIf && x.showIf.item === q)) { chkKeep(); const y = window.scrollY; renderChkFill(); window.scrollTo(0, y); return; }
+  box.querySelectorAll('[data-opt]').forEach(b => b.classList.toggle('on', b === opt));
+  const bad = (it.bad || []).includes(a.v);
+  box.classList.toggle('bad', bad);
+  let w = box.querySelector('.chk-why');
+  if (bad && it.why && !w) {
+    w = document.createElement('textarea'); w.className = 'chk-why'; w.rows = 2; w.maxLength = 1000;
+    w.placeholder = it.whyLabel || (it.why === true ? 'Pourquoi ? (obligatoire)' : 'Pourquoi ? (facultatif)'); w.value = a.why || '';
+    box.appendChild(w);
+    if (matchMedia('(hover: hover)').matches) w.focus({ preventScroll: true });
+  } else if (!bad && w) { a.why = w.value; w.remove(); }
+}
 function chkKeep() {
   const f = chkFill; if (!f) return;
   document.querySelectorAll('.chk-q').forEach(q => { const w = q.querySelector('.chk-why'); if (w) (f.answers[q.dataset.q] = f.answers[q.dataset.q] || {}).why = w.value; });
@@ -4943,7 +4964,7 @@ $('#chkBody').addEventListener('click', async e => {
   if (t.id === 'chkBack') { chkView = null; return renderChecklists(); }
   if (t.id === 'chkQuit') { if (await uiOk('Quitter la checklist ? Tes réponses ne seront pas envoyées.')) { chkFill = null; renderChecklists(); } return; }
   const opt = t.closest('[data-opt]');
-  if (opt && chkFill) { chkKeep(); const q = opt.closest('[data-q]').dataset.q; (chkFill.answers[q] = chkFill.answers[q] || {}).v = opt.dataset.opt; renderChkFill(); const w = document.querySelector(`[data-q="${CSS.escape(q)}"] .chk-why`); if (w) w.focus(); return; }
+  if (opt && chkFill) { chkAnswer(opt); return; }
   if (t.id === 'chkPrev') { chkKeep(); chkFill.step--; renderChkFill(); window.scrollTo(0, 0); return; }
   if (t.id === 'chkNext') {
     chkKeep(); const err = chkCheckStep(); if (err) return toast(err);
