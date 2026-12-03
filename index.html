@@ -22,15 +22,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261203194325">
+  <link rel="stylesheet" href="style.css?v=20261203194800">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261203194325">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261203194325">
-  <link rel="stylesheet" href="theme-site.css?v=20261203194325">
-  <link rel="stylesheet" href="theme-dark.css?v=20261203194325">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261203194800">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261203194800">
+  <link rel="stylesheet" href="theme-site.css?v=20261203194800">
+  <link rel="stylesheet" href="theme-dark.css?v=20261203194800">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
@@ -629,14 +629,17 @@
         <div id="docsList"><p class="muted">Chargement…</p></div>
       </section>
       <section class="page" data-page="news" data-title="Annonces" data-sub="Une consigne, un changement, un rappel : toute l'équipe est prévenue et confirme « J'ai lu ». Tu vois qui l'a lue.">
-        <div class="card news-form">
-          <h3 id="newsFormTitle">Nouvelle annonce</h3>
-          <input id="newsTitle" maxlength="160" placeholder="Titre (ex. Fermeture du niveau -2 jeudi)">
-          <textarea id="newsText" rows="4" maxlength="5000" placeholder="Le message pour l'équipe…"></textarea>
-          <div class="news-row"><label class="check"><input type="checkbox" id="newsImp"> Importante (épinglée en haut, à confirmer par chacun)</label><span style="flex:1"></span>
-            <button class="ghost" id="newsCancel" hidden>Annuler</button><button class="primary" id="newsSend">Publier à l'équipe</button></div>
-        </div>
+        <div class="nw-bar"><p class="muted" id="newsCount"></p><button class="primary" id="newsNew">Nouvelle annonce</button></div>
         <div id="newsList"><p class="muted">Chargement…</p></div>
+        <dialog id="newsDlg" class="nw-dlg" aria-labelledby="newsFormTitle">
+          <form method="dialog" class="nw-form">
+            <h3 id="newsFormTitle">Nouvelle annonce</h3>
+            <label class="nw-field"><span>Titre</span><input id="newsTitle" maxlength="160" placeholder="ex. Fermeture du niveau -2 jeudi" required></label>
+            <label class="nw-field"><span>Message</span><textarea id="newsText" rows="6" maxlength="5000" placeholder="Ce que l'équipe doit savoir…"></textarea></label>
+            <label class="nw-imp"><input type="checkbox" id="newsImp"><span><b>Importante</b><small>En haut de la liste, avec un bandeau « Important ».</small></span></label>
+            <div class="nw-actions"><button type="button" class="ghost" id="newsCancel">Annuler</button><button type="button" class="primary" id="newsSend">Publier à l'équipe</button></div>
+          </form>
+        </dialog>
       </section>
 
       <!-- Checklists de service (début / fin de service), remplies sur téléphone -->
@@ -917,7 +920,7 @@
 
   <div id="toast" class="toast" hidden></div>
   <script src="vendor/qrcode.js"></script>
-  <script src="backend.js?v=20261203194325"></script>
-  <script src="app.js?v=20261203194325"></script>
+  <script src="backend.js?v=20261203194800"></script>
+  <script src="app.js?v=20261203194800"></script>
 </body>
 </html>

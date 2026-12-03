@@ -5088,35 +5088,46 @@ async function loadNews() {
   try { news = await getApi('/api/news', {}); } catch (e) { $('#newsList').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   renderNews();
 }
+// Date et auteur d'une annonce : « 3 décembre à 19:44, par Ilario » (sans points médians).
+const newsMeta = (n, edited) => `${newsWhen(n.at)}${n.by ? ', par ' + esc(personLabel(n.by).split(' ')[0]) : ''}${edited && n.edited ? ' (modifiée)' : ''}`;
+// Chef : une carte par annonce, avec la barre « 3 sur 5 ont lu » et une pastille par personne (verte = lu, grise = pas encore).
 function renderNews() {
   if (!news) return;
+  const team = news.team, ini = p => esc(initials(p.name));
+  $('#newsCount').textContent = news.items.length ? `${news.items.length} annonce${news.items.length > 1 ? 's' : ''}, de la plus récente à la plus ancienne` : '';
   $('#newsList').innerHTML = news.items.length ? news.items.map(n => {
-    const read = n.reads || [], who = new Set(read.map(r => r.id)), not = news.team.filter(p => !who.has(p.id));
-    return `<div class="card news-item ${n.important ? 'imp' : ''}"><div class="card-head"><h3>${n.important ? '📌 ' : ''}${esc(n.title)}</h3><span class="muted small">${newsWhen(n.at)}${n.by ? ' · ' + esc(personLabel(n.by)) : ''}${n.edited ? ' · modifiée' : ''}</span></div>
-      ${n.body ? `<p class="news-text">${newsBody(n.body)}</p>` : ''}
-      <div class="news-reads"><span class="chip ${not.length ? '' : 'ok'}">Lu par ${read.length}/${news.team.length}</span>
-        ${read.length ? `<span class="muted small">✓ ${read.map(r => esc((news.team.find(p => p.id === r.id) || { name: r.id }).name.split(' ')[0])).join(', ')}</span>` : ''}
-        ${not.length ? `<span class="news-not small">Pas encore : ${not.map(p => esc(p.name.split(' ')[0])).join(', ')}</span>` : ''}</div>
-      <div class="news-acts"><button class="ghost" data-nedit="${n.id}">✎ Modifier</button><button class="ghost danger" data-ndel="${n.id}">Supprimer</button></div></div>`; }).join('')
-    : '<div class="card hrx-empty"><span>📣</span><p>Pas encore d\'annonce.</p><p class="muted">Écris ta première annonce ci-dessus : toute l\'équipe la reçoit sur son téléphone.</p></div>';
+    const read = n.reads || [], at = new Map(read.map(r => [r.id, r.at])), done = team.filter(p => at.has(p.id)).length, pct = team.length ? Math.round(100 * done / team.length) : 0, all = done === team.length;
+    return `<article class="card nw-item ${n.important ? 'imp' : ''}">
+      ${n.important ? '<p class="nw-band">Important</p>' : ''}
+      <header class="nw-head"><h3>${esc(n.title)}</h3><p class="nw-meta">${newsMeta(n, true)}</p></header>
+      ${n.body ? `<p class="nw-text">${newsBody(n.body)}</p>` : ''}
+      <div class="nw-reads">
+        <div class="nw-progress"><span class="nw-count"><b>${done}</b> sur ${team.length} ${done > 1 ? 'ont lu' : 'a lu'}</span><span class="nw-track" role="progressbar" aria-valuemin="0" aria-valuemax="${team.length}" aria-valuenow="${done}" aria-label="Lu par ${done} sur ${team.length}"><i style="width:${pct}%"></i></span></div>
+        <ul class="nw-people">${team.map(p => `<li class="${at.has(p.id) ? 'ok' : ''}" title="${esc(p.name)} : ${at.has(p.id) ? 'lu le ' + esc(newsWhen(at.get(p.id))) : 'pas encore lu'}"><i>${ini(p)}</i><span>${esc(p.name.split(' ')[0])}</span></li>`).join('')}</ul>
+      </div>
+      <footer class="nw-acts">${all ? '<span class="nw-all">Tout le monde l\'a lue</span>' : `<button data-nremind="${n.id}">Relancer les ${team.length - done}</button>`}<span class="nw-sp"></span><button class="ghost" data-nedit="${n.id}">Modifier</button><button class="ghost danger" data-ndel="${n.id}">Supprimer</button></footer>
+    </article>`; }).join('')
+    : '<div class="card hrx-empty"><span>📣</span><p>Pas encore d\'annonce.</p><p class="muted">Avec « Nouvelle annonce », toute l\'équipe la reçoit sur son téléphone et confirme « J\'ai lu ».</p></div>';
 }
 function newsForm(n) {
   newsEdit = n ? n.id : null;
   $('#newsFormTitle').textContent = n ? 'Modifier l\'annonce' : 'Nouvelle annonce';
   $('#newsTitle').value = n ? n.title : ''; $('#newsText').value = n ? n.body : ''; $('#newsImp').checked = !!(n && n.important);
-  $('#newsSend').textContent = n ? 'Enregistrer' : 'Publier à l\'équipe'; $('#newsCancel').hidden = !n;
-  if (n) { $('#newsTitle').focus(); window.scrollTo(0, 0); }
+  $('#newsSend').textContent = n ? 'Enregistrer' : 'Publier à l\'équipe';
+  $('#newsDlg').showModal(); $('#newsTitle').focus();
 }
-$('#newsOpen').addEventListener('click', () => { newsForm(null); go('news'); loadNews(); });
-$('#newsCancel').onclick = () => newsForm(null);
+$('#newsOpen').addEventListener('click', () => { go('news'); loadNews(); });
+$('#newsNew').onclick = () => newsForm(null);
+$('#newsCancel').onclick = () => $('#newsDlg').close();
 $('#newsSend').onclick = async () => {
-  const title = $('#newsTitle').value.trim(); if (!title) return toast('Donne un titre à l\'annonce.');
-  if (!newsEdit && !(await uiOk(`Publier « ${title} » ? Toute l'équipe la reçoit dans sa cloche.`))) return;
-  try { await invApi('/api/news/save', { id: newsEdit, title, body: $('#newsText').value, important: $('#newsImp').checked }); toast(newsEdit ? 'Annonce modifiée' : 'Annonce publiée 📣'); newsForm(null); loadNews(); } catch {}
+  const title = $('#newsTitle').value.trim(); if (!title) { $('#newsTitle').focus(); return toast('Donne un titre à l\'annonce.'); }
+  const b = $('#newsSend'); b.disabled = true;
+  try { await invApi('/api/news/save', { id: newsEdit, title, body: $('#newsText').value, important: $('#newsImp').checked }); $('#newsDlg').close(); toast(newsEdit ? 'Annonce modifiée' : 'Annonce publiée : l\'équipe est prévenue'); loadNews(); } catch {} finally { b.disabled = false; }
 };
 $('#newsList').addEventListener('click', async e => {
-  const ed = e.target.closest('[data-nedit]'), del = e.target.closest('[data-ndel]');
+  const ed = e.target.closest('[data-nedit]'), del = e.target.closest('[data-ndel]'), rm = e.target.closest('[data-nremind]');
   if (ed) newsForm(news.items.find(n => String(n.id) === ed.dataset.nedit));
+  if (rm) { rm.disabled = true; try { const j = await invApi('/api/news/remind', { id: rm.dataset.nremind }); toast(`Rappel envoyé à ${j.sent} personne${j.sent > 1 ? 's' : ''}`); } catch {} rm.disabled = false; }
   if (del && await uiOk('Supprimer cette annonce ? L\'équipe ne la verra plus.')) { try { await invApi('/api/news/delete', { id: del.dataset.ndel }); toast('Annonce supprimée'); loadNews(); } catch {} }
 });
 // Employé : les annonces (onglet), le bandeau des annonces pas encore lues sur l'accueil, la pastille du menu.
@@ -5145,19 +5156,26 @@ async function loadMeNewsNow() {
 }
 function meNewsBanner() {
   const un = (meNews || []).filter(n => !n.readAt); if (!un.length) return '';
-  return `<button class="card me-news-banner ${un.some(n => n.important) ? 'imp' : ''}" data-me-go="news"><span>📣</span><div><b>${un.length > 1 ? un.length + ' nouvelles annonces' : esc(un[0].title)}</b><small>${un.length > 1 ? un.map(n => esc(n.title)).slice(0, 3).join(' · ') : 'Appuie pour la lire'}</small></div><span class="me-news-go">Lire</span></button>`;
+  return `<button class="card me-news-banner ${un.some(n => n.important) ? 'imp' : ''}" data-me-go="news"><span>📣</span><div><b>${un.length > 1 ? un.length + ' nouvelles annonces' : esc(un[0].title)}</b><small>${un.length > 1 ? un.map(n => esc(n.title)).slice(0, 3).join(', ') : 'Appuie pour la lire'}</small></div><span class="me-news-go">Lire</span></button>`;
 }
+// Employé : les nouvelles en haut (importantes d'abord, avec un gros « J'ai lu »), les déjà lues plus discrètes en dessous.
 function meNewsHtml() {
   if (!meNews) { loadMeNews(); return meSkeleton(2); }
-  return meNews.length ? meNews.map(n => `<div class="card news-item ${n.important ? 'imp' : ''} ${n.readAt ? 'read' : 'unread'}"><div class="card-head"><h3>${n.important ? '📌 ' : ''}${esc(n.title)}</h3><span class="muted small">${newsWhen(n.at)}${n.by ? ' · ' + esc(personLabel(n.by)) : ''}</span></div>
-      ${n.body ? `<p class="news-text">${newsBody(n.body)}</p>` : ''}
-      ${n.readAt ? `<p class="news-done">✓ Lu le ${newsWhen(n.readAt)}</p>` : `<button class="primary" data-nread="${n.id}">✓ J'ai lu</button>`}</div>`).join('')
-    : '<div class="card hrx-empty"><span>📣</span><p>Pas d\'annonce pour le moment.</p></div>';
+  if (!meNews.length) return '<div class="card hrx-empty"><span>📣</span><p>Pas d\'annonce pour le moment.</p><p class="muted">Les messages de ton chef arrivent ici.</p></div>';
+  const fresh = meNews.filter(n => !n.readAt), old = meNews.filter(n => n.readAt);
+  const card = n => `<article class="card nw-item news-item ${n.important ? 'imp' : ''} ${n.readAt ? 'read' : 'unread'}">
+      ${n.important ? '<p class="nw-band">Important</p>' : ''}
+      <header class="nw-head">${n.readAt ? '' : '<span class="nw-new">Nouveau</span>'}<h3>${esc(n.title)}</h3><p class="nw-meta">${newsMeta(n)}</p></header>
+      ${n.body ? `<p class="nw-text">${newsBody(n.body)}</p>` : ''}
+      ${n.readAt ? `<p class="nw-done">Lu le ${newsWhen(n.readAt)}</p>` : `<button class="primary nw-read" data-nread="${n.id}">J'ai lu</button>`}
+    </article>`;
+  return (fresh.length ? `<h2 class="nw-sec">À lire <span>${fresh.length}</span></h2>${fresh.map(card).join('')}` : '<p class="nw-uptodate">Tu as tout lu.</p>')
+    + (old.length ? `<h2 class="nw-sec muted">Déjà lues</h2>${old.map(card).join('')}` : '');
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-nread]'); if (!b) return;
   b.disabled = true;
-  try { await invApi('/api/news/read', { id: b.dataset.nread }); const n = meNews.find(x => String(x.id) === b.dataset.nread); if (n) n.readAt = new Date().toISOString(); toast('Merci, c\'est noté ✓'); loadMeNews(); } catch { b.disabled = false; }
+  try { await invApi('/api/news/read', { id: b.dataset.nread }); const n = meNews.find(x => String(x.id) === b.dataset.nread); if (n) n.readAt = new Date().toISOString(); toast('Merci, c\'est noté'); loadMeNews(); } catch { b.disabled = false; }
 });
 
 // ----- Documents « lu et approuvé » -----
@@ -5254,7 +5272,7 @@ async function loadMeDocsNow() {
 }
 function meDocsBanner() {
   const todo = (meDocs || []).filter(d => !d.approvedAt); if (!todo.length) return '';
-  return `<button class="card me-news-banner imp" data-me-go="docs"><span>📄</span><div><b>${todo.length > 1 ? todo.length + ' documents à lire et approuver' : 'À lire et approuver : ' + esc(todo[0].title)}</b><small>${todo.length > 1 ? todo.map(d => esc(d.title)).slice(0, 3).join(' · ') : 'Appuie pour l\'ouvrir'}</small></div><span class="me-news-go">Ouvrir</span></button>`;
+  return `<button class="card me-news-banner imp" data-me-go="docs"><span>📄</span><div><b>${todo.length > 1 ? todo.length + ' documents à lire et approuver' : 'À lire et approuver : ' + esc(todo[0].title)}</b><small>${todo.length > 1 ? todo.map(d => esc(d.title)).slice(0, 3).join(', ') : 'Appuie pour l\'ouvrir'}</small></div><span class="me-news-go">Ouvrir</span></button>`;
 }
 function meDocsHtml() {
   if (!meDocs) { loadMeDocs(); return meSkeleton(2); }
