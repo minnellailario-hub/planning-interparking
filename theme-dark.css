@@ -20,15 +20,15 @@ html.dark img.logo-img, html.dark .logo-img { background: #fff; border-radius: 6
 html.dark.theme-new.theme-site {
   --bg: #0e110f; --surface: #161a17; --surface-2: #1b201c; --text: #ecefe9; --muted: #9aa197; --line: #262c27; --line-strong: #353d36;
   --side: #0e110f; --side-2: #161a17; --side-text: #d3d8cf; --side-muted: #737a70; --ink: #ecefe9; --ink-2: #c9cec5;
-  --accent: #22e58a; --accent-soft: #123222; --ok: #4ade98; --ok-soft: #123222;
+  --accent: #4ade98; --accent-soft: #123222; --ok: #4ade98; --ok-soft: #123222;
+  --mint: #22e58a; --mint-hover: #3beb99; --mint-press: #1cd47d; --mint-ink: #0e110f; --focus: #ecefe9; --toast-bg: #232a24; --toast-ink: #ecefe9; --scrim: rgba(0, 0, 0, .6);
+  --danger: #f4886b; --danger-soft: #3a1d14; --warn: #f5b84a; --warn-bg: #33270f;
 }
-html.dark.theme-site .topbar { background: rgba(14, 17, 15, .8); }
-html.dark.theme-site .nav.on { background: var(--mint); color: #141713; }
-html.dark.theme-site .nav.on svg { color: #141713; }
+html.dark.theme-site .nav.on, html.dark.theme-site .nav.on:hover { background: var(--surface-2); color: var(--text); }
+html.dark.theme-site .nav.on svg { color: var(--mint); }
 html.dark.theme-site .nav:hover:not(.on), html.dark.theme-site .viewswitch, html.dark.theme-site .me-scope, html.dark.theme-site .site-switch, html.dark.theme-site .icon-btn:hover { background: rgba(255, 255, 255, .06); }
-html.dark.theme-site .viewswitch button.on { background: var(--mint); color: #141713; }
+html.dark.theme-site .viewswitch button.on, html.dark.theme-site .me-scope button.on { background: var(--surface-2); color: var(--text); }
 html.dark.theme-site .side-brand .logo { filter: none; }
-html.dark.theme-site .toast { background: #222a24; }
 html.dark.theme-site #grid thead th.today .n { background: var(--mint); color: #141713; }
 html.dark .toast { background: #2b313d; border: 1px solid var(--line-strong); }
 html.dark ::placeholder { color: #6b7385; }
@@ -189,16 +189,3 @@ html.dark .theme-pick .prev i:last-child { background: #1d232f linear-gradient(9
 html.dark .theme-pick .p-new i:first-child { background: var(--surface); border-right: 1px solid #313744; }
 
 /* ----- depuis theme-site.css ----- */
-html.dark.theme-site .nav.on { color: #ffffff; }
-html.dark.theme-site .site-switch button.on { background: var(--surface); }
-html.dark.theme-site button, html.dark.theme-site .btn { background: var(--surface); }
-html.dark.theme-site button:hover:not(:disabled), html.dark.theme-site .btn:hover { background: var(--surface); border-color: #595848; }
-html.dark.theme-site button.danger { border-color: #5f3b29; }
-html.dark.theme-site input, html.dark.theme-site select, html.dark.theme-site textarea { background: var(--surface); }
-html.dark.theme-site .q:hover, html.dark.theme-site .hrx-card:hover, html.dark.theme-site .kpi[data-go]:hover { border-color: #504e3a; }
-html.dark.theme-site .monthnav, html.dark.theme-site .weeknav { background: var(--surface); }
-html.dark.theme-site .viewswitch button:hover:not(:disabled) { background: rgba(0, 0, 0, .3); }
-html.dark.theme-site .viewswitch button.on { color: #ffffff; }
-html.dark.theme-site :is(#grid, .me-grid) thead th { background: var(--surface); }
-html.dark.theme-site :is(#grid, .me-grid) th.name, html.dark.theme-site :is(#grid, .me-grid) td.name { background: var(--surface); }
-html.dark.theme-site .toast { color: #ffffff; }

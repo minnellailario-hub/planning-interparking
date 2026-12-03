@@ -46,12 +46,107 @@ function toast(msg, onOpen) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   // Message d'une alerte : un appui ouvre la page concernée.
   t.classList.toggle('toast-link', !!onOpen); t.onclick = onOpen ? () => { t.hidden = true; onOpen(); } : null;
-  if (onOpen) { const go = document.createElement('b'); go.className = 'toast-go'; go.textContent = 'Voir ›'; t.appendChild(go); }
+  if (onOpen) { const go = document.createElement('b'); go.className = 'toast-go'; go.textContent = 'Voir'; t.appendChild(go); }
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, onOpen ? 7000 : 3500);
 }
 const addMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const fmtDate = d => `${d.slice(8)}/${d.slice(5, 7)}`;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ----- Icônes dessinées à la place des émojis (refonte Lintel Pro, 03/12/2026) -----
+// Les textes du code et des données gardent leurs émojis (ex. le ⚽ des horaires foot, comparé ailleurs) ;
+// seul l'affichage les remplace par une icône au trait, comme celles du menu. Un émoji inconnu reste tel quel.
+const ICON_PATHS = {
+  ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/><path d="M12 3v4.5M16 10.4l4.3-1.2M14.5 15.1l2.6 3.8M9.5 15.1l-2.6 3.8M8 10.4L3.7 9.2"/>',
+  warn: '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  up: '<path d="M7 11v9H4v-9zM7 11l4-7.5c1.3 0 2.2 1 2 2.3L12.4 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/>',
+  down: '<path d="M7 13V4H4v9zM7 13l4 7.5c1.3 0 2.2-1 2-2.3l-.6-4.2H19a2 2 0 0 0 2-2.3l-1.2-6A2 2 0 0 0 17.8 4H7"/>',
+  file: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8.5 8.5"/>',
+  camera: '<path d="M4 7.5h3.5L9 5h6l1.5 2.5H20v11.5H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  mail: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  clip: '<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15.5l.8 2 2 .7-2 .8-.8 2-.7-2-2-.8 2-.7z"/>',
+  folder: '<path d="M3.5 6.5h6l2 2.5h9v10H3.5z"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  pin: '<path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.7-1.5"/>',
+  cup: '<path d="M4.5 8.5h12v5.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M16.5 10h1.5a2.5 2.5 0 0 1 0 5h-1.6M8 3.5v2.5M12 3.5v2.5"/>',
+  smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2M9.2 9.6v.1M14.8 9.6v.1"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  bag: '<path d="M5 8h14l-1 12.5H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
+  printer: '<path d="M7 9V3.5h10V9M7 17.5H4.5V9h15v8.5H17"/><path d="M7 14h10v6.5H7z"/>',
+  ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+  pen: '<path d="M4 20l1-4.5L15.5 5l3.5 3.5L8.5 19z"/><path d="M13.5 7l3.5 3.5"/>',
+  chat: '<path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  repeat: '<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19l-3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5l3 3"/>',
+  undo: '<path d="M9 5L4.5 9.5 9 14"/><path d="M4.5 9.5H15a5 5 0 0 1 0 10h-3"/>',
+  note: '<path d="M5 3.5h14v17H5z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
+  download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4.5 19.5h15"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M11 18h2"/>',
+  tool: '<path d="M14.5 6.5a4 4 0 0 1 5-5l-2.6 2.6.5 2.5 2.5.5 2.6-2.6a4 4 0 0 1-5 5L8.6 20.4a2 2 0 0 1-2.8-2.8z"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.5 3.5 5.2"/>',
+  megaphone: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>',
+  check: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 12.2l2.8 2.8L16.5 9"/>',
+  car: '<path d="M4 16.5V12l2-5h12l2 5v4.5z"/><path d="M4 12h16M7 16.5V19M17 16.5V19"/><circle cx="8" cy="14.2" r=".6"/><circle cx="16" cy="14.2" r=".6"/>',
+  speech: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.4 3-5.3 6-5.3s5.3 1.9 6 5.3M16.5 6.5c1 .8 1.5 1.9 1.5 3s-.5 2.2-1.5 3M19 4.5c1.5 1.3 2.3 3.1 2.3 5s-.8 3.7-2.3 5"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8L20 3M16.5 6.5L19 9M14.5 8.5l2 2"/>',
+  shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/>',
+  broom: '<path d="M14.5 3l-4 8M7 11h7l2 10H5z"/><path d="M9 15v6M12 15v6"/>',
+  thermo: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',
+  print: '<path d="M7 9V3.5h10V9M7 17.5H4.5V9h15v8.5H17"/><path d="M7 14h10v6.5H7z"/>',
+  book: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  inbox: '<path d="M3.5 13.5l2.5-8h12l2.5 8V19h-17z"/><path d="M3.5 13.5H9l1 2h4l1-2h5.5"/>',
+};
+const EMOJI_ICON = {
+  '⚽': 'ball', '⚠': 'warn', '⏱': 'clock', '⏰': 'clock', '🕐': 'clock', '👍': 'up', '👎': 'down', '📄': 'file', '🧾': 'receipt', '📋': 'file', '📑': 'file',
+  '🖼': 'image', '📷': 'camera', '✉': 'mail', '📧': 'mail', '📨': 'inbox', '📎': 'clip', '✨': 'spark', '🗂': 'folder', '📁': 'folder', '🗓': 'calendar', '📅': 'calendar',
+  '📍': 'pin', '🔒': 'lock', '🔓': 'unlock', '☕': 'cup', '🙂': 'smile', '🔔': 'bell', '👁': 'eye', '🛍': 'bag', '🎉': 'flag', '🖨': 'printer', '🚫': 'ban',
+  '✍': 'pen', '✏': 'pen', '💬': 'chat', '🎤': 'mic', '🔁': 'repeat', '↩': 'undo', '📝': 'note', '⬇': 'download', '🔗': 'link', '🗑': 'trash', '⚙': 'gear',
+  '📱': 'phone', '📲': 'phone', '🛠': 'tool', '🔧': 'tool', '👥': 'users', '📣': 'megaphone', '☑': 'check', '✅': 'check', '🚗': 'car', '🗣': 'speech', '🔑': 'key',
+  '🚓': 'shield', '🧹': 'broom', '🤒': 'thermo', '📓': 'book', '📌': 'pin', '🖍': 'pen', '👋': '',
+};
+const EMOJI_RE = /(\p{Extended_Pictographic})\uFE0F?/u;
+const EMOJI_RE_G = /(\p{Extended_Pictographic})\uFE0F?\s?/gu;
+(function iconSprite() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('aria-hidden', 'true'); svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  svg.innerHTML = Object.entries(ICON_PATHS).map(([k, p]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${p}</symbol>`).join('');
+  document.body.prepend(svg);
+})();
+// Remplace dans un morceau de page les émojis connus par une icône (texte seulement, jamais dans un champ ou l'éditeur de Note).
+function iconize(root) {
+  if (!root || (root.nodeType !== 1 && root.nodeType !== 3)) return;
+  const nodes = [];
+  if (root.nodeType === 3) nodes.push(root);
+  else {
+    if (root.closest && root.closest('textarea, input, [contenteditable="true"], .nt-editor, script, style')) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => EMOJI_RE.test(n.data) && !(n.parentElement && n.parentElement.closest('textarea, [contenteditable="true"], .nt-editor, script, style, option, title')) ? 1 : 3 });
+    for (let n; (n = w.nextNode());) nodes.push(n);
+  }
+  for (const n of nodes) {
+    if (!n.parentNode || !EMOJI_RE.test(n.data) || (n.parentElement && n.parentElement.closest('textarea, [contenteditable="true"], .nt-editor, option'))) continue;
+    let changed = false;
+    const html = esc(n.data).replace(EMOJI_RE_G, (m, e) => {
+      const name = EMOJI_ICON[e]; if (name === undefined) return m;
+      changed = true; return name ? `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>${/\s$/.test(m) ? ' ' : ''}` : '';
+    });
+    if (!changed) continue;
+    const span = document.createElement('span'); span.className = 'i-wrap'; span.innerHTML = html;
+    n.parentNode.replaceChild(span, n);
+  }
+}
+iconize(document.body);
+new MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) iconize(n); }).observe(document.body, { childList: true, subtree: true });
 
 // Couleur d'une case : le chef terrain a sa propre couleur, quel que soit son horaire.
 const shiftCls = (c, isChef) => c.kind === 'off' ? c.code : isChef ? 'CHEF' : c.shift;
@@ -245,7 +340,7 @@ function renderDashboard() {
     kpi(v.warnings.length ? 'bad' : 'good', 'Alertes du mois', v.generated ? v.warnings.length : '—', v.generated ? (v.warnings.length ? "à régler dans l'horaire" : 'tout est en ordre') : 'mois pas encore généré', 'planning'),
     kpi('foot', 'Prochain match', nextMatch ? fmtDate(nextMatch.date) : '—', nextMatch ? `${esc(nextMatch.opponent)} · ${nextMatch.time}` : 'aucun match prévu', 'calendar'),
     kpi('open', 'Prochain dimanche ouvert', nextOpen ? fmtDate(nextOpen.date) : '—', nextOpen ? esc(nextOpen.label) : 'aucun prévu', 'calendar'),
-    kpi('abs', 'Absents ce mois', absentPeople(v, 'ALL'), `${absentPeople(v, 'MALADIE')} en maladie · ${absentPeople(v, 'FORMATION')} en formation · ${absentPeople(v, 'CONGE')} en congé`, 'sick'),
+    kpi('abs', 'Absents ce mois', absentPeople(v, 'ALL'), `${absentPeople(v, 'MALADIE')} en maladie, ${absentPeople(v, "FORMATION")} en formation, ${absentPeople(v, "CONGE")} en congé`, 'sick'),
     kpi('stud', 'Étudiants ce mois', students, 'jours-étudiant prévus', 'students'),
   ].join('');
   // Aujourd'hui, ou le premier jour ouvert du mois affiché si on regarde un autre mois.
@@ -1016,7 +1111,7 @@ function notifOpen(n) {
 }
 function renderBellPanel() {
   $('#bellPanel').innerHTML = '<div class="bell-head">Notifications</div>' + (bellList.length ? bellList.map((x, i) => `<div class="bell-item ${x.read_at ? '' : 'new'} ${notifTarget(x) ? 'link' : ''}" ${notifTarget(x) ? `data-bi="${i}" role="button" tabindex="0"` : ''}>
-      <b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body).replace(/\n/g, '<br>')}</p>` : ''}<small>${hrWhen(x.created_at)}${notifTarget(x) ? ' · <span class="bell-go">Voir ›</span>' : ''}</small></div>`).join('')
+      <b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body).replace(/\n/g, '<br>')}</p>` : ''}<small>${hrWhen(x.created_at)}${notifTarget(x) ? '<span class="bell-go">Voir</span>' : ''}</small></div>`).join('')
     : '<div class="bell-empty">🔔<p>Rien de neuf pour le moment.</p></div>');
 }
 $('#bellBtn').onclick = async e => {
@@ -5048,7 +5143,7 @@ async function loadMeNewsNow() {
 }
 function meNewsBanner() {
   const un = (meNews || []).filter(n => !n.readAt); if (!un.length) return '';
-  return `<button class="card me-news-banner ${un.some(n => n.important) ? 'imp' : ''}" data-me-go="news"><span>📣</span><div><b>${un.length > 1 ? un.length + ' nouvelles annonces' : esc(un[0].title)}</b><small>${un.length > 1 ? un.map(n => esc(n.title)).slice(0, 3).join(' · ') : 'Appuie pour la lire'}</small></div><span class="me-news-go">Lire ›</span></button>`;
+  return `<button class="card me-news-banner ${un.some(n => n.important) ? 'imp' : ''}" data-me-go="news"><span>📣</span><div><b>${un.length > 1 ? un.length + ' nouvelles annonces' : esc(un[0].title)}</b><small>${un.length > 1 ? un.map(n => esc(n.title)).slice(0, 3).join(' · ') : 'Appuie pour la lire'}</small></div><span class="me-news-go">Lire</span></button>`;
 }
 function meNewsHtml() {
   if (!meNews) { loadMeNews(); return meSkeleton(2); }
@@ -5157,7 +5252,7 @@ async function loadMeDocsNow() {
 }
 function meDocsBanner() {
   const todo = (meDocs || []).filter(d => !d.approvedAt); if (!todo.length) return '';
-  return `<button class="card me-news-banner imp" data-me-go="docs"><span>📄</span><div><b>${todo.length > 1 ? todo.length + ' documents à lire et approuver' : 'À lire et approuver : ' + esc(todo[0].title)}</b><small>${todo.length > 1 ? todo.map(d => esc(d.title)).slice(0, 3).join(' · ') : 'Appuie pour l\'ouvrir'}</small></div><span class="me-news-go">Ouvrir ›</span></button>`;
+  return `<button class="card me-news-banner imp" data-me-go="docs"><span>📄</span><div><b>${todo.length > 1 ? todo.length + ' documents à lire et approuver' : 'À lire et approuver : ' + esc(todo[0].title)}</b><small>${todo.length > 1 ? todo.map(d => esc(d.title)).slice(0, 3).join(' · ') : 'Appuie pour l\'ouvrir'}</small></div><span class="me-news-go">Ouvrir</span></button>`;
 }
 function meDocsHtml() {
   if (!meDocs) { loadMeDocs(); return meSkeleton(2); }

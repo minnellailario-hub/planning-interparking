@@ -1,165 +1,283 @@
-/* ===== Apparence « Site » : même direction artistique que le site vitrine (site-vente/) =====
+/* Hallmark · v2.0.0 · built: the project · redesign: full · scope: app · shape: app screen · theme: brand (Lintel : crème, encre, menthe) · genre: modern-minimal · type: Inter Tight seule, chiffres tabulaires · signature: l'horaire de la semaine */
+/* critique: outil de travail quotidien, sur ordinateur et téléphone ; priorité à la vitesse : une seule police, aucune animation décorative, surfaces plates à filets fins, la menthe réservée à l'action et à la sélection */
+/* waive 48: les couleurs des horaires (--s8, --s10…), des zones et des avatars viennent de style.css ; elles passent par des variables ici, et le mode sombre est fabriqué par scripts/dark-css.js */
+
+/* ===== Apparence « Lintel Pro » (refonte complète du 03/12/2026, faite avec le skill Hallmark) =====
    Active quand <html> a les classes theme-new ET theme-site (script du <head> de index.html).
-   Fond crème, cartes blanches très arrondies, noir profond, vert menthe ; titres en Urbanist, texte en Inter Tight,
-   petites étiquettes en Geist Mono ; boutons en pilule ; animations douces (les cartes montent à l'ouverture d'une page,
-   les éléments cliquables se soulèvent au survol). Le mode sombre est dans theme-dark.css (fabriqué par scripts/dark-css.js). */
-html.theme-new.theme-site {
-  --bg: #f6f6ee; --surface: #ffffff; --surface-2: #fafaf4; --text: #141713; --muted: #74786f; --line: #e8e7dc; --line-strong: #d6d5c8;
-  --accent: #0b6b47; --accent-soft: #e3fbef; --accent-ink: #ffffff; --danger: #c4320a; --danger-soft: #fff1e8;
-  --mint: #22e58a; --mint-hover: #1fd27f; --mint-ink: #141713;
-  --warn-bg: #fff6e0; --warn: #a65c00; --ok: #0b6b47; --ok-soft: #e3fbef;
-  --side: #f6f6ee; --side-2: #efeee4; --side-text: #3b3f3a; --side-muted: #9a9d93;
-  --ink: #141713; --ink-2: #3b3f3a;
-  --radius: 20px; --shadow: 0 1px 2px rgba(20, 23, 19, .04), 0 18px 40px -32px rgba(20, 40, 30, .28);
-  --ease: cubic-bezier(.22, 1, .36, 1);
-  --font: "Inter Tight", system-ui, "Segoe UI", sans-serif;
-  --title: "Urbanist", system-ui, sans-serif;
-  --mono: "Geist Mono", ui-monospace, monospace;
+   Le mode sombre est dans theme-dark.css (fabriqué par scripts/dark-css.js à partir de ce fichier et de style.css). */
+:root {
+  /* Palette de la marque Lintel : crème, encre, menthe. Jamais de blanc ni de noir purs. Échelle : rayons, ombres, durées. */
+  --lp-bg: #f4f4ec;
+  --lp-surface: #fdfdf8;
+  --lp-surface-2: #f8f8f1;
+  --lp-side: #efeee5;
+  --lp-side-2: #e7e6db;
+  --lp-text: #151814;
+  --lp-ink: #151814;
+  --lp-ink-2: #33372f;
+  --lp-muted: #62665d;
+  --lp-side-text: #33372f;
+  --lp-side-muted: #6c7066;
+  --lp-line: #e2e1d5;
+  --lp-line-strong: #cbcabb;
+  --lp-mint: #22e58a;
+  --lp-mint-hover: #1cd47d;
+  --lp-mint-press: #17bd6f;
+  --lp-mint-ink: #151814;
+  --lp-accent: #0b6b47;
+  --lp-accent-soft: #dcf7e8;
+  --lp-accent-ink: #151814;
+  --lp-danger: #b42d0c;
+  --lp-danger-soft: #fdeee6;
+  --lp-warn: #8f4f00;
+  --lp-warn-bg: #fdf3dc;
+  --lp-ok: #0b6b47;
+  --lp-ok-soft: #dcf7e8;
+  --lp-focus: #151814;
+  --lp-scrim: rgba(21, 24, 20, .42);
+  --lp-toast-bg: #1d211c;
+  --lp-toast-ink: #f4f4ec;
+  --lp-radius: 12px;
+  --lp-radius-sm: 8px;
+  --lp-radius-xs: 6px;
+  --lp-shadow: none;
+  --lp-shadow-pop: 0 12px 32px -12px rgba(21, 24, 20, .28);
+  --lp-dur-micro: .08s;
+  --lp-dur-short: .12s;
+  --lp-font: "Inter Tight", system-ui, "Segoe UI", Roboto, sans-serif;
 }
-html.theme-site body { font: 14.5px/1.55 var(--font); background: var(--bg); color: var(--text); }
-html.theme-site h1, html.theme-site h2, html.theme-site h3, html.theme-site h4 { font-family: var(--title); font-weight: 600; letter-spacing: -.025em; }
-html.theme-site ::selection { background: var(--mint); color: var(--ink); }
+html.theme-new.theme-site {
+  --bg: var(--lp-bg);
+  --surface: var(--lp-surface);
+  --surface-2: var(--lp-surface-2);
+  --side: var(--lp-side);
+  --side-2: var(--lp-side-2);
+  --text: var(--lp-text);
+  --ink: var(--lp-ink);
+  --ink-2: var(--lp-ink-2);
+  --muted: var(--lp-muted);
+  --side-text: var(--lp-side-text);
+  --side-muted: var(--lp-side-muted);
+  --line: var(--lp-line);
+  --line-strong: var(--lp-line-strong);
+  --mint: var(--lp-mint);
+  --mint-hover: var(--lp-mint-hover);
+  --mint-press: var(--lp-mint-press);
+  --mint-ink: var(--lp-mint-ink);
+  --accent: var(--lp-accent);
+  --accent-soft: var(--lp-accent-soft);
+  --accent-ink: var(--lp-accent-ink);
+  --danger: var(--lp-danger);
+  --danger-soft: var(--lp-danger-soft);
+  --warn: var(--lp-warn);
+  --warn-bg: var(--lp-warn-bg);
+  --ok: var(--lp-ok);
+  --ok-soft: var(--lp-ok-soft);
+  --focus: var(--lp-focus);
+  --scrim: var(--lp-scrim);
+  --toast-bg: var(--lp-toast-bg);
+  --toast-ink: var(--lp-toast-ink);
+  --radius: var(--lp-radius);
+  --radius-sm: var(--lp-radius-sm);
+  --radius-xs: var(--lp-radius-xs);
+  --shadow: var(--lp-shadow);
+  --shadow-pop: var(--lp-shadow-pop);
+  --dur-micro: var(--lp-dur-micro);
+  --dur-short: var(--lp-dur-short);
+  --font: var(--lp-font);
+  --title: var(--font);
+  --mono: var(--font);
+}
+html.theme-site, html.theme-site body { overflow-x: clip; }
+html.theme-site body { font: 400 15px/1.5 var(--font); background: var(--bg); color: var(--text); font-variant-numeric: tabular-nums; }
+html.theme-site h1, html.theme-site h2, html.theme-site h3, html.theme-site h4 { font-family: var(--font); font-weight: 600; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+html.theme-site ::selection { background: var(--accent-soft); color: var(--ink); }
 
-/* ----- Barre latérale : crème, menu en pilules, page active en noir avec l'icône menthe ----- */
-html.theme-site .sidebar { background: var(--bg); border-right: 1px solid var(--line); }
+/* Focus clavier : visible tout de suite, partout */
+html.theme-site :is(a, button, input, select, textarea, [tabindex], summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; transition: none; }
+
+/* ----- Barre latérale : second neutre, page active en surface claire ----- */
+html.theme-site .sidebar { background: var(--side); border-right: 1px solid var(--line); }
 html.theme-site .side-brand .logo { filter: brightness(0); }
-html.theme-site .side-sub { font: 500 10.5px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-html.theme-site .nav-label { font: 500 10.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--side-muted); padding: 20px 14px 8px; }
-html.theme-site .nav { background: transparent; border: 0; box-shadow: none; border-radius: 999px; padding: 9px 14px; color: var(--ink-2); font-weight: 500; transition: background .12s, color .12s; }
-html.theme-site .nav svg { color: var(--muted); transition: color .12s; }
-html.theme-site .nav:hover { background: rgba(20, 23, 19, .05); color: var(--ink); }
-html.theme-site .nav.on { background: var(--ink); color: #fff; font-weight: 600; }
-html.theme-site .nav.on svg { color: var(--mint); }
-html.theme-site .site-switch { background: rgba(20, 23, 19, .06); border-radius: 999px; }
-html.theme-site .site-switch button { border-radius: 999px; }
-html.theme-site .site-switch button.on { background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+html.theme-site .side-sub { font: 400 12.5px/1.4 var(--font); text-transform: none; letter-spacing: 0; color: var(--side-muted); }
+html.theme-site .nav-label { font: 500 12.5px/1.2 var(--font); text-transform: none; letter-spacing: 0; color: var(--side-muted); padding: 16px 12px 4px; }
+html.theme-site .nav { background: transparent; border: 0; box-shadow: none; border-radius: var(--radius-sm); padding: 8px 12px; min-height: 36px; color: var(--side-text); font-weight: 500; transition: background-color var(--dur-micro); transform: none; }
+html.theme-site .nav svg { color: var(--side-muted); }
+html.theme-site .nav:hover:not(.on) { background: var(--side-2); color: var(--ink); transform: none; box-shadow: none; }
+html.theme-site .nav.on, html.theme-site .nav.on:hover { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+html.theme-site .nav.on svg { color: var(--accent); }
+html.theme-site .nav-count { font-variant-numeric: tabular-nums; }
+html.theme-site .site-switch { background: var(--side-2); border-radius: var(--radius-sm); padding: 4px; }
+html.theme-site .site-switch button { border-radius: var(--radius-xs); border: 0; background: transparent; box-shadow: none; }
+html.theme-site .site-switch button.on { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 
-/* ----- En-tête : verre crème flou, grand titre ----- */
+/* ----- En-tête : plein, sans flou ----- */
 html.theme-site .topbar { background: var(--bg); border-bottom: 1px solid var(--line); }
-html.theme-site .page-title h1 { font-family: var(--title); font-size: 30px; font-weight: 600; letter-spacing: -.035em; line-height: 1.05; }
+html.theme-site .page-title h1 { font-size: 24px; font-weight: 600; letter-spacing: -.015em; line-height: 1.15; }
 html.theme-site .page-title p { color: var(--muted); font-size: 14px; }
 
-/* ----- Boutons : pilules ; le principal en menthe avec une ombre verte ; on se soulève au survol ----- */
-html.theme-site button, html.theme-site .btn { border-radius: 999px; padding: 9px 18px; font-weight: 500; color: var(--ink); border-color: var(--line-strong); background: #fff;
-  transition: transform .12s, box-shadow .12s, background .12s, border-color .12s; }
-html.theme-site button:hover:not(:disabled), html.theme-site .btn:hover { transform: translateY(-1px); background: #fff; border-color: #bdbcae; box-shadow: 0 8px 20px -14px rgba(0, 0, 0, .35); }
-html.theme-site button:active:not(:disabled) { transform: translateY(0) scale(.98); }
-html.theme-site button.primary, html.theme-site .btn.primary { background: var(--mint); border-color: var(--mint); color: var(--ink); font-weight: 600; box-shadow: 0 10px 26px -12px rgba(34, 229, 138, .75); }
-html.theme-site button.primary:hover:not(:disabled), html.theme-site .btn.primary:hover { background: var(--mint-hover); border-color: var(--mint-hover); box-shadow: 0 14px 30px -12px rgba(34, 229, 138, .85); }
+/* ----- Boutons : 36 px, un seul principal (menthe), jamais de mouvement ----- */
+html.theme-site button, html.theme-site .btn {
+  border-radius: var(--radius-sm); padding: 0 16px; min-height: 36px; font-weight: 500; color: var(--ink); border: 1px solid var(--line-strong); background: var(--surface);
+  box-shadow: none; transform: none; transition: background-color var(--dur-micro), border-color var(--dur-micro), color var(--dur-micro); }
+html.theme-site button:hover:not(:disabled), html.theme-site .btn:hover { background: var(--surface-2); border-color: var(--ink-2); transform: none; box-shadow: none; }
+html.theme-site button:active:not(:disabled), html.theme-site .btn:active { background: var(--side-2); transform: none; }
+html.theme-site button.primary, html.theme-site .btn.primary { background: var(--mint); border-color: var(--mint); color: var(--mint-ink); font-weight: 600; box-shadow: none; }
+html.theme-site button.primary:hover:not(:disabled), html.theme-site .btn.primary:hover { background: var(--mint-hover); border-color: var(--mint-hover); box-shadow: none; }
+html.theme-site button.primary:active:not(:disabled) { background: var(--mint-press); border-color: var(--mint-press); }
 html.theme-site button.ghost { background: transparent; border-color: transparent; box-shadow: none; }
-html.theme-site button.ghost:hover:not(:disabled) { background: rgba(20, 23, 19, .05); border-color: transparent; box-shadow: none; }
-html.theme-site button.danger { color: var(--danger); border-color: #f3c9b5; }
-html.theme-site .icon-btn { border-radius: 999px; border: 0; background: transparent; box-shadow: none; }
-html.theme-site .icon-btn:hover:not(:disabled) { background: rgba(20, 23, 19, .06); box-shadow: none; }
-html.theme-site .dark-btn, html.theme-site .bell-btn { border-radius: 999px; }
-html.theme-site .nav, html.theme-site .nav:hover:not(:disabled) { transform: none; box-shadow: none; border-color: transparent; }
-html.theme-site .nav:hover:not(.on) { background: rgba(20, 23, 19, .05); }
-html.theme-site .nav.on:hover { background: var(--ink); }
+html.theme-site button.ghost:hover:not(:disabled) { background: var(--side-2); border-color: transparent; }
+html.theme-site button.danger { color: var(--danger); border-color: var(--line-strong); }
+html.theme-site button.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+/* Désactivé : fond, texte et curseur changent (pas seulement la transparence) */
+html.theme-site button:disabled, html.theme-site .btn[aria-disabled="true"] { opacity: 1; background: var(--surface-2); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+html.theme-site button.primary:disabled { background: var(--side-2); border-color: var(--side-2); color: var(--muted); }
+html.theme-site .icon-btn, html.theme-site .dark-btn, html.theme-site .bell-btn { border-radius: var(--radius-sm); }
+html.theme-site .icon-btn { border: 0; background: transparent; box-shadow: none; }
+html.theme-site .icon-btn:hover:not(:disabled) { background: var(--side-2); }
 
 /* ----- Champs ----- */
-html.theme-site input, html.theme-site select, html.theme-site textarea { border-radius: 12px; border-color: var(--line-strong); background: #fff; font-family: var(--font); box-shadow: none; transition: border-color .12s, box-shadow .12s; }
-html.theme-site input:focus, html.theme-site select:focus, html.theme-site textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+html.theme-site input, html.theme-site select, html.theme-site textarea { border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-family: var(--font); box-shadow: none; min-height: 36px; transition: border-color var(--dur-micro); }
+html.theme-site textarea { min-height: 0; }
+html.theme-site input:hover, html.theme-site select:hover, html.theme-site textarea:hover { border-color: var(--ink-2); }
+html.theme-site input:focus, html.theme-site select:focus, html.theme-site textarea:focus { outline: 2px solid var(--focus); outline-offset: 1px; border-color: var(--ink); box-shadow: none; }
+html.theme-site input[type="checkbox"], html.theme-site input[type="radio"] { min-height: 0; accent-color: var(--accent); }
+html.theme-site ::placeholder { color: var(--muted); opacity: 1; }
 
-/* ----- Cartes : blanches, très arrondies, ombre douce ----- */
-html.theme-site .card, html.theme-site .kpi, html.theme-site .daycard { border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow); }
-html.theme-site .card h3 { font-family: var(--title); font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
-html.theme-site .kpi-label, html.theme-site .stats th, html.theme-site .list th { font: 500 10.5px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
-html.theme-site .kpi-value { font-family: var(--title); font-weight: 600; letter-spacing: -.04em; }
-/* Éléments cliquables (raccourcis, cartes RH, cartes de stats…) : ils se soulèvent au survol */
-html.theme-site .q, html.theme-site .hrx-card, html.theme-site .kpi[data-go], html.theme-site .znow-person, html.theme-site .pay-steps li, html.theme-site .ag-item {
-  transition: box-shadow .15s, border-color .15s; }
-html.theme-site .q:hover, html.theme-site .hrx-card:hover, html.theme-site .kpi[data-go]:hover { box-shadow: 0 30px 50px -36px rgba(0, 0, 0, .35); border-color: #d9d8cb; }
+/* ----- Surfaces : plates, filet fin, pas d'ombre, une seule couche (jamais une carte dans une carte) ----- */
+html.theme-site .card, html.theme-site .daycard { border-radius: var(--radius); border: 1px solid var(--line); box-shadow: none; background: var(--surface); }
+html.theme-site .card .card, html.theme-site .card .daycard { border: 0; padding: 0; background: transparent; border-radius: 0; }
+html.theme-site .card .no-bordet-card { border: 0; padding: 0; background: transparent; }
+html.theme-site .card h3 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+html.theme-site .daycard.today { border-color: var(--ink-2); box-shadow: none; }
+html.theme-site .daycard.bad { border-left: 1px solid var(--danger); border-color: var(--danger); }
+
+/* ----- Tableau de bord : une rangée de chiffres dans une seule surface, séparés par des filets ----- */
+html.theme-site .kpis { gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: clip; grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr)); }
+html.theme-site .kpi, html.theme-site .kpi:hover { border: 0; border-radius: 0; box-shadow: none; background: transparent; box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); padding: 16px 20px; min-height: 0; }
+html.theme-site .kpi[data-go]:hover { background: var(--surface-2); }
+html.theme-site .kpi-label { font: 500 13px/1.3 var(--font); text-transform: none; letter-spacing: 0; color: var(--muted); }
+html.theme-site .kpi-value { font: 600 28px/1.15 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+html.theme-site .kpi-sub { font-size: 13px; color: var(--muted); }
+
+/* ----- Cartes cliquables (raccourcis, RH, stats) : jamais de soulèvement, seulement le fond qui change ----- */
+html.theme-site .q, html.theme-site .hrx-card, html.theme-site .znow-person, html.theme-site .pay-steps li, html.theme-site .ag-item { transition: background-color var(--dur-micro), border-color var(--dur-micro); box-shadow: none; transform: none; }
+html.theme-site .q:hover, html.theme-site .hrx-card:hover { box-shadow: none; transform: none; border-color: var(--ink-2); background: var(--surface-2); }
 html.theme-site .hrx-card { border-radius: var(--radius); }
 
-/* ----- Sélecteurs (mois, vues, onglets) : pilules ----- */
-html.theme-site .monthnav, html.theme-site .weeknav { border-radius: 999px; background: #fff; border: 1px solid var(--line-strong); box-shadow: none; }
-html.theme-site .monthnav h2 { font-family: var(--title); font-weight: 600; }
-html.theme-site .viewswitch, html.theme-site .me-scope { border-radius: 999px; background: rgba(20, 23, 19, .05); border: 0; padding: 3px; }
-html.theme-site .viewswitch button, html.theme-site .me-scope button { border-radius: 999px; transition: background .12s, color .12s; }
-html.theme-site .viewswitch button:hover:not(:disabled) { transform: none; box-shadow: none; background: rgba(255, 255, 255, .6); }
-html.theme-site .viewswitch button.on { background: var(--ink); color: #fff; box-shadow: none; }
+/* ----- Sélecteurs (mois, vues, onglets) ----- */
+html.theme-site .monthnav, html.theme-site .weeknav { border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: none; }
+html.theme-site .monthnav h2 { font-weight: 600; }
+html.theme-site .viewswitch, html.theme-site .me-scope { border-radius: var(--radius-sm); background: var(--side-2); border: 0; padding: 4px; }
+html.theme-site .viewswitch button, html.theme-site .me-scope button { border-radius: var(--radius-xs); border: 0; background: transparent; min-height: 32px; box-shadow: none; }
+html.theme-site .viewswitch button:hover:not(:disabled), html.theme-site .me-scope button:hover:not(:disabled) { background: var(--surface-2); }
+html.theme-site .viewswitch button.on, html.theme-site .me-scope button.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line-strong); }
 
-/* ----- Étiquettes, pastilles, petits textes en Geist Mono ----- */
-html.theme-site .chip, html.theme-site .badge, html.theme-site .tag { border-radius: 999px; }
-html.theme-site .card-head .chip, html.theme-site .pub-bar .chip { font: 500 10.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 6px 10px; }
-html.theme-site .hint, html.theme-site .muted.small { font-size: 12.5px; }
+/* ----- Étiquettes, pastilles, têtes de tableau : la police du texte, un cran plus petite, sans majuscules espacées ----- */
+html.theme-site .chip, html.theme-site .badge, html.theme-site .tag { border-radius: var(--radius-xs); }
+html.theme-site .card-head .chip, html.theme-site .pub-bar .chip { font: 500 12.5px/1 var(--font); text-transform: none; letter-spacing: 0; padding: 4px 8px; }
+html.theme-site .stats th, html.theme-site .list th, html.theme-site table th { font-family: var(--font); text-transform: none; letter-spacing: 0; }
+html.theme-site :is(.hrx-month, .ag-preview span, .ag-date, .ag-day, .me-wsep, .mc-label) { text-transform: none; letter-spacing: 0; font-family: var(--font); }
+html.theme-site .hint, html.theme-site .muted.small { font-size: 13px; }
+html.theme-site .muted { color: var(--muted); }
 
-/* ----- Horaire ----- */
-html.theme-site #tableView { border-radius: var(--radius); }
-html.theme-site :is(#grid, .me-grid) thead th { background: #fff; }
-html.theme-site :is(#grid, .me-grid) thead th .d { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; }
+/* ----- Horaire : le tableau est l'objet principal de l'outil ----- */
+html.theme-site #tableView { border-radius: var(--radius); border: 1px solid var(--line); box-shadow: none; }
+html.theme-site :is(#grid, .me-grid) thead th { background: var(--surface); }
+html.theme-site :is(#grid, .me-grid) thead th .d { font: 500 12px/1.2 var(--font); text-transform: none; letter-spacing: 0; color: var(--muted); }
 html.theme-site :is(#grid, .me-grid) thead th.today .n { background: var(--ink); color: var(--mint); }
-html.theme-site :is(#grid, .me-grid) th.name, html.theme-site :is(#grid, .me-grid) td.name { background: #fff; }
-html.theme-site :is(#grid, .me-grid) td.cell span { border-radius: 10px; }
-html.theme-site :is(#grid, .me-grid) td.cell:hover { box-shadow: inset 0 0 0 2px var(--mint); }
+html.theme-site :is(#grid, .me-grid) th.name, html.theme-site :is(#grid, .me-grid) td.name { background: var(--surface); }
+html.theme-site :is(#grid, .me-grid) td.cell span { border-radius: var(--radius-xs); }
+html.theme-site :is(#grid, .me-grid) td.cell:hover { box-shadow: inset 0 0 0 2px var(--ink-2); }
 html.theme-site :is(#grid, .me-grid) tr.chef td { background: var(--surface-2); }
-html.theme-site .av { font-family: var(--title); font-weight: 700; }
+/* Vue Semaine : l'horaire n'est jamais coupé (« 11:0… ») : il passe sur deux lignes s'il manque de place */
+html.theme-site :is(#grid, .me-grid).week td.cell span { margin: 4px; padding: 4px 8px; }
+html.theme-site :is(#grid, .me-grid).week td.cell span .t { white-space: normal; overflow: visible; text-overflow: clip; font-size: 12.5px; line-height: 1.25; }
+html.theme-site .av { font-family: var(--font); font-weight: 600; }
 
-/* ----- Petits messages, fenêtres, menu d'une case ----- */
-html.theme-site .toast { background: var(--ink); color: #fff; border-radius: 999px; padding: 12px 20px 12px 16px; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .45); }
-html.theme-site .toast::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(34, 229, 138, .2); margin-right: 10px; vertical-align: middle; }
-html.theme-site .toast:not([hidden]) { animation: siteToast .18s ease-out both; }
-@keyframes siteToast { from { opacity: 0; transform: translate(-50%, 14px) scale(.96); } }
-html.theme-site dialog { border-radius: 24px; border: 1px solid var(--line); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .35); }
-html.theme-site dialog[open] { animation: siteDialog .14s ease-out both; }
-@keyframes siteDialog { from { opacity: 0; transform: translateY(18px) scale(.97); } }
-html.theme-site .popover { border-radius: 16px; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .35); animation: siteDialog .14s ease-out both; }
-html.theme-site .popover button { border-radius: 10px; }
+/* ----- Petits messages, fenêtres, menu d'une case : apparition courte, sans mouvement ----- */
+html.theme-site .toast { background: var(--toast-bg); color: var(--toast-ink); border-radius: var(--radius-sm); padding: 12px 16px; box-shadow: var(--shadow-pop); }
+html.theme-site .toast::before { content: none; }
+html.theme-site .toast:not([hidden]) { animation: lpFade var(--dur-short) ease-out both; }
+html.theme-site dialog { border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow-pop); background: var(--surface); }
+html.theme-site dialog::backdrop { background: var(--scrim); backdrop-filter: none; }
+html.theme-site dialog[open] { animation: lpFade var(--dur-short) ease-out both; }
+html.theme-site .popover { border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow-pop); animation: lpFade var(--dur-micro) ease-out both; }
+html.theme-site .popover button { border-radius: var(--radius-xs); }
+html.theme-site .bell-panel { border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow-pop); }
+@keyframes lpFade { from { opacity: 0; } }
 
-/* ----- Connexion ----- */
-html.theme-site .login { background: radial-gradient(600px 380px at 78% 20%, rgba(34, 229, 138, .18), transparent 70%), radial-gradient(500px 300px at 10% 70%, rgba(34, 229, 138, .08), transparent 70%), var(--bg); }
-html.theme-site .login-card { border-radius: 26px; box-shadow: 0 50px 100px -40px rgba(20, 40, 30, .35); animation: siteDialog .2s ease-out both; }
-html.theme-site .login-card h2 { font-family: var(--title); font-size: 26px; letter-spacing: -.03em; }
+/* ----- Connexion : fond uni, carte simple ----- */
+html.theme-site .login { background: var(--bg); }
+html.theme-site .login-card { border-radius: 16px; border: 1px solid var(--line); box-shadow: none; }
+html.theme-site .login-card h2 { font-size: 24px; letter-spacing: -.015em; }
 
-/* ----- Animations à l'ouverture d'une page : le titre puis les cartes montent l'une après l'autre ----- */
-html.theme-site .page:not([hidden]) > * { animation: sitePage .16s ease-out both; }
-
-
-@keyframes siteRise { from { opacity: 0; transform: translateY(18px); } }
-/* Pastille « en direct » (créneau en cours, aujourd'hui) qui respire, comme sur le site */
-html.theme-site .me-path li.now { animation: sitePulse 2.4s ease-in-out infinite; }
-@keyframes sitePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(34, 229, 138, .45); } 50% { box-shadow: 0 0 0 8px rgba(34, 229, 138, 0); } }
+/* ----- Pages : affichées tout de suite, sans fondu ni cascade (vitesse) ----- */
+html.theme-site .page:not([hidden]) > * { animation: none; }
+html.theme-site .me-path li.now { animation: none; box-shadow: 0 0 0 2px var(--mint); }
 
 /* Moins d'animations si l'appareil le demande */
 @media (prefers-reduced-motion: reduce) {
-  html.theme-site *, html.theme-site *::before, html.theme-site *::after { animation: none !important; transition: none !important; }
+  html.theme-site *, html.theme-site *::before, html.theme-site *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-/* Impression : sobre */
 @media print { html.theme-site .page > * { animation: none !important; } }
 
 /* ===== Téléphone ===== */
 @media (max-width: 700px) {
-  /* Boutons ronds de l'en-tête (lune, cloche) : l'icône prend toute la place */
   html.theme-site .dark-btn, html.theme-site .bell-btn { padding: 0; width: 40px; height: 40px; flex: 0 0 40px; }
-  html.theme-site .page-title h1 { font-size: 26px; }
-  /* Onglets (Horaire fixe, Zones, RH…) : une seule ligne qui défile avec le doigt, jamais de texte coupé */
+  html.theme-site .page-title h1 { font-size: 22px; }
+  html.theme-site button, html.theme-site .btn { min-height: 40px; }
+  /* Onglets : une seule ligne qui défile avec le doigt, jamais de texte coupé */
   html.theme-site .viewswitch { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   html.theme-site .viewswitch::-webkit-scrollbar { display: none; }
-  html.theme-site .viewswitch button { flex: 0 0 auto; white-space: nowrap; padding: 8px 14px; }
+  html.theme-site .viewswitch button { flex: 0 0 auto; white-space: nowrap; padding: 0 16px; }
+  html.theme-site .kpis { grid-template-columns: 1fr 1fr; }
+  html.theme-site .kpi-value { font-size: 22px; }
   /* Horaire, vue Semaine : les 7 jours tiennent dans l'écran (prénom, horaire court, codes courts) */
-  html.theme-site #tableView { overflow-x: hidden; }
+  html.theme-site #tableView { overflow-x: clip; }
   html.theme-site :is(#grid, .me-grid).week { table-layout: fixed; width: 100%; }
-  html.theme-site :is(#grid, .me-grid).week th.name, html.theme-site :is(#grid, .me-grid).week td.name { width: 64px; min-width: 0; padding: 6px 4px 6px 8px; }
+  html.theme-site :is(#grid, .me-grid).week th.name, html.theme-site :is(#grid, .me-grid).week td.name { width: 64px; min-width: 0; padding: 4px 4px 4px 8px; }
   html.theme-site :is(#grid, .me-grid).week td.name .namebox > span { font-size: 12px; line-height: 1.2; word-break: break-word; }
   html.theme-site :is(#grid, .me-grid).week td.name small, html.theme-site :is(#grid, .me-grid) .edit-emp, html.theme-site :is(#grid, .me-grid) .edit-chef { display: none !important; }
-  html.theme-site :is(#grid, .me-grid).week thead th { padding: 6px 0; font-size: 11px; }
-  html.theme-site :is(#grid, .me-grid).week thead th .d { display: block; font-size: 9px; }
+  html.theme-site :is(#grid, .me-grid).week thead th { padding: 4px 0; font-size: 11px; }
+  html.theme-site :is(#grid, .me-grid).week thead th .d { display: block; font-size: 10.5px; }
   html.theme-site :is(#grid, .me-grid).week thead th .n { font-size: 12px; }
-  html.theme-site :is(#grid, .me-grid).week thead th .o, html.theme-site :is(#grid, .me-grid).week thead th .f, html.theme-site :is(#grid, .me-grid).week thead th .m { display: block; font-size: 8.5px; }
+  html.theme-site :is(#grid, .me-grid).week thead th .o, html.theme-site :is(#grid, .me-grid).week thead th .f, html.theme-site :is(#grid, .me-grid).week thead th .m { display: block; font-size: 9.5px; }
   html.theme-site :is(#grid, .me-grid).week td.cell { height: 40px; padding: 0; }
-  html.theme-site :is(#grid, .me-grid).week td.cell span { margin: 2px; padding: 6px 0; text-align: center; border-radius: 8px; }
-  html.theme-site :is(#grid, .me-grid).week td.cell span .t { font-size: 10.5px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  html.theme-site :is(#grid, .me-grid).week td.cell span { margin: 2px; padding: 4px 0; text-align: center; border-radius: var(--radius-xs); }
+  html.theme-site :is(#grid, .me-grid).week td.cell span .t { font-size: 10.5px; letter-spacing: -.01em; white-space: nowrap; overflow: clip; text-overflow: clip; }
   html.theme-site :is(#grid, .me-grid).week td.cell span .dur { display: none; }
   html.theme-site :is(#grid, .me-grid).week td.cell span.c-REPOS, html.theme-site :is(#grid, .me-grid).week td.cell span.c-WE, html.theme-site :is(#grid, .me-grid).week td.cell span.c-NONE { font-size: 10.5px; }
-  html.theme-site :is(#grid, .me-grid).week td.cell:hover span { transform: none; }
-  html.theme-site :is(#grid, .me-grid).week tr.sum td { font-size: 10.5px; padding: 6px 0; }
+  html.theme-site :is(#grid, .me-grid).week tr.sum td { font-size: 10.5px; padding: 4px 0; }
   html.theme-site :is(#grid, .me-grid) tr.addrow { display: none; }
-  html.theme-site :is(#grid, .me-grid).week .add-emp { font-size: 11px; padding: 6px 8px; white-space: normal; }
+  html.theme-site :is(#grid, .me-grid).week .add-emp { font-size: 11px; padding: 4px 8px; white-space: normal; }
   html.theme-site .weeknav span { font-size: 12.5px; }
-  /* Tableaux des zones et de l'horaire fixe : première colonne étroite et collée à gauche pendant qu'on fait défiler */
-  html.theme-site .ztable th.name, html.theme-site .ztable td.name { min-width: 84px; width: 84px; padding: 6px 8px; font-size: 12px; position: sticky; left: 0; z-index: 2; background: var(--surface); }
+  html.theme-site .ztable th.name, html.theme-site .ztable td.name { min-width: 84px; width: 84px; padding: 4px 8px; font-size: 12px; position: sticky; left: 0; z-index: 2; background: var(--surface); }
   html.theme-site .ztable td.zcell, html.theme-site .ztable th:not(.name) { min-width: 78px; }
 }
 
-/* Vitesse (02/12/2026) : ouverture de page en fondu très court, sans cascade ; pas de flou sous la barre du haut. */
-@keyframes sitePage { from { opacity: 0; } }
+/* ----- Mon espace : raccourcis en liste dense (une surface, une ligne par raccourci) au lieu d'une grille de cartes ----- */
+html.theme-site .me-tiles { gap: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: clip; }
+html.theme-site body button.me-tile, html.theme-site button.me-tile { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "ic t big" "ic s big"; column-gap: 12px; row-gap: 0; align-items: center;
+  min-height: 60px; padding: 12px 16px; border: 0; border-radius: 0; background: transparent; box-shadow: 0 -1px 0 var(--line), -1px 0 0 var(--line); text-align: left; }
+html.theme-site button.me-tile:hover:not(:disabled) { background: var(--surface-2); border: 0; }
+html.theme-site .me-tile-ic { grid-area: ic; margin: 0; font-size: 20px; color: var(--ink-2); display: flex; }
+html.theme-site .me-tile b { grid-area: t; font-size: 15px; font-weight: 600; }
+html.theme-site .me-tile small { grid-area: s; font-size: 13px; color: var(--muted); }
+html.theme-site .me-tile-big { grid-area: big; margin: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
+html.theme-site .me-hero { border-radius: var(--radius); }
+
+
+/* ----- Téléphone : titre, lune et cloche sur une seule ligne ----- */
+@media (max-width: 700px) {
+  html.theme-site .topbar { flex-wrap: nowrap; }
+  html.theme-site .topbar .page-title { flex: 1 1 0; min-width: 0; }
+  html.theme-site .topbar .page-title h1 { white-space: nowrap; overflow: clip; text-overflow: ellipsis; }
+  html.theme-site .topbar .bell-wrap { flex: none; }
+  html.theme-site body[data-page="dashboard"] .topbar, html.theme-site body[data-page="planning"] .topbar, html.theme-site body[data-page="stats"] .topbar, html.theme-site body[data-page="salaires"] .topbar { flex-wrap: wrap; }
+  html.theme-site button.me-tile { min-height: 56px; }
+}
+html.theme-site :is(.av, .hrx-av, .me-av)[class] { background: var(--side-2); color: var(--ink-2); }
+
+/* ----- Zones : « Toutes les zones » en fond uni (plus de rayures multicolores) ; chaque zone garde sa couleur pour se repérer ----- */
+html.theme-site .z-T { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }

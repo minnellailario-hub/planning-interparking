@@ -35,7 +35,7 @@ html.theme-new .sidebar { background: #fff; border-right: 1px solid var(--line);
 html.theme-new .side-brand { border-bottom: 0; padding: 4px 10px 18px; }
 html.theme-new .side-brand .logo { filter: brightness(0) saturate(100%) invert(10%) sepia(25%) saturate(1800%) hue-rotate(195deg); height: 22px; }
 html.theme-new .side-sub { color: var(--muted); }
-html.theme-new .nav-label { color: var(--side-muted); font-size: 11px; letter-spacing: .06em; padding: 18px 12px 6px; }
+html.theme-new .nav-label { color: var(--side-muted); font-size: 11px;  padding: 18px 12px 6px; }
 html.theme-new .nav { color: #344054; border-radius: 8px; padding: 8px 12px; font-weight: 500; box-shadow: none; }
 html.theme-new .nav svg { color: #667085; stroke-width: 1.7; }
 html.theme-new .nav:hover { background: var(--surface-2); color: var(--text); }
@@ -76,7 +76,7 @@ html.theme-new #tableView { border-radius: var(--radius); }
 html.theme-new :is(#grid, .me-grid) { font-size: 12px; }
 html.theme-new :is(#grid, .me-grid) th, html.theme-new :is(#grid, .me-grid) td { border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 html.theme-new :is(#grid, .me-grid) thead th { background: #fff; color: var(--text); font-weight: 600; padding: 10px 4px; }
-html.theme-new :is(#grid, .me-grid) thead th .d { display: inline; color: var(--muted); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .03em; }
+html.theme-new :is(#grid, .me-grid) thead th .d { display: inline; color: var(--muted); font-size: 11px; font-weight: 500;   }
 html.theme-new :is(#grid, .me-grid) thead th.today .n { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; background: var(--mint); color: var(--mint-ink); }
 html.theme-new :is(#grid, .me-grid) th.name, html.theme-new :is(#grid, .me-grid) td.name { background: #fff; border-left: 0; }
 html.theme-new :is(#grid, .me-grid) td.closed, html.theme-new :is(#grid, .me-grid) th.closed { background: var(--surface-2); }
