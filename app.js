@@ -4130,6 +4130,77 @@ async function finishPunch() {
     myPunch = null;
   } catch (e) { punchSplash(false, 'Pointage pas enregistré', e.message); }
 }
+// Mon pointage : scanner le QR code de la tablette sans quitter l'outil (caméra du téléphone).
+// BarcodeDetector quand le navigateur l'a (Android, Chrome), sinon jsQR (iPhone), chargé seulement au premier scan.
+let scanStream = null, scanTimer = null;
+const loadJsQR = () => window.jsQR ? Promise.resolve() : new Promise((ok, ko) => {
+  const sc = document.createElement('script'); sc.src = 'vendor/jsQR.js'; sc.onload = ok;
+  sc.onerror = () => ko(new Error('Lecteur de QR code introuvable : vérifie la connexion.')); document.head.appendChild(sc);
+});
+function scanStop() {
+  clearTimeout(scanTimer); scanTimer = null;
+  if (scanStream) scanStream.getTracks().forEach(t => t.stop());
+  scanStream = null;
+  const d = $('#scanDlg'); if (d && d.open) d.close();
+}
+async function scanStart() {
+  let d = $('#scanDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'scanDlg'; d.className = 'scan-dlg';
+    d.innerHTML = `<h3>Scanner le QR code</h3><div class="scan-view"><video playsinline muted autoplay></video><i class="scan-frame"></i></div>
+      <p class="scan-msg"></p><div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="scanCancel">Annuler</button></div>`;
+    document.body.appendChild(d);
+    d.querySelector('#scanCancel').onclick = scanStop;
+    d.addEventListener('close', () => { if (scanStream) scanStop(); });
+  }
+  const msg = t => { d.querySelector('.scan-msg').textContent = t; };
+  msg('Vise le QR code de la tablette du local.');
+  d.showModal();
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('pas de caméra'), { name: 'NoCam' });
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  } catch (e) {
+    msg(e.name === 'NotAllowedError' ? "L'appareil photo est bloqué pour ce site : autorise-le dans les réglages du navigateur, puis réessaie." : "Pas d'appareil photo disponible sur cet appareil.");
+    return;
+  }
+  if (!d.open) { scanStop(); return; }
+  const video = d.querySelector('video');
+  video.srcObject = scanStream; await video.play().catch(() => {});
+  let detector = null;
+  try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch {}
+  if (!detector) { try { await loadJsQR(); } catch (e) { msg(e.message); return; } }
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const tick = async () => {
+    if (!scanStream) return;
+    let text = null;
+    try {
+      if (video.readyState >= 2 && video.videoWidth) {
+        if (detector) { const r = await detector.detect(video); text = r[0] && r[0].rawValue; }
+        else {
+          const k = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+          canvas.width = Math.round(video.videoWidth * k); canvas.height = Math.round(video.videoHeight * k);
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const img = ctx.getImageData(0, 0, canvas.width, canvas.height), r = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
+          text = r && r.data;
+        }
+      }
+    } catch { /* image suivante */ }
+    if (!scanStream) return;
+    if (text) {
+      const m = String(text).match(/[#&?]pointer=([^&\s]+)/);
+      if (m) { scanStop(); scanPunch(decodeURIComponent(m[1])); return; }
+      msg("Ce n'est pas le QR code du pointage : vise celui de la tablette du local.");
+    }
+    scanTimer = setTimeout(tick, 150);
+  };
+  tick();
+}
+// Même chemin que le scan avec l'appareil photo du téléphone (#pointer=) : code vérifié, puis enregistré tout de suite.
+async function scanPunch(code) {
+  punchSplash(null, 'Pointage…', 'Un instant, on enregistre ton heure.');
+  if (await claimPunch(code)) await finishPunch();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-scan]')) scanStart(); });
 // Mon espace › Pointage : aujourd'hui et le mois.
 function mePunchHtml() {
   if (!myPunch) { getApi('/api/my-punches', { month: data.me.today.slice(0, 7) }).then(j => { myPunch = j; if (meTab === 'punch') renderMe(); }).catch(() => {}); return '<p class="muted">Chargement…</p>'; }
@@ -4137,8 +4208,9 @@ function mePunchHtml() {
   const last = today && today.punches[today.punches.length - 1];
   const line = p => `<span class="pu-a ${p.kind === 'in' ? 'ok' : 'out'}">${PU_KIND[p.kind]} ${p.time}</span>`;
   return `<div class="card pu-me"><h3>Aujourd'hui</h3>
+      <button class="primary pu-scan" data-scan>📷 Scanner le QR code</button>
       ${today ? `<div class="pu-line">${today.punches.map(line).join(' ')}</div>` : '<p class="muted">Pas encore pointé aujourd\'hui.</p>'}
-      <p class="hint">${last && last.kind === 'in' ? 'En partant, scanne à nouveau le QR code de la tablette pour ton départ.' : 'Pour pointer, scanne le QR code de la tablette du local avec l\'appareil photo de ton téléphone.'}</p></div>
+      <p class="hint">${last && last.kind === 'in' ? 'En partant, appuie à nouveau sur « Scanner le QR code » et vise la tablette pour ton départ.' : 'Pour pointer, appuie sur « Scanner le QR code » et vise la tablette du local (l\'appareil photo du téléphone marche aussi).'}</p></div>
     <div class="card"><h3>Ce mois-ci</h3>${myPunch.days.length ? `<ul class="me-hlist">${myPunch.days.map(d => `<li><span>${puDate(d.date)}</span><span class="pu-line">${d.punches.map(line).join(' ')}</span></li>`).join('')}</ul>` : '<p class="muted">Rien pour le moment.</p>'}</div>`;
 }
 
