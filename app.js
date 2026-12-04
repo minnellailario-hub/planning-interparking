@@ -1207,7 +1207,7 @@ function pushAskWanted() {
 function pushAskHtml() {
   const w = pushAskWanted(); if (!w) return '';
   return `<div class="card push-ask"><span class="push-ask-ic">🔔</span><div><b>${w === 'ios' ? 'Recevoir les alertes sur ton iPhone' : 'Recevoir les alertes sur ce téléphone ?'}</b>
-    <p class="muted">${w === 'ios' ? 'Ajoute d\'abord l\'outil à l\'écran d\'accueil (Partager › « Sur l\'écran d\'accueil »), puis ouvre-le depuis l\'icône.' : 'Horaire, demandes, échanges, annonces : l'alerte arrive tout de suite, même téléphone en veille.'}</p></div>
+    <p class="muted">${w === 'ios' ? 'Ajoute d\'abord l\'outil à l\'écran d\'accueil (Partager › « Sur l\'écran d\'accueil »), puis ouvre-le depuis l\'icône.' : 'Horaire, demandes, échanges, annonces : l\'alerte arrive tout de suite, même téléphone en veille.'}</p></div>
     <div class="push-ask-btns">${w === 'ios' ? '<button type="button" data-push-ask="how">Comment faire</button>' : '<button type="button" class="primary" data-push-ask="on">Activer</button>'}<button type="button" class="ghost" data-push-ask="later">Plus tard</button></div></div>`;
 }
 function pushRefreshAsk() {
