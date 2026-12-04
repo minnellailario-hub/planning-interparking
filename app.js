@@ -2572,22 +2572,27 @@ $('#zMe').addEventListener('change', e => {
 // ----- Carte des zones (onglet Maintenant) : plan simplifié du parking, une pastille par personne qui glisse
 // vers sa zone quand l'heure change (curseur des heures + ▶ lecture de la journée). Les pastilles restent dans
 // la page d'un rendu à l'autre, sinon elles ne pourraient pas glisser.
-// Emplacements sur le plan, en % (x, y, largeur, hauteur) : Zone 2 à gauche, Zone 1 à droite, Zone 3 en haut, bureau en bas.
+// Emplacements sur le plan, en % (x, y, largeur, hauteur) : Zone 1 à gauche, Zone 2 à droite, Zone 3 en haut, bureau en bas.
 const ZM_AREAS = {
-  Z2: { x: 2, y: 12, w: 25, h: 74 }, Z1: { x: 73, y: 12, w: 25, h: 74 }, Z3: { x: 30, y: 2, w: 40, h: 24 },
-  D: { x: 34, y: 72, w: 24, h: 25 }, P: { x: 60, y: 72, w: 11, h: 25 }, T: { x: 33, y: 33, w: 34, h: 30 },
+  Z1: { x: 2, y: 12, w: 25, h: 74 }, Z2: { x: 73, y: 12, w: 25, h: 74 }, Z3: { x: 30, y: 2, w: 40, h: 24 },
+  D: { x: 34, y: 72, w: 24, h: 25 }, P: { x: 60, y: 72, w: 11, h: 25 },
 };
+// Seul sur le terrain (« Toutes les zones ») : jamais dans la galerie (interdit) ; il fait la ronde sur la route
+// autour de la galerie, devant la Zone 1, la Zone 3 puis la Zone 2.
+const ZM_RONDE = [{ x: 29.4, y: 48 }, { x: 50, y: 29.2 }, { x: 70.6, y: 48 }];
+let zmStep = 0, zmPatrol = null;
+const zmRondeAt = i => { const p = ZM_RONDE[(zmStep + i) % ZM_RONDE.length]; return { x: p.x + (i % 2 ? 2.5 : 0) * (i ? 1 : 0), y: p.y + Math.floor(i / 2) * 6 }; };
 const ZM_IN = { x: 13, y: 94 }; // entrée : d'où arrivent et où repartent les pastilles
 const zmKey = raw => { const s = String(raw || '').replace(/\s/g, ''); return ['8-16', '10-18', '12-20', '11-19'].includes(s) ? s : /FOOT|⚽|16-00|15-23/.test(s) ? 'FOOT' : 'OTHER'; };
 function zmBase(z) {
   const a = (k, cls, title, sub) => { const r = ZM_AREAS[k]; return `<div class="zm-area ${cls}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>`; };
   return `<div class="zm-plan" role="img" aria-label="Plan du parking : où est chacun à l'heure choisie">
       <div class="zm-road"></div>
-      ${a('Z2', 'z-Z2', 'Zone 2', 'City-Crélan')}${a('Z1', 'z-Z1', 'Zone 1', 'Total-Delhaize')}${a('Z3', 'z-Z3', 'Zone 3', 'Toit & sous-terrain')}
+      ${a('Z1', 'z-Z1', 'Zone 1', 'Total-Delhaize')}${a('Z2', 'z-Z2', 'Zone 2', 'City-Crélan')}${a('Z3', 'z-Z3', 'Zone 3', 'Toit & sous-terrain')}
       <div class="zm-mall" style="left:30%;top:30%;width:40%;height:37%"><b>Westland Shopping</b><small>galerie</small></div>
       ${a('D', 'z-D', 'Dispatch', 'Bureau')}${a('P', 'zm-pause', '☕', 'Pause')}
       <div class="zm-gate" style="left:2%;top:89%"><span>↘ Entrée / sortie</span></div>
-      <div class="zm-alone" hidden><span>Seul sur le terrain : fait le tour des 3 zones</span></div>
+      <div class="zm-alone" hidden><span></span></div>
       <div class="zm-dots"></div>
     </div>
     <div class="zm-time">
@@ -2612,6 +2617,7 @@ function zmUpdate(wrap, z, k, pausedNow) {
   }
   const pos = new Map();
   for (const [g, list] of Object.entries(groups)) {
+    if (g === 'T') { list.forEach((p, i) => pos.set(p.id, zmRondeAt(i))); continue; }
     const r = ZM_AREAS[g], cols = g === 'P' ? 1 : r.w >= 30 ? 4 : 2, rows = Math.max(1, Math.ceil(list.length / cols));
     // Sous le titre de la zone : les petites zones (toit, bureau, pause) gardent leurs pastilles dans le bas.
     const small = r.h <= 30, top = g === 'P' ? r.y + 9 : small ? r.y + r.h * .42 : r.y + Math.min(11, r.h * .3), usable = r.y + r.h - top;
@@ -2627,7 +2633,9 @@ function zmUpdate(wrap, z, k, pausedNow) {
       el.style.left = ZM_IN.x + '%'; el.style.top = ZM_IN.y + '%'; dots.appendChild(el);
     }
     const at = pos.get(p.id), c = p.cells[k];
-    el.className = `zm-dot${p.id === me ? ' me' : ''}${at ? '' : ' gone'}${groups.P.includes(p) ? ' paused' : ''}`;
+    const ri = groups.T.indexOf(p);
+    el.className = `zm-dot${p.id === me ? ' me' : ''}${at ? '' : ' gone'}${groups.P.includes(p) ? ' paused' : ''}${ri >= 0 ? ' ronde' : ''}`;
+    if (ri >= 0) el.dataset.ri = ri; else delete el.dataset.ri;
     el.innerHTML = `<i class="c-${zmKey(p.raw || p.shift)}">${esc(initials(p.name))}</i><span>${p.id === me ? 'Toi' : esc(String(p.name).split(' ')[0])}</span>`;
     el.title = `${p.name} · ${p.raw || p.shift || ''}${c && c.code ? ' · ' + zoneName(c.code, z) : ''}`;
     el.setAttribute('aria-label', el.title);
@@ -2646,6 +2654,16 @@ function zmUpdate(wrap, z, k, pausedNow) {
     w.textContent = st === 'short' ? 'Pas assez de monde' : st === 'empty' ? 'Personne ici' : st === 'pauseonly' ? 'Vide pendant la pause' : '';
   });
   wrap.querySelector('.zm-alone').hidden = !groups.T.length;
+  wrap.querySelector('.zm-alone span').textContent = groups.T.length ? `${groups.T.map(p => String(p.name).split(' ')[0]).join(' et ')} : ronde des 3 zones (personne d'autre sur le terrain)` : '';
+  // La ronde avance toute seule (sauf si l'appareil demande moins d'animations).
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (groups.T.length && !calm && !zmPatrol) zmPatrol = setInterval(() => {
+    const live = document.querySelectorAll('#zMapWrap:not([hidden]) .zm-dot.ronde');
+    if (!live.length || document.body.dataset.page !== 'zones' || zTab !== 'now') { clearInterval(zmPatrol); zmPatrol = null; return; }
+    zmStep++;
+    live.forEach(el => { const at = zmRondeAt(Number(el.dataset.ri) || 0); el.style.left = at.x + '%'; el.style.top = at.y + '%'; });
+  }, 2600);
+  if (!groups.T.length && zmPatrol) { clearInterval(zmPatrol); zmPatrol = null; }
   wrap.classList.toggle('alone', !!groups.T.length);
   const range = wrap.querySelector('#zmRange'); if (Number(range.value) !== k) range.value = k;
   range.style.setProperty('--p', z.slots.length > 1 ? (k / (z.slots.length - 1) * 100) + '%' : '0%');
