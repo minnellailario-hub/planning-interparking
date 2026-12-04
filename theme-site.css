@@ -729,3 +729,61 @@ html.theme-site .zm-dot.ronde i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4p
 @media (max-width: 560px) { html.theme-site .zm-alone { max-width: 40%; } html.theme-site .zm-alone span { font-size: 10px; padding: 3px 6px; } }
 html.theme-site .zm-dot .zm-pt { font-style: normal; font-size: 10.5px; font-weight: 600; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--off); color: var(--ink-2); white-space: nowrap; }
 @media (max-width: 560px) { html.theme-site .zm-dot .zm-pt { font-size: 9.5px; line-height: 14px; padding: 0 4px; } }
+
+/* ----- Paramètres : rubriques à gauche, réglages à droite (comme les réglages d'une appli) -----
+   Chaque réglage sur une ligne : le nom et une phrase à gauche, le bouton ou le champ à droite. */
+html.theme-site .set-layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; max-width: 1180px; }
+html.theme-site .set-nav { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+html.theme-site button.set-tab { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-2); font-weight: 500; text-align: left; justify-content: flex-start; box-shadow: none; }
+html.theme-site button.set-tab:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
+html.theme-site button.set-tab.on, html.theme-site button.set-tab.on:hover { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+html.theme-site button.set-tab[hidden] { display: none; }
+html.theme-site .set-tab > svg:first-child { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html.theme-site .set-tab.on > svg:first-child { color: var(--accent); }
+html.theme-site .set-tab span { flex: 1 1 auto; min-width: 0; }
+html.theme-site .set-chev { display: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html.theme-site .set-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+html.theme-site .set-head h2 { margin: 0; font-size: 22px; }
+html.theme-site .set-head p { margin: 4px 0 0; }
+html.theme-site button.set-back { display: none; align-self: flex-start; margin: 0; padding: 0 8px; }
+html.theme-site #setLayout .set-off { display: none !important; }
+html.theme-site #setLayout .card { margin: 0; }
+/* Cartes d'origine (roulement, semaine du chef, outils du mois, espace) : titre et phrase à gauche, réglage à droite. */
+html.theme-site #setLayout .card:not(.set-rows):not(.set-wide) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; row-gap: 4px; align-items: center; }
+html.theme-site #setLayout .card:not(.set-rows):not(.set-wide) > h3 { grid-column: 1; margin: 0; font-size: 15px; }
+html.theme-site #setLayout .card:not(.set-rows):not(.set-wide) > p { grid-column: 1; margin: 0; }
+html.theme-site #setLayout .card:not(.set-rows):not(.set-wide) > .row { grid-column: 2; grid-row: 1 / span 3; margin: 0; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+html.theme-site #setLayout .card.set-wide > .card-head { margin: 0 0 4px; }
+html.theme-site #setLayout .card.set-wide h3 { font-size: 15px; margin: 0; }
+html.theme-site #setLayout .card.set-wide > p { margin: 0 0 12px; }
+/* Nouvelles rubriques : des lignes séparées par un filet. */
+html.theme-site .set-rows { display: flex; flex-direction: column; padding-top: 4px; padding-bottom: 4px; }
+html.theme-site .set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 0; border-top: 1px solid var(--line); }
+html.theme-site .set-row:first-child { border-top: 0; }
+html.theme-site .set-row[hidden] { display: none; }
+html.theme-site .set-row b { font-size: 15px; font-weight: 600; }
+html.theme-site .set-row p { margin: 2px 0 0; }
+html.theme-site .set-ctl { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
+html.theme-site .set-ctl input[type="number"] { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+html.theme-site .set-ctl input[type="password"] { width: 220px; }
+html.theme-site .set-theme { display: inline-flex; }
+html.theme-site .set-local { margin: 12px 0; }
+@media (max-width: 860px) {
+  html.theme-site .set-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  html.theme-site .set-nav { position: static; padding: 4px; }
+  html.theme-site .set-chev { display: block; }
+  html.theme-site button.set-tab.on:not(:hover) { background: transparent; font-weight: 500; }
+  html.theme-site .set-tab.on > svg:first-child { color: currentColor; }
+  html.theme-site .set-layout:not(.open) .set-body { display: none; }
+  html.theme-site .set-layout.open .set-nav { display: none; }
+  html.theme-site .set-layout.open button.set-back { display: inline-flex; }
+  html.theme-site #setLayout .card:not(.set-rows):not(.set-wide) { grid-template-columns: minmax(0, 1fr); }
+  html.theme-site #setLayout .card:not(.set-rows):not(.set-wide) > .row { grid-column: 1; grid-row: auto; justify-content: flex-start; margin-top: 8px; }
+  html.theme-site .set-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  html.theme-site .set-ctl { justify-content: flex-start; }
+  html.theme-site .set-ctl input[type="password"] { flex: 1 1 160px; width: auto; }
+}
+/* Historique : le titre et l'explication sont déjà en tête de la rubrique ; Sauvegardes : le titre aussi. */
+html.theme-site #setLayout [data-in="historique"] .card-head h3, html.theme-site #setLayout [data-in="historique"] > p, html.theme-site #setLayout [data-in="sauvegardes"] .card-head h3 { display: none; }
+html.theme-site #setLayout [data-in="historique"] .card-head, html.theme-site #setLayout [data-in="sauvegardes"] .card-head { justify-content: flex-end; }
+html.theme-site .set-row.set-save { border-top: 0; padding-top: 0; }

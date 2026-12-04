@@ -191,6 +191,7 @@ $('#darkBtn').onclick = () => {
   const on = document.documentElement.classList.toggle('dark');
   try { localStorage.setItem('dark', on ? '1' : '0'); } catch {}
   renderDarkBtn();
+  if (typeof renderModePick === 'function') renderModePick();
 };
 renderDarkBtn();
 
@@ -2092,12 +2093,82 @@ function renderSettings() {
   $('#refSat').value = c.rotation.refSaturday;
   $('#refGroup').innerHTML = c.rotation.groups.map((g, i) => `<option value="${i}" ${i === c.rotation.refGroup ? 'selected' : ''}>${g.map(name).join(' et ')}</option>`).join('');
   $('#chefName').textContent = c.chef.name;
+  setTimeout(renderSetValues);
   $('#chefWeek').innerHTML = data.view.chefWeekOptions.map(mo => {
     const fri = new Date(mo + 'T12:00:00'); fri.setDate(fri.getDate() + 4);
     return `<option value="${mo}" ${mo === data.view.chefWeek ? 'selected' : ''}>Du lundi ${fmtDate(mo)} au vendredi ${String(fri.getDate()).padStart(2, '0')}/${String(fri.getMonth() + 1).padStart(2, '0')}</option>`;
   }).join('');
 }
-$('#openSettings').onclick = () => $('#settingsDlg').showModal();
+// ----- Paramètres en rubriques (comme les réglages d'une appli) : la liste à gauche, la rubrique à droite ;
+// sur téléphone, la liste puis la rubrique en plein écran (« ‹ Paramètres » pour revenir). -----
+const SET_INFO = {
+  compte: ['Mon compte', 'Ton adresse, ton mot de passe et la déconnexion.'],
+  apparence: ['Apparence', 'Clair, sombre ou automatique, pour cet appareil.'],
+  planning: ['Planning', 'Le roulement des week-ends, la semaine du chef terrain et les outils du mois affiché.'],
+  chefs: ['Chef terrain & chef de parc', 'Leur nom, leur horaire et leurs jours de travail.'],
+  pointage: ['Pointage', 'Les seuils des alertes de retard, d\'oubli et d\'heures supplémentaires, et la tablette du local.'],
+  acces: ['Accès au planning', 'Qui peut voir ou modifier le planning, et l\'espace affiché.'],
+  historique: ['Historique', 'Les 12 dernières modifications de l\'horaire : reviens à l\'état d\'avant une étape.'],
+  sauvegardes: ['Sauvegardes', 'Les copies complètes du planning, faites chaque lundi à 3 h.'],
+};
+let setTab = (() => { try { return localStorage.getItem('setTab') || 'compte'; } catch { return 'compte'; } })();
+// Une rubrique s'affiche si au moins une de ses cartes est permise (rôle, site, mode en ligne).
+function setAvailable(k) {
+  return [...document.querySelectorAll(`#setLayout [data-in="${k}"]`)].some(c => {
+    const was = c.classList.contains('set-off'); c.classList.remove('set-off');
+    const ok = getComputedStyle(c).display !== 'none'; if (was) c.classList.add('set-off'); return ok;
+  });
+}
+function renderSetTab(open) {
+  const tabs = [...document.querySelectorAll('.set-tab')];
+  tabs.forEach(b => { b.hidden = !setAvailable(b.dataset.set); });
+  if (!setAvailable(setTab)) setTab = (tabs.find(b => !b.hidden) || { dataset: { set: 'compte' } }).dataset.set;
+  tabs.forEach(b => { const on = b.dataset.set === setTab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('#setLayout [data-in]').forEach(c => c.classList.toggle('set-off', c.dataset.in !== setTab));
+  const [t, sub] = SET_INFO[setTab] || ['', '']; $('#setTitle').textContent = t; $('#setSub').textContent = sub;
+  if (open !== undefined) $('#setLayout').classList.toggle('open', !!open);
+}
+// Thème : '0' clair, '1' sombre, 'auto' = comme l'appareil.
+const themeMode = () => { try { return localStorage.getItem('dark') || '0'; } catch { return '0'; } };
+function applyThemeMode(m) {
+  try { localStorage.setItem('dark', m); } catch {}
+  document.documentElement.classList.toggle('dark', m === '1' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches));
+  renderDarkBtn(); renderModePick();
+}
+function renderModePick() { document.querySelectorAll('.set-theme [data-mode]').forEach(b => { const on = b.dataset.mode === themeMode(); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themeMode() === 'auto') applyThemeMode('auto'); });
+function renderSetValues() {
+  if (!data) return;
+  const acc = data.account, cloud = acc.mode === 'cloud', c = data.config, ch = c.chef;
+  $('#setEmail').textContent = acc.email || (cloud ? '' : 'Version locale');
+  document.querySelectorAll('#setAccount .set-cloud').forEach(r => { r.hidden = !cloud; });
+  document.querySelector('#setAccount .set-local').hidden = cloud;
+  const days = (ch.days || [2, 3, 4, 5, 6]).map(d => DOW_SHORT[d].slice(0, 3).toLowerCase()).join(', ');
+  $('#setChefInfo').textContent = `${ch.name} · ${ch.shift} · ${days}${ch.monthlyWeek === false ? '' : ' · une semaine par mois du lundi au vendredi'}`;
+  $('#setParkInfo').textContent = c.parkChief && c.parkChief.name ? `${c.parkChief.name} · affiché en premier dans l'export Excel` : 'Pas encore renseigné';
+  const ps = { late: 5, forgot: 30, extra: 15, ...(c.punch || {}) };
+  if (document.activeElement && !/^set(Late|Forgot|Extra)$/.test(document.activeElement.id)) { $('#setLate').value = ps.late; $('#setForgot').value = ps.forgot; $('#setExtra').value = ps.extra; }
+  renderModePick();
+  renderSetTab();
+}
+$('#setLayout').addEventListener('click', async e => {
+  const t = e.target.closest('.set-tab');
+  if (t) { setTab = t.dataset.set; try { localStorage.setItem('setTab', setTab); } catch {} renderSetTab(true); window.scrollTo(0, 0); return; }
+  if (e.target.closest('.set-back')) { $('#setLayout').classList.remove('open'); window.scrollTo(0, 0); return; }
+  const m = e.target.closest('.set-theme [data-mode]'); if (m) return applyThemeMode(m.dataset.mode);
+  if (e.target.closest('.set-chef-edit')) return openChef();
+  if (e.target.closest('#setKiosk')) return $('#puKioskBtn').click();
+  if (e.target.closest('#setPassSave')) {
+    try { await authCall('/api/auth/password', { password: $('#setPass').value }); $('#setPass').value = ''; toast('Mot de passe changé'); } catch (err) { toast(err.message); }
+    return;
+  }
+  if (e.target.closest('#setLogout')) { if (!await uiOk('Se déconnecter de cet appareil ?')) return; await authCall('/api/auth/logout', {}); data = null; showLogin(); return; }
+  if (e.target.closest('#setPunchSave')) {
+    const b = { late: $('#setLate').value, forgot: $('#setForgot').value, extra: $('#setExtra').value };
+    try { await invApi('/api/punch/settings', b); data.config.punch = { ...(data.config.punch || {}), late: +b.late, forgot: +b.forgot, extra: +b.extra }; toast('Alertes du pointage enregistrées'); } catch {}
+  }
+});
+$('#openSettings').addEventListener('click', () => { $('#setLayout').classList.remove('open'); renderSetValues(); });
 $('#saveRotation').onclick = () => api('/api/config', { rotation: { refSaturday: $('#refSat').value, refGroup: $('#refGroup').value } }).then(() => toast('Roulement enregistré'));
 $('#saveChef').onclick = () => api('/api/config', { chefWeek: { month, monday: $('#chefWeek').value } }).then(() => toast('Semaine enregistrée'));
 $('#unlock').onclick = () => api('/api/unlock', {}).then(() => toast('Cases déverrouillées'));
@@ -5826,7 +5897,8 @@ $('#resetForm').onsubmit = e => {
     toast('Mot de passe changé');
   });
 };
-$('#accountBtn').onclick = () => { $('#accPass').value = ''; $('#accountDlg').showModal(); };
+// « Mon compte » (bas du menu) : ouvre Paramètres › Mon compte.
+$('#accountBtn').onclick = () => { setTab = 'compte'; go('settings'); renderSetValues(); renderSetTab(true); window.scrollTo(0, 0); };
 $('#accSave').onclick = async () => {
   try {
     await authCall('/api/auth/password', { password: $('#accPass').value });

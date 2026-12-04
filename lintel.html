@@ -23,20 +23,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261204204143">
+  <link rel="stylesheet" href="style.css?v=20261204204802">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261204204143">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261204204143">
-  <link rel="stylesheet" href="theme-site.css?v=20261204204143">
-  <link rel="stylesheet" href="theme-dark.css?v=20261204204143">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261204204802">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261204204802">
+  <link rel="stylesheet" href="theme-site.css?v=20261204204802">
+  <link rel="stylesheet" href="theme-dark.css?v=20261204204802">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
     // Mode sombre choisi sur cet appareil (bouton lune / soleil), appliqué avant l'affichage pour éviter un flash blanc.
-    try { if (localStorage.getItem('dark') === '1') document.documentElement.classList.add('dark'); } catch (e) {}</script>
+    try { var dm = localStorage.getItem('dark'); if (dm === '1' || (dm === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); } catch (e) {}</script>
 </head>
 <body data-page="dashboard">
   <div id="login" class="login" hidden>
@@ -773,8 +773,48 @@
       </section>
 
       <!-- Paramètres -->
-      <section class="page" id="settingsDlg" data-page="settings" data-title="Paramètres" data-sub="Roulement des week-ends, semaine du chef terrain et outils du mois.">
-        <div class="card" hidden>
+      <section class="page" id="settingsDlg" data-page="settings" data-title="Paramètres" data-sub="Ton compte, l'apparence, le planning, l'équipe, les accès et les sauvegardes.">
+        <div class="set-layout" id="setLayout">
+          <nav class="set-nav" aria-label="Rubriques des paramètres">
+          <button type="button" class="set-tab" data-set="compte"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/></svg><span>Mon compte</span><svg class="set-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="set-tab" data-set="apparence"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Apparence</span><svg class="set-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="set-tab" data-set="planning"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>Planning</span><svg class="set-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="set-tab" data-set="chefs"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 15.3c1.6.7 2.7 2.2 3 4.7"/></svg><span>Chef terrain & chef de parc</span><svg class="set-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="set-tab" data-set="pointage"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h3v-3"/></svg><span>Pointage</span><svg class="set-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="set-tab" data-set="acces"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Accès au planning</span><svg class="set-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="set-tab" data-set="historique"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Historique</span><svg class="set-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="set-tab" data-set="sauvegardes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg><span>Sauvegardes</span><svg class="set-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          </nav>
+          <div class="set-body">
+            <button type="button" class="set-back ghost">‹ Paramètres</button>
+            <div class="set-head"><h2 id="setTitle"></h2><p class="muted" id="setSub"></p></div>
+
+        <div class="card set-rows" data-in="compte" id="setAccount">
+          <div class="set-row"><div><b>Adresse e-mail</b><p class="muted" id="setEmail"></p></div></div>
+          <div class="set-row set-cloud"><div><b>Mot de passe</b><p class="muted">6 caractères minimum.</p></div>
+            <div class="set-ctl"><input type="password" id="setPass" autocomplete="new-password" minlength="6" placeholder="Nouveau mot de passe" aria-label="Nouveau mot de passe"><button type="button" id="setPassSave">Changer</button></div></div>
+          <div class="set-row set-cloud"><div><b>Se déconnecter</b><p class="muted">De cet appareil seulement.</p></div>
+            <div class="set-ctl"><button type="button" class="ghost danger" id="setLogout">Se déconnecter</button></div></div>
+          <p class="muted set-local" hidden>Tu utilises l'outil sur cet ordinateur (version locale) : pas de compte en ligne.</p>
+        </div>
+        <div class="card set-rows" data-in="apparence">
+          <div class="set-row"><div><b>Thème</b><p class="muted">Gardé sur cet appareil. « Automatique » suit le réglage du téléphone ou de l'ordinateur.</p></div>
+            <div class="set-ctl"><div class="viewswitch set-theme" role="radiogroup" aria-label="Thème">
+              <button type="button" role="radio" data-mode="0">Clair</button><button type="button" role="radio" data-mode="1">Sombre</button><button type="button" role="radio" data-mode="auto">Automatique</button></div></div></div>
+        </div>
+        <div class="card set-rows no-bordet" data-in="chefs">
+          <div class="set-row"><div><b>Chef terrain</b><p class="muted" id="setChefInfo"></p></div><div class="set-ctl"><button type="button" class="set-chef-edit">Modifier</button></div></div>
+          <div class="set-row"><div><b>Chef de parc</b><p class="muted" id="setParkInfo"></p></div><div class="set-ctl"><button type="button" class="set-chef-edit">Modifier</button></div></div>
+        </div>
+        <div class="card set-rows admin-only no-bordet" data-in="pointage">
+          <div class="set-row"><div><b>Retard</b><p class="muted">Minutes après le début de l'horaire à partir desquelles on parle de retard.</p></div><div class="set-ctl"><input type="number" id="setLate" min="0" max="240" aria-label="Retard (minutes)"><span class="muted">min</span></div></div>
+          <div class="set-row"><div><b>Oubli de pointer</b><p class="muted">Minutes après le début ou la fin sans pointage.</p></div><div class="set-ctl"><input type="number" id="setForgot" min="1" max="240" aria-label="Oubli (minutes)"><span class="muted">min</span></div></div>
+          <div class="set-row"><div><b>Heures supplémentaires</b><p class="muted">Minutes après la fin de l'horaire.</p></div><div class="set-ctl"><input type="number" id="setExtra" min="0" max="240" aria-label="Heures supp (minutes)"><span class="muted">min</span></div></div>
+          <div class="set-row set-save"><div></div><div class="set-ctl"><button type="button" class="primary" id="setPunchSave">Enregistrer les alertes</button></div></div>
+          <div class="set-row"><div><b>Tablette du local</b><p class="muted">Installer ou remplacer la tablette qui affiche le QR code.</p></div><div class="set-ctl"><button type="button" id="setKiosk">Installer la tablette</button></div></div>
+        </div>
+
+        <div class="card" hidden data-in="apparence">
           <h3>Apparence</h3>
           <p class="muted">Le choix est gardé sur cet appareil (ordinateur, téléphone) : chacun peut avoir le sien.</p>
           <div class="theme-pick" id="themePick">
@@ -782,26 +822,27 @@
             <button type="button" data-theme="classic"><span class="prev p-classic"><i></i><i></i></span><b>Classique</b><span class="muted">L'apparence d'avant</span></button>
           </div>
         </div>
-        <div class="card no-bordet">
+        <div class="card no-bordet" data-in="planning">
           <h3>Roulement des week-ends</h3>
           <p class="muted">Choisis un samedi et le groupe qui est en week-end ce jour-là. Le reste du roulement se calcule tout seul.</p>
           <div class="row"><input type="date" id="refSat"><select id="refGroup"></select><button id="saveRotation" class="primary">Enregistrer</button></div>
         </div>
-        <div class="card no-bordet">
+        <div class="card no-bordet" data-in="planning">
           <h3>Semaine du lundi au vendredi de <span id="chefName"></span></h3>
+          <p class="muted">La semaine du mois où il travaille du lundi au vendredi (son week-end).</p>
           <div class="row"><select id="chefWeek"></select><button id="saveChef" class="primary">Enregistrer</button></div>
         </div>
-        <div class="card" id="wsCard" hidden>
+        <div class="card" id="wsCard" hidden data-in="acces">
           <h3>Espace de travail</h3>
           <p class="muted">Tu as accès à plusieurs plannings. Choisis celui à afficher.</p>
           <div class="row"><select id="wsSelect"></select><button id="wsSwitch">Ouvrir</button></div>
         </div>
-        <div class="card">
+        <div class="card set-wide" data-in="historique">
           <div class="card-head"><h3>Historique des modifications</h3><button id="undoBtn2">↶ Annuler la dernière</button></div>
           <p class="muted">Avant chaque modification (générer, maladie, demande, case…), l'outil garde une copie de l'horaire. Tu peux revenir à l'état d'avant une étape (les 12 dernières).</p>
           <div class="scroll-x"><table class="list" id="historyList"></table></div>
         </div>
-        <div class="card" id="accessCard" hidden>
+        <div class="card set-wide" id="accessCard" hidden data-in="acces">
           <h3>Accès au planning</h3>
           <p class="muted"><b>Administrateur</b> : tout, y compris RH, accès et sauvegardes · <b>Éditeur</b> : modifie le planning (pas la RH) · <b>Lecteur</b> : consulte seulement.<br>
             Le compte doit d'abord exister dans Supabase (Authentication → Users → Add user).</p>
@@ -812,18 +853,22 @@
             <button id="memberAdd" class="primary">Donner l'accès</button>
           </div>
         </div>
-        <div class="card admin-only" id="backupCard" hidden>
+        <div class="card admin-only set-wide" id="backupCard" hidden data-in="sauvegardes">
           <div class="card-head"><h3>Sauvegardes</h3><button id="backupNow">Sauvegarder maintenant</button></div>
           <p class="muted">Une sauvegarde complète (équipe, horaires, RH…) est faite automatiquement chaque lundi à 3h ; les 8 dernières sont gardées. Restaurer remet le planning dans cet état (l'état actuel est d'abord sauvegardé).</p>
           <div class="scroll-x"><table class="list" id="backupList"></table></div>
         </div>
-        <div class="card">
-          <h3>Mois affiché</h3>
+        <div class="card" data-in="planning">
+          <h3>Outils du mois affiché</h3>
+          <p class="muted">Enlever tous les cadenas du mois, ou repartir d'un mois vide (les cases verrouillées restent).</p>
           <div class="row">
             <button id="unlock">Déverrouiller toutes les cases</button>
             <button id="clear" class="danger">Vider (sauf cases verrouillées)</button>
           </div>
           <p class="muted" id="appVersion" hidden></p>
+        </div>
+      
+          </div>
         </div>
       </section>
     </div>
@@ -930,7 +975,7 @@
 
   <div id="toast" class="toast" hidden></div>
   <script src="vendor/qrcode.js"></script>
-  <script src="backend.js?v=20261204204143"></script>
-  <script src="app.js?v=20261204204143"></script>
+  <script src="backend.js?v=20261204204802"></script>
+  <script src="app.js?v=20261204204802"></script>
 </body>
 </html>
