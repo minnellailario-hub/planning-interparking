@@ -398,3 +398,38 @@ html.theme-site #meBody .nw-item { margin-bottom: 12px; }
   html.theme-site .nw-acts button { flex: 1; }
   html.theme-site .nw-sp { display: none; }
 }
+
+/* ===== Horaire : aujourd'hui bien visible + tableau plus lisible (04/12/2026) ===== */
+/* Aujourd'hui : toute la colonne en menthe très léger, l'en-tête en menthe plein avec « Aujourd'hui » */
+html.theme-new.theme-site :is(#grid, .me-grid) thead th.today { background: var(--mint); color: var(--mint-ink); box-shadow: none; }
+html.theme-new.theme-site :is(#grid, .me-grid) thead th.today :is(.d, .n, .tdy) { color: var(--mint-ink); font-weight: 600; }
+html.theme-site :is(#grid, .me-grid) thead th.today .n { background: transparent; color: var(--mint-ink); min-width: 0; height: auto; border-radius: 0; }
+html.theme-site :is(#grid, .me-grid) thead th .tdy { display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 600; line-height: 1.2; }
+html.theme-new.theme-site :is(#grid, .me-grid) td.today { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--mint), inset -2px 0 0 var(--mint); }
+html.theme-site :is(#grid, .me-grid) tr:last-child td.today { box-shadow: inset 2px 0 0 var(--mint), inset -2px 0 0 var(--mint), inset 0 -2px 0 var(--mint); }
+html.theme-site :is(#grid, .me-grid) tr.sum td.today:not(.bad) { color: var(--ink); font-weight: 700; }
+/* Jours passés : plus discrets (on garde l'œil sur aujourd'hui et la suite) */
+html.theme-site :is(#grid, .me-grid) td.cell.past > span { opacity: .55; }
+html.theme-site :is(#grid, .me-grid) thead th.past .n, html.theme-site :is(#grid, .me-grid) thead th.past .d { color: var(--muted); }
+/* En-têtes des jours : nom du jour discret, chiffre bien lisible */
+html.theme-site :is(#grid, .me-grid).week thead th { padding: 8px 4px; vertical-align: bottom; }
+html.theme-site :is(#grid, .me-grid).week thead th .d { font-size: 12.5px; }
+html.theme-site :is(#grid, .me-grid).week thead th .n { font-size: 17px; font-weight: 700; }
+/* Cases d'horaire : l'heure en gras, la durée discrète, un filet fin de la couleur de l'horaire */
+html.theme-site :is(#grid, .me-grid).week td.cell span { border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
+html.theme-site :is(#grid, .me-grid).week td.cell span .t { font-weight: 600; font-size: 13px; }
+html.theme-site :is(#grid, .me-grid).week td.cell span .dur { font-size: 11.5px; opacity: .75; }
+/* Ligne survolée : on suit la personne d'un bout à l'autre de la semaine */
+html.theme-site :is(#grid, .me-grid) tbody tr:not(.sum):not(.addrow):hover td { background-color: var(--surface-2); }
+html.theme-site :is(#grid, .me-grid) tbody tr:not(.sum):not(.addrow):hover td.today { background-color: var(--accent-soft); }
+/* Ligne « Présents » : plus visible */
+html.theme-site :is(#grid, .me-grid) tr.sum td { font-size: 13px; font-weight: 600; color: var(--ink-2); border-top: 1px solid var(--line-strong); }
+html.theme-site :is(#grid, .me-grid) tr.sum td.name { font-weight: 600; color: var(--ink); }
+html.theme-site :is(#grid, .me-grid) tr.sum td.bad { color: var(--danger); background: var(--danger-soft); }
+@media (max-width: 700px) {
+  html.theme-site :is(#grid, .me-grid) thead th .tdy { display: none; }
+  html.theme-site :is(#grid, .me-grid).week td.cell span .t { font-size: 10.5px; }
+  html.theme-site :is(#grid, .me-grid).week td.cell span { box-shadow: none; }
+  html.theme-site :is(#grid, .me-grid).week thead th .n { font-size: 13px; }
+  html.theme-site :is(#grid, .me-grid).week thead th { padding: 4px 0; }
+}

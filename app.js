@@ -252,12 +252,14 @@ function render() {
     const a = new Date(wkStart + 'T12:00:00'), b = new Date(addDay(wkStart, 6) + 'T12:00:00');
     $('#weekTitle').textContent = `Semaine du ${a.getDate()}${a.getMonth() !== b.getMonth() ? ' ' + MONTHS[a.getMonth()].toLowerCase() : ''} au ${b.getDate()} ${MONTHS[b.getMonth()].toLowerCase()}`;
   }
-  const colCls = d => [d.dow === 1 ? 'monday' : '', d.closed ? 'closed' : '', d.dow === 6 ? 'sat' : '', d.outside ? 'outside' : '', d.frozen ? 'frozen' : ''].join(' ');
+  const tdy = localDay();
+  // today / past : toute la colonne du jour est surlignée, les jours passés plus discrets.
+  const colCls = d => [d.dow === 1 ? 'monday' : '', d.closed ? 'closed' : '', d.dow === 6 ? 'sat' : '', d.outside ? 'outside' : '', d.frozen ? 'frozen' : '', d.date === tdy ? 'today' : d.date < tdy ? 'past' : ''].join(' ');
   let h = '<thead><tr><th class="name">Employé</th>';
   for (const d of gd) {
     const title = [d.holiday ? `Férié : ${d.holiday}${d.closed ? '' : ' (rouvert)'}` : d.closed ? 'Fermé' : '', d.weGroup.length ? 'Week-end : ' + d.weGroup.join(', ') : '',
       d.match ? `Anderlecht – ${d.match.opponent} (${d.match.competition}) ${d.match.time}${d.match.confirmed ? '' : ' – heure à confirmer'}` : ''].filter(Boolean).join('\n');
-    h += `<th class="${colCls(d)} ${d.date === localDay() ? 'today' : ''}" data-date="${d.date}" title="${esc(title)}"><span class="d">${d.dowLabel}</span>${wide ? ' ' : '<br>'}<span class="n">${d.day}</span>`;
+    h += `<th class="${colCls(d)}" data-date="${d.date}" title="${esc(title)}">${d.date === tdy && wide ? '<span class="tdy">Aujourd’hui</span>' : ''}<span class="d">${d.dowLabel}</span>${wide ? ' ' : '<br>'}<span class="n">${d.day}</span>`;
     if (d.openSunday) h += `<span class="o">Ouvert</span>`;
     if (d.holiday) h += `<span class="f">Férié</span>`;
     if (d.match) h += `<span class="m ${d.match.confirmed ? '' : 'tbc'}">⚽ ${d.match.time}</span>`;
