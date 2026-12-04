@@ -3375,6 +3375,71 @@ function pfizerRecap(files) {
     <div class="pf-main"><dt>Total journalier TVAC</dt><dd>${eurc(s.totalTVAC)}</dd></div><div><dt>TVA ${Math.round(s.vat * 100)} %</dt><dd>${eurc(s.tva)}</dd></div><div class="pf-main"><dt>Total HTVA</dt><dd>${eurc(s.htva)}</dd></div></dl>
     <button class="primary" data-open="pfizer|${f.id}">Télécharger le fichier transformé</button></div>`;
 }
+// Westland › Valideurs SHOPIMMO : l'Excel « TOTAL RAPPORT VALIDEUR » (mis une fois) + le scan du mois lu par l'IA → colonne du mois remplie.
+let shopReading = false;
+const nfr = (n, dec = 0) => Number(n).toLocaleString('fr-BE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+function shopBlock(sh) {
+  sh = sh || {};
+  const ex = sh.excel, run = sh.run, mname = $('#invTitle').textContent;
+  const day = iso => new Date(iso).toLocaleDateString('fr-BE');
+  const excelRow = ex
+    ? `<div class="shop-file"><span>🧾 <b>${esc(ex.name)}</b><span class="muted small"> · à jour le ${day(ex.at)}${ex.filled.length ? ' · ' + ex.filled.length + ' mois rempli' + (ex.filled.length > 1 ? 's' : '') + ' par l\'outil' : ''}</span></span>
+        <span class="inv-actions"><button class="ghost" data-shop-dl="excel">Télécharger</button>
+        <label class="btn ghost">Remplacer<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-shop-up="excel" hidden></label></span></div>`
+    : `<div class="shop-file empty"><span class="muted">Mets ici ton Excel « TOTAL RAPPORT VALIDEUR POUR SHOPIMMO » : une seule fois, l'outil le garde ensuite à jour.</span>
+        <label class="btn primary">Choisir l'Excel<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-shop-up="excel" hidden></label></div>`;
+  if (!ex) return `<div class="inv-store shop">${shopHead(null)}${excelRow}</div>`;
+  const scanBtn = `<label class="btn ${run ? 'ghost' : 'primary'}">${run ? 'Remettre un scan' : 'Mettre le scan (PDF)'}<input type="file" accept="application/pdf,.pdf" data-shop-up="pdf" hidden></label>`;
+  let body;
+  if (shopReading) body = '<p class="shop-reading">Lecture du scan par l\'IA… (jusqu\'à une minute)</p>';
+  else if (!run) body = `<div class="shop-file empty"><span class="muted">Mets le scan de ${esc(mname)} : les dernières pages des rapports « Turnover Reduction by Validation » (G04, G06, G08…).</span>${scanBtn}</div>`;
+  else {
+    const wrongMonth = run.month && run.month !== invMonth;
+    const st = { ok: ['✓', 'ok'], warn: ['À vérifier', 'warn'], bad: ['À corriger', 'bad'], skip: ['Ignoré', 'skip'] };
+    const cell = (k, r, key, dec) => `<td><input type="number" step="${dec ? '0.01' : '1'}" inputmode="decimal" data-shop-i="${k}" data-k="${key}" value="${r[key] === -1 || !isFinite(r[key]) ? '' : r[key]}"></td>`;
+    body = `<div class="shop-file"><span>📄 <button class="link" data-shop-dl="pdf">${esc(run.pdf.name)}</button><span class="muted small"> · lu le ${day(run.at)}</span></span>${scanBtn}</div>
+      ${wrongMonth ? `<p class="shop-alert">Le scan semble être celui de ${esc(MONTHS[+run.month.slice(5) - 1] + ' ' + run.month.slice(0, 4))}, pas de ${esc(mname)}. Vérifie le mois en haut de la page.</p>` : ''}
+      ${run.noYear ? `<p class="shop-alert">Pas d'onglet « ${run.noYear} » dans l'Excel : ajoute-le (copie de l'année d'avant), puis remplace l'Excel ici.</p>` : ''}
+      <p class="muted small">Chiffres lus par l'IA : compare-les avec le papier et corrige une case si besoin. Montant validé = le « Amount » avec le signe −.</p>
+      <div class="shop-scroll"><table class="list shop-table"><thead><tr><th>GAT</th><th>Nombre</th><th>Montant</th><th>Montant validé (−)</th><th>Payé</th><th></th></tr></thead><tbody>
+      ${run.rows.map((r, k) => `<tr class="shop-${st[r.status][1]}"><td><b>${esc(r.gat)}</b>${r.label && r.label !== r.gat ? `<div class="muted small">${esc(r.label)}</div>` : ''}</td>
+        ${cell(k, r, 'anzahl')}${cell(k, r, 'amountBrut', 1)}${cell(k, r, 'reduction', 1)}${cell(k, r, 'payed', 1)}
+        <td><span class="shop-st ${st[r.status][1]}">${st[r.status][0]}</span>${r.why ? `<div class="muted small">${esc(r.why)}</div>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${run.missing.length ? `<p class="shop-alert">Pas trouvé dans le scan : ${run.missing.map(x => esc(x.name) + ' (' + x.gats.join(', ') + ')').join(' · ')}. Ces cases ne seront pas remplies.</p>` : ''}
+      <div class="row shop-go"><button class="primary" data-shop-fill ${run.rows.some(r => r.status === 'bad' && !/double/.test(r.why)) || run.noYear ? 'disabled' : ''}>${run.filled ? 'Remplir à nouveau' : 'Remplir l\'Excel'} pour ${esc(mname)}</button></div>
+      ${run.filled ? `<div class="shop-done"><p><b>✓ Excel rempli le ${day(run.filled.at)}</b> (colonne ${esc(run.filled.column)})</p>
+        <ul>${run.filled.lines.map(l => `<li><b>${esc(l.name)}</b> : ${nfr(l.count)} validations${l.amount != null ? ' · ' + eurc(l.amount) : ''}${l.derived.map(x => ` · <span class="muted">${esc(String(x.label).split(/ max /i)[0])} : ${eurc(x.v)}</span>`).join('')}</li>`).join('')}</ul>
+        <button class="primary" data-shop-dl="excel">Télécharger l'Excel à jour</button></div>` : ''}`;
+  }
+  return `<div class="inv-store shop ${run && run.filled ? 'done' : ''}">${shopHead(run)}${excelRow}${body}</div>`;
+}
+function shopHead(run) {
+  return `<div class="inv-head"><b>Valideurs SHOPIMMO</b><span class="chip ${run && run.filled ? 'z-D' : 'empty'}">${run && run.filled ? '✓ Excel rempli' : 'À faire'}</span></div>`;
+}
+// Les chiffres du tableau (avec les corrections à la main).
+function shopPages() {
+  const run = invData.shop.run;
+  return run.rows.map((r, k) => {
+    const p = { gat: r.gat, label: r.label };
+    for (const key of ['anzahl', 'amountBrut', 'reduction', 'payed']) {
+      const v = document.querySelector(`[data-shop-i="${k}"][data-k="${key}"]`).value.trim().replace(',', '.');
+      p[key] = v === '' ? -1 : Number(v);
+    }
+    return p;
+  });
+}
+async function shopDownload(kind) {
+  const q = { month: invMonth, kind };
+  if (!backend) { window.open('/api/invoices/shop/file?' + new URLSearchParams(q), '_blank'); return; }
+  const out = await backend.handle('GET', '/api/invoices/shop/file', q, {});
+  if (!out.file) return toast((out.json && out.json.error) || 'Ouverture impossible');
+  if (kind === 'pdf') {
+    const url = URL.createObjectURL(new Blob([out.file], { type: out.type }));
+    window.open(url, '_blank') || saveFile(new File([out.file], out.filename, { type: out.type }));
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } else saveFile(new File([out.file], out.filename, { type: out.type }));
+}
 function renderInvoices() {
   const [y, m] = invMonth.split('-').map(Number);
   $('#invTitle').textContent = `${MONTHS[m - 1]} ${y}`;
@@ -3413,7 +3478,7 @@ function renderInvoices() {
               <span class="muted small">${kb(f.size)} · ${new Date(f.at).toLocaleDateString('fr-BE')}${f.by ? ' · ' + esc(f.by) : ''}</span>
               <button class="ghost danger" data-del="${st.id}|${f.id}" title="Supprimer ce fichier">✕</button></li>`).join('')}</ul>` : ''}
         </div>`;
-      }).join('')}</div>`;
+      }).join('')}${site.id === 'westland' ? shopBlock(d.shop) : ''}</div>`;
   }).join('');
 }
 // Appels des factures : ne redessinent pas le planning (réponse = les factures du mois seulement).
@@ -3426,6 +3491,24 @@ async function invApi(path, body) {
 // Lecture d'un fichier choisi : en base64 pour l'envoyer.
 const readB64 = file => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => ko(new Error('Lecture du fichier impossible')); r.readAsDataURL(file); });
 $('#invBox').addEventListener('change', async e => {
+  const shopIn = e.target.closest('input[data-shop-up]');
+  if (shopIn && shopIn.files.length) {
+    const f = shopIn.files[0], kind = shopIn.dataset.shopUp; shopIn.value = '';
+    if (f.size > 10 * 1024 * 1024) return toast(`${f.name} : trop lourd (10 Mo maximum)`);
+    if (kind === 'excel') {
+      toast('Envoi de l\'Excel…');
+      const j = await invApi('/api/invoices/shop/excel', { month: invMonth, name: f.name, data: await readB64(f) }).catch(() => null);
+      if (j) { invData = j.invoices; renderInvoices(); toast('Excel enregistré'); }
+    } else {
+      shopReading = true; renderInvoices();
+      const j = await invApi('/api/invoices/shop/read', { month: invMonth, name: f.name, data: await readB64(f) }).catch(() => null);
+      shopReading = false;
+      if (j) invData = j.invoices;
+      renderInvoices();
+      if (j) { const r = j.invoices.shop.run; toast(r && r.rows.length ? `${r.rows.length} page${r.rows.length > 1 ? 's' : ''} lue${r.rows.length > 1 ? 's' : ''} : vérifie les chiffres` : 'Aucun total trouvé dans le scan'); }
+    }
+    return;
+  }
   const input = e.target.closest('input[data-up]'); if (!input || !input.files.length) return;
   const store = input.dataset.up, files = [...input.files];
   let label = '';
@@ -3444,6 +3527,20 @@ $('#invBox').addEventListener('change', async e => {
   toast(files.length > 1 ? 'Fichiers ajoutés' : 'Fichier ajouté');
 });
 $('#invBox').addEventListener('click', async e => {
+  const shopDl = e.target.closest('[data-shop-dl]');
+  if (shopDl) return shopDownload(shopDl.dataset.shopDl);
+  const shopFill = e.target.closest('[data-shop-fill]');
+  if (shopFill) {
+    shopFill.disabled = true;
+    const run = invData.shop.run;
+    if (run.filled && !await uiOk(`Remplir à nouveau ${$('#invTitle').textContent} ? Les cases de ce mois seront remplacées dans l'Excel.`)) { shopFill.disabled = false; return; }
+    let j = await invApi('/api/invoices/shop/pages', { month: invMonth, pages: shopPages() }).catch(() => null);
+    if (j) { invData = j.invoices; if (j.invoices.shop.run.rows.some(r => r.status === 'bad' && !/double/.test(r.why))) { renderInvoices(); return toast('Corrige d\'abord les chiffres illisibles'); } }
+    if (j) j = await invApi('/api/invoices/shop/fill', { month: invMonth }).catch(() => null);
+    if (j) { invData = j.invoices; toast('Excel rempli'); }
+    renderInvoices();
+    return;
+  }
   const memo = e.target.closest('[data-memo]');
   if (memo) { invMemoOpen = invMemoOpen === memo.dataset.memo ? null : memo.dataset.memo; renderInvoices(); return; }
   const save = e.target.closest('[data-memo-save]');

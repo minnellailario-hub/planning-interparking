@@ -510,3 +510,25 @@ html.theme-site #meBody .nw-item { margin-bottom: 0; }
   html.theme-site .me-kpis > div { display: flex; flex-direction: column; justify-content: flex-start; }
   html.theme-site .me-kpis > div > span:first-child { min-height: 2.6em; }
 }
+
+/* ----- Factures › Westland › Valideurs SHOPIMMO ----- */
+html.theme-site .inv-store.shop { display: flex; flex-direction: column; gap: 12px; }
+html.theme-site .shop-file { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+html.theme-site .shop-file.empty { padding: 12px 16px; border: 1px dashed var(--line); border-radius: var(--radius-sm); }
+html.theme-site .shop-reading { margin: 0; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+html.theme-site .shop-alert { margin: 0; padding: 8px 12px; border-radius: var(--radius-xs); background: #fff4dc; color: #7a4b00; }
+html.theme-site .shop-scroll { overflow-x: auto; }
+html.theme-site .shop-table { width: 100%; }
+html.theme-site .shop-table td { vertical-align: top; }
+html.theme-site .shop-table input { width: 96px; min-height: 36px; font-variant-numeric: tabular-nums; text-align: right; }
+html.theme-site .shop-table tr.shop-skip { opacity: .55; }
+html.theme-site .shop-st { display: inline-block; padding: 2px 8px; border-radius: var(--radius-xs); font-size: 12px; font-weight: 600; white-space: nowrap; }
+html.theme-site .shop-st.ok { background: var(--accent-soft); color: var(--accent); }
+html.theme-site .shop-st.warn { background: #fff4dc; color: #7a4b00; }
+html.theme-site .shop-st.bad { background: #fde8e6; color: #a3271b; }
+html.theme-site .shop-st.skip { background: var(--off); color: var(--muted); }
+html.theme-site .shop-done { padding: 16px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+html.theme-site .shop-done p, html.theme-site .shop-done ul { margin: 0; }
+html.theme-site .shop-done ul { padding-left: 18px; }
+html.theme-site .shop-table td:last-child { min-width: 150px; }
+html.theme-site .shop-table td:first-child { min-width: 120px; }
