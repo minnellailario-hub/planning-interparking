@@ -3363,8 +3363,18 @@ async function loadInvoices() {
   if (j.error) { $('#invBox').innerHTML = `<p class="muted pad">${esc(j.error)}</p>`; return; }
   invData = j.invoices; renderInvoices();
 }
-const invIcon = f => f.type === 'application/pdf' ? '📄' : '🖼️';
+const invIcon = f => f.type === 'application/pdf' ? '📄' : /spreadsheet/.test(f.type || '') ? '🧾' : '🖼️';
+const eurc = n => Number(n || 0).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const kb = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(n / 1024))} Ko`;
+// Pfizer : le récapitulatif du dernier rapport transformé (jours comptés, TVAC, TVA, HTVA), sans ouvrir Excel.
+function pfizerRecap(files) {
+  const f = [...files].reverse().find(x => x.pfizer); if (!f) return '<p class="muted small pf-hint">Mets ici le fichier Excel « Validation » reçu : il est transformé tout seul (jours comptés, montant journalier à 6 € par jour et récapitulatif).</p>';
+  const s = f.pfizer, d = x => x ? x.split('-').reverse().join('/') : '';
+  return `<div class="pf-recap"><p class="pf-title">Récapitulatif${s.from ? ` du ${d(s.from)} au ${d(s.to)}` : ''}</p>
+    <dl><div><dt>Tickets</dt><dd>${s.tickets}</dd></div><div><dt>Jours comptés</dt><dd>${s.jours}</dd></div><div><dt>Total d'origine</dt><dd>${eurc(s.totalOrigine)}</dd></div>
+    <div class="pf-main"><dt>Total journalier TVAC</dt><dd>${eurc(s.totalTVAC)}</dd></div><div><dt>TVA ${Math.round(s.vat * 100)} %</dt><dd>${eurc(s.tva)}</dd></div><div class="pf-main"><dt>Total HTVA</dt><dd>${eurc(s.htva)}</dd></div></dl>
+    <button class="primary" data-open="pfizer|${f.id}">Télécharger le fichier transformé</button></div>`;
+}
 function renderInvoices() {
   const [y, m] = invMonth.split('-').map(Number);
   $('#invTitle').textContent = `${MONTHS[m - 1]} ${y}`;
@@ -3387,7 +3397,7 @@ function renderInvoices() {
             <span class="inv-actions">
               <button class="ghost" data-memo="${st.id}|note">${open === 'note' ? 'Fermer' : note ? '📝 Fiche du mois' : '📝 Remplir la fiche'}</button>
               <button class="ghost" data-memo="${st.id}|tpl" title="Le modèle repris chaque mois">${open === 'tpl' ? 'Fermer' : memo ? '⚙️ Modèle' : '⚙️ Créer le modèle'}</button>
-              <label class="btn primary inv-add">+ Ajouter<input type="file" accept="image/*,application/pdf" multiple data-up="${st.id}" ${st.other ? 'data-other="1"' : ''} hidden></label>
+              <label class="btn primary inv-add">+ Ajouter<input type="file" accept="image/*,application/pdf${st.id === 'pfizer' ? ',.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : ''}" multiple data-up="${st.id}" ${st.other ? 'data-other="1"' : ''} hidden></label>
             </span>
           </div>
           ${open === 'note' ? `<div class="inv-memo"><p class="muted small">Fiche de ${esc(st.name)} pour ${esc($('#invTitle').textContent)}${note ? '' : memo ? ' : pré-remplie avec le modèle, complète les chiffres' : ''}.</p>
@@ -3397,8 +3407,9 @@ function renderInvoices() {
               <textarea data-memo-text="${st.id}" rows="12" placeholder="Numéros SAP, règles de facturation, à qui envoyer…">${esc(memo)}</textarea>
               <div class="row"><button class="primary" data-memo-save="${st.id}">Enregistrer le modèle</button></div></div>`
             : note ? `<p class="inv-memo-preview muted small">📝 ${esc(lines(note).slice(0, 2).join(' · '))}${lines(note).length > 2 ? '…' : ''}</p>` : ''}
-          ${files.length ? `<ul class="inv-files">${files.map(f => `<li>
-              <button class="link" data-open="${st.id}|${f.id}">${invIcon(f)} ${esc(f.label ? f.label + ' · ' : '')}${esc(f.name)}</button>
+          ${st.id === 'pfizer' ? pfizerRecap(files) : ''}
+          ${files.length ? `<ul class="inv-files">${files.map(f => `<li class="${f.phase ? 'pf-' + f.phase : ''}">
+              <button class="link" data-open="${st.id}|${f.id}">${invIcon(f)} ${esc(f.label ? f.label + ' · ' : '')}${esc(f.name)}</button>${f.phase === 'finale' ? '<span class="pf-tag">Transformé</span>' : f.phase === 'origine' ? '<span class="pf-tag muted">Reçu</span>' : ''}
               <span class="muted small">${kb(f.size)} · ${new Date(f.at).toLocaleDateString('fr-BE')}${f.by ? ' · ' + esc(f.by) : ''}</span>
               <button class="ghost danger" data-del="${st.id}|${f.id}" title="Supprimer ce fichier">✕</button></li>`).join('')}</ul>` : ''}
         </div>`;
@@ -3425,6 +3436,8 @@ $('#invBox').addEventListener('change', async e => {
     try {
       const j = await invApi('/api/invoices/upload', { month: invMonth, store, name: f.name, type: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : ''), data: await readB64(f), label });
       invData = j.invoices; renderInvoices();
+      if (j.pfizer && j.pfizer.error) toast(j.pfizer.error);
+      else if (j.pfizer) toast(`Transformé : ${j.pfizer.jours} jours comptés, ${eurc(j.pfizer.totalTVAC)} TVAC`);
     } catch { input.value = ''; return; }
   }
   input.value = '';

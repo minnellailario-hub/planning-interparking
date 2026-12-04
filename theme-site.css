@@ -433,3 +433,17 @@ html.theme-site :is(#grid, .me-grid) tr.sum td.bad { color: var(--danger); backg
   html.theme-site :is(#grid, .me-grid).week thead th .n { font-size: 13px; }
   html.theme-site :is(#grid, .me-grid).week thead th { padding: 4px 0; }
 }
+
+/* ----- Factures › Pfizer : récapitulatif du rapport transformé ----- */
+html.theme-site .pf-hint { margin: 8px 0 0; }
+html.theme-site .pf-recap { margin: 12px 0 4px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; }
+html.theme-site .pf-title { margin: 0; font-weight: 600; }
+html.theme-site .pf-recap dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+html.theme-site .pf-recap dl > div { padding: 8px 12px; border-radius: var(--radius-xs); background: var(--surface); border: 1px solid var(--line); }
+html.theme-site .pf-recap dt { font-size: 12.5px; color: var(--muted); }
+html.theme-site .pf-recap dd { margin: 4px 0 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+html.theme-site .pf-recap .pf-main { background: var(--accent-soft); border-color: transparent; }
+html.theme-site .pf-recap .pf-main dd { color: var(--accent); }
+html.theme-site .pf-recap > button { align-self: flex-start; }
+html.theme-site .pf-tag { margin-left: 8px; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+html.theme-site .pf-tag.muted { background: var(--off); color: var(--muted); }
