@@ -30,6 +30,11 @@ html.dark.theme-site .nav:hover:not(.on), html.dark.theme-site .viewswitch, html
 html.dark.theme-site .viewswitch button.on, html.dark.theme-site .me-scope button.on { background: var(--surface-2); color: var(--text); }
 html.dark.theme-site .side-brand .logo { filter: none; }
 html.dark.theme-site #grid thead th.today .n { background: var(--mint); color: #141713; }
+/* Boutons principaux (fond menthe) : texte foncé, toujours lisible. La règle générale des boutons sombres (texte clair) passait devant. */
+html.dark.theme-new.theme-site button.primary, html.dark.theme-new.theme-site .btn.primary,
+html.dark.theme-new.theme-site button.primary:hover:not(:disabled), html.dark.theme-new.theme-site .btn.primary:hover { color: var(--mint-ink); }
+html.dark.theme-new.theme-site button.primary *, html.dark.theme-new.theme-site .btn.primary * { color: inherit; }
+html.dark.theme-new.theme-site button.primary:disabled { background: var(--off); border-color: var(--off); color: var(--muted); }
 html.dark .toast { background: #2b313d; border: 1px solid var(--line-strong); }
 html.dark ::placeholder { color: #6b7385; }
 html.dark input, html.dark select, html.dark textarea { background: var(--surface-2); color: var(--text); }
@@ -189,3 +194,7 @@ html.dark .theme-pick .prev i:last-child { background: #1d232f linear-gradient(9
 html.dark .theme-pick .p-new i:first-child { background: var(--surface); border-right: 1px solid #313744; }
 
 /* ----- depuis theme-site.css ----- */
+html.dark.theme-site .shop-alert { background: #413213; color: #ffe3b6; }
+html.dark.theme-site .shop-st.warn { background: #413213; color: #ffe3b6; }
+html.dark.theme-site .shop-st.bad { background: #3f1612; color: #efa49d; }
+html.dark.theme-site .pu-cal .alert i { background: #7b2f24; }

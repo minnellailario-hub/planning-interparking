@@ -1154,7 +1154,7 @@ body.site-bordet .card:has(> .no-bordet-card) { display: none !important; }
 .punch-done.ko .pd-ico { background: #d92d20; }
 .punch-done h2 { margin: 0 0 6px; font-size: 24px; }
 .punch-done p { color: var(--muted); margin: 0 0 20px; font-size: 16px; }
-.punch-done button { min-width: 140px; }
+.punch-done button { min-width: 140px; justify-content: center; }
 @keyframes pdIn { from { opacity: 0; transform: scale(.85); } }
 @media (max-width: 700px) {
   .pu-table th:nth-child(5), .pu-table td:nth-child(5) { display: none; }
