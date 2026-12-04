@@ -447,3 +447,66 @@ html.theme-site .pf-recap .pf-main dd { color: var(--accent); }
 html.theme-site .pf-recap > button { align-self: flex-start; }
 html.theme-site .pf-tag { margin-left: 8px; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
 html.theme-site .pf-tag.muted { background: var(--off); color: var(--muted); }
+
+/* ===== Tour UX/UI (04/12/2026) : les éléments qui sont des boutons gardent leurs propres marges ===== */
+/* La règle générale des boutons (36 px, marges 0 16px) ne doit pas écraser les cartes et pastilles cliquables. */
+html.theme-site button.hrx-card { padding: 16px; min-height: 0; }
+html.theme-site button.q { padding: 12px 16px; min-height: 0; }
+html.theme-site button.znow-person { padding: 8px 12px; min-height: 0; }
+html.theme-site .znow-tools button { padding: 8px 16px; min-height: 40px; }
+html.theme-site button.chip { padding: 4px 12px; min-height: 32px; }
+html.theme-site button.ghost { padding: 4px 12px; min-height: 32px; }
+html.theme-site button.icon-btn { padding: 4px 12px; min-height: 32px; }
+html.theme-site .viewswitch button, html.theme-site .me-scope button { padding: 4px 16px; }
+/* Toutes les pages sur la même largeur : les cartes de formulaire (Maladie, Formation, Demandes) ne s'arrêtent plus à 900 px */
+html.theme-site .card.form-card { max-width: none; }
+
+/* ----- Tour UX/UI (04/12/2026) : petits défauts relevés page par page ----- */
+/* Tableau de bord › Aujourd'hui : l'horaire et les prénoms sur la même ligne, étiquette assez large pour « Chef 11-19 » */
+html.theme-site .daycard .line { grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 8px; }
+html.theme-site .daycard .lbl { white-space: nowrap; padding: 4px 8px; border-radius: var(--radius-xs); font-size: 12px; }
+html.theme-site .daycard .line > div { gap: 8px; align-items: center; }
+/* Petits boutons discrets désactivés (ex. ↑ du premier de la liste) : effacés, pas en relief */
+html.theme-site button.ghost:disabled { background: transparent; border-color: transparent; color: var(--line-strong); cursor: not-allowed; }
+/* Pointage : le choix du mois encadré comme sur les autres pages */
+html.theme-site .punch-top .me-weeknav { display: inline-flex; flex: 0 0 auto; gap: 4px; margin: 0; padding: 2px 4px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); }
+html.theme-site .punch-top .me-weeknav span { min-width: 140px; text-transform: capitalize; }
+/* Employés : une ligne par personne séparée par un filet (plus de cadre dans le cadre) */
+html.theme-site .emp-list { gap: 0; }
+html.theme-site .emp-row { border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 12px 0; border-bottom: 1px solid var(--line); }
+html.theme-site .emp-row:last-child { border-bottom: 0; }
+/* Salaires : les 3 étapes séparées par un filet, sans cadre dans le cadre */
+html.theme-site .pay-steps { gap: 0; }
+html.theme-site .pay-steps li { border: 0; border-radius: 0; background: transparent; padding: 12px 0; border-bottom: 1px solid var(--line); }
+html.theme-site .pay-steps li:last-child { border-bottom: 0; }
+/* Checklists : bord coloré remplacé par un contour (plus de bande sur le côté) */
+html.theme-site .chk-card { border-left-width: 1px; }
+html.theme-site .chk-card.done { border-color: var(--ok); }
+html.theme-site .chk-card.warn { border-color: var(--warn); }
+/* Compteur d'heures (employé) : les sous-totaux sans cadre dans le cadre */
+html.theme-site .mc-parts > div { background: var(--surface-2); border: 0; border-radius: var(--radius-sm); }
+/* Zones : flèches du créneau assez grandes pour le doigt */
+html.theme-site .zslot-nav .icon-btn { min-width: 36px; min-height: 36px; border: 1px solid var(--line-strong); background: var(--surface); }
+/* Téléphone : l'ombre du menu fermé ne déborde plus sur le bord gauche */
+html.theme-site body:not(.menu-open) .sidebar { box-shadow: none; }
+@media (max-width: 700px) {
+  /* Le titre de la page reste visible : le choix du mois passe sur sa propre ligne */
+  html.theme-site body:is([data-page="dashboard"], [data-page="planning"], [data-page="stats"], [data-page="salaires"]) .topbar .monthnav { order: 5; flex: 1 1 100%; }
+  html.theme-site body:is([data-page="dashboard"], [data-page="planning"], [data-page="stats"], [data-page="salaires"]) .topbar .actions { order: 6; }
+  html.theme-site .daycard .line { grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
+  /* Mes demandes : les 5 choix passent à la ligne au lieu de sortir de l'écran */
+  html.theme-site .me-req-kinds { display: flex; flex-wrap: wrap; align-self: stretch; }
+  html.theme-site .me-req-kinds button { flex: 1 1 auto; }
+  /* Compteur d'heures : les 3 chiffres sur une ligne */
+  html.theme-site .me-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  html.theme-site .mc-parts { grid-template-columns: 1fr 1fr; }
+}
+/* Espace employé : un écart régulier entre les cartes (elles se touchaient) */
+html.theme-site #meBody { display: flex; flex-direction: column; gap: 12px; }
+html.theme-site #meBody > * { min-width: 0; margin-top: 0; margin-bottom: 0; }
+html.theme-site #meBody .nw-item { margin-bottom: 0; }
+@media (max-width: 700px) {
+  /* Les 3 chiffres alignés même si une étiquette passe sur 2 lignes */
+  html.theme-site .me-kpis > div { display: flex; flex-direction: column; justify-content: flex-start; }
+  html.theme-site .me-kpis > div > span:first-child { min-height: 2.6em; }
+}
