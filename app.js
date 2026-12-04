@@ -860,6 +860,7 @@ function renderEmployee() {
   $('#accountBtn').hidden = data.account.mode !== 'cloud';
   if (!EMP_PAGES.includes(document.body.dataset.page)) go('me');
   renderMe();
+  if (document.body.dataset.page === 'settings') renderSetValues();
   if (document.body.dataset.page === 'stats') renderStatsPage(data.stats ? { stats: data.stats.rows, month: data.stats.month } : null);
 }
 // Zone de la personne maintenant (ou la prochaine aujourd'hui).
@@ -1521,7 +1522,7 @@ const isEmpView = () => document.body.classList.contains('employee');
 // Auteur d'un élément : un nom (compte employé) ou une adresse e-mail, dont on garde la partie avant @.
 const personLabel = s => String(s || '').includes('@') ? String(s).split('@')[0] : String(s || '');
 // Pages ouvertes à un compte employé.
-const EMP_PAGES = ['me', 'stats', 'zones', 'agenda', 'log', 'photos', 'checklists'];
+const EMP_PAGES = ['me', 'stats', 'zones', 'agenda', 'log', 'photos', 'checklists', 'settings'];
 function go(page) {
   if (page === 'fixed') { page = 'zones'; setTimeout(() => { setZTab('fix'); renderZones(); renderFixed(); loadFixed(); }); } // ancienne page, fusionnée dans Zones
   if (typeof ntFlush === 'function' && document.body.dataset.page === 'notes' && page !== 'notes') ntFlush();
@@ -2251,7 +2252,9 @@ const SET_INFO = {
 };
 let setTab = (() => { try { return localStorage.getItem('setTab') || 'compte'; } catch { return 'compte'; } })();
 // Une rubrique s'affiche si au moins une de ses cartes est permise (rôle, site, mode en ligne).
+const SET_EMP = ['compte', 'apparence', 'notifications'];
 function setAvailable(k) {
+  if (document.body.classList.contains('employee') && !SET_EMP.includes(k)) return false;
   return [...document.querySelectorAll(`#setLayout [data-in="${k}"]`)].some(c => {
     const was = c.classList.contains('set-off'); c.classList.remove('set-off');
     const ok = getComputedStyle(c).display !== 'none'; if (was) c.classList.add('set-off'); return ok;
@@ -2277,15 +2280,17 @@ function renderModePick() { document.querySelectorAll('.set-theme [data-mode]').
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themeMode() === 'auto') applyThemeMode('auto'); });
 function renderSetValues() {
   if (!data) return;
-  const acc = data.account, cloud = acc.mode === 'cloud', c = data.config, ch = c.chef;
+  const acc = data.account, cloud = acc.mode === 'cloud', c = data.config || {}, ch = c.chef;
   $('#setEmail').textContent = acc.email || (cloud ? '' : 'Version locale');
   document.querySelectorAll('#setAccount .set-cloud').forEach(r => { r.hidden = !cloud; });
   document.querySelector('#setAccount .set-local').hidden = cloud;
+  if (ch) {
   const days = (ch.days || [2, 3, 4, 5, 6]).map(d => DOW_SHORT[d].slice(0, 3).toLowerCase()).join(', ');
   $('#setChefInfo').textContent = `${ch.name} · ${ch.shift} · ${days}${ch.monthlyWeek === false ? '' : ' · une semaine par mois du lundi au vendredi'}`;
   $('#setParkInfo').textContent = c.parkChief && c.parkChief.name ? `${c.parkChief.name} · affiché en premier dans l'export Excel` : 'Pas encore renseigné';
   const ps = { late: 5, forgot: 30, extra: 15, ...(c.punch || {}) };
   if (document.activeElement && !/^set(Late|Forgot|Extra)$/.test(document.activeElement.id)) { $('#setLate').value = ps.late; $('#setForgot').value = ps.forgot; $('#setExtra').value = ps.extra; }
+  }
   renderModePick();
   renderSetPush();
   renderSetTab();
