@@ -827,3 +827,10 @@ html.theme-site .bell-panel button.bell-push:hover:not(:disabled) { background: 
 
 /* Bouton lune / soleil du haut retiré (04/12/2026) : le thème se choisit dans Paramètres › Apparence. */
 #darkBtn { display: none !important; }
+
+/* ----- Menu de gauche sur téléphone : défile seul, d'un geste fluide, sans entraîner la page derrière ----- */
+@media (max-width: 900px) {
+  html.theme-site .sidebar { height: 100vh; height: 100dvh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom)); will-change: transform; }
+  html.theme-site body.menu-open .scrim { touch-action: none; overscroll-behavior: contain; }
+}

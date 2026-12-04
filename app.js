@@ -1541,6 +1541,7 @@ function go(page) {
   $('#pageSub').textContent = (emp && el.dataset.subEmp) || el.dataset.sub || '';
   document.querySelectorAll('.nav[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === el.dataset.page));
   if (typeof meNav === 'function') meNav();
+  if (document.body.classList.contains('menu-open')) menuSkipRestore = true; // nouvelle page : on repart du haut
   document.body.classList.remove('menu-open');
   try { localStorage.setItem('page', el.dataset.page); } catch {}
   if (['settings', 'team', 'access'].includes(el.dataset.page)) loadAccess();
@@ -1835,6 +1836,20 @@ document.addEventListener('click', e => {
   if (!b.onclick) go(b.dataset.go);
 });
 $('#menuBtn').onclick = () => document.body.classList.toggle('menu-open');
+// Téléphone : menu ouvert = la page derrière est bloquée (sinon, faire défiler le menu faisait bouger la page derrière,
+// surtout sur iPhone) ; à la fermeture, la page revient exactement où elle était.
+let menuLockY = 0, menuLocked = false, menuSkipRestore = false;
+new MutationObserver(() => {
+  const open = document.body.classList.contains('menu-open') && matchMedia('(max-width: 900px)').matches;
+  if (open && !menuLocked) {
+    menuLockY = window.scrollY; menuLocked = true;
+    Object.assign(document.body.style, { position: 'fixed', top: -menuLockY + 'px', left: '0', right: '0', width: '100%' });
+  } else if (!open && menuLocked) {
+    menuLocked = false;
+    Object.assign(document.body.style, { position: '', top: '', left: '', right: '', width: '' });
+    window.scrollTo(0, menuSkipRestore ? 0 : menuLockY); menuSkipRestore = false;
+  }
+}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 $('#scrim').onclick = () => document.body.classList.remove('menu-open');
 go('dashboard');
 
