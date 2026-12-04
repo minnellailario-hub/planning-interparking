@@ -647,3 +647,20 @@ html.theme-site .bell-panel button.bell-x { position: absolute; top: 6px; right:
 html.theme-site .bell-panel button.bell-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 html.theme-site .bell-panel button.bell-x:hover:not(:disabled) { background: var(--off); color: var(--ink); }
 html.theme-site .bell-panel button.bell-x:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* ----- Horaire : une couleur bien à part pour chaque horaire et chaque absence (04/12/2026) -----
+   8-16 bleu, 10-18 vert, 12-20 orange, foot violet (inchangés) ; 11-19 cyan ; Repos gris clair ; Week-end ardoise ;
+   RTT jaune ; Récup cadre brun (sans fond) ; Congé rose ; Maladie rouge plein ; Formation cadre pointillé ; autres codes de la fiche salaires cadre rose.
+   Variables ici (le mode sombre a les siennes dans scripts/dark-css.js). */
+:root {
+  --cx-1119: #ccf0f7; --cx-1119-ink: #075a6b; --cx-we: #cfd5de; --cx-we-ink: #1f2733; --cx-rtt: #fff0a8; --cx-rtt-ink: #6e5300;
+  --cx-recup: transparent; --cx-recup-ink: #7a4a1c; --cx-recup-line: #9a6332; --cx-mal: #d92d20; --cx-mal-ink: #ffffff; --cx-form-line: #4b5563; --cx-form-ink: #1f2733;
+  --cx-pay-line: #b0156e; --cx-pay-ink: #b0156e;
+}
+html.theme-site .c-11-19 { background: var(--cx-1119); color: var(--cx-1119-ink); }
+html.theme-site .c-WE, html.theme-new.theme-site :is(#grid, .me-grid).week td.cell span.c-WE { background: var(--cx-we); color: var(--cx-we-ink); font-weight: 600; }
+html.theme-site .c-RTT { background: var(--cx-rtt); color: var(--cx-rtt-ink); }
+html.theme-site :is(.c-RECUP, .c-RJ, .c-RS) { background: var(--cx-recup); color: var(--cx-recup-ink); outline: 1.5px solid var(--cx-recup-line); outline-offset: -1.5px; font-weight: 600; }
+html.theme-site .c-MALADIE { background: var(--cx-mal); color: var(--cx-mal-ink); font-weight: 600; }
+html.theme-site .c-FORMATION { background: transparent; color: var(--cx-form-ink); outline: 1.5px dashed var(--cx-form-line); outline-offset: -1.5px; }
+html.theme-site :is(.c-SS, .c-ANC, .c-PC, .c-PATERNITE, .c-AT, .c-AJ, .c-CS, .c-FS, .c-MS, .c-T03) { background: transparent; color: var(--cx-pay-ink); outline: 1.5px solid var(--cx-pay-line); outline-offset: -1.5px; }
