@@ -824,3 +824,6 @@ html.theme-site .bell-panel button.bell-push:hover:not(:disabled) { background: 
   html.theme-site dialog.push-dlg { height: fit-content; max-height: 92vh; margin: auto; inset: 0; }
 }
 @media (prefers-reduced-motion: reduce) { html.theme-site .push-cat input[type="checkbox"], html.theme-site .push-cat input[type="checkbox"]::after { transition: none; } }
+
+/* Bouton lune / soleil du haut retiré (04/12/2026) : le thème se choisit dans Paramètres › Apparence. */
+#darkBtn { display: none !important; }
