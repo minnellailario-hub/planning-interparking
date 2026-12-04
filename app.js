@@ -1153,7 +1153,12 @@ async function pushDisable() {
 async function pushLoadState() {
   const sub = PUSH_OK() ? await pushSub().catch(() => null) : null;
   let muted = [];
-  try { const j = await call('/api/push/state', { month }); const mine = (j.devices || []).find(d => sub && d.endpoint === sub.endpoint) || (j.devices || [])[0]; muted = (mine && mine.muted) || []; } catch {}
+  try {
+    const j = await call('/api/push/state', { month }), devices = j.devices || [];
+    const mine = devices.find(d => sub && d.endpoint === sub.endpoint) || devices[0]; muted = (mine && mine.muted) || [];
+    // Abonné sur le téléphone mais pas enregistré en ligne (ex. erreur à l'activation) : réenregistré sans rien demander.
+    if (sub && !j.error && !devices.some(d => d.endpoint === sub.endpoint)) await call('/api/push/subscribe', { sub: sub.toJSON(), app: location.origin + location.pathname, ua: navigator.userAgent.slice(0, 300), month }).catch(() => null);
+  } catch {}
   pushState = { on: !!sub, muted, perm: 'Notification' in window ? Notification.permission : 'unsupported' };
   return pushState;
 }
