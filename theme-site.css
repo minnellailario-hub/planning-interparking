@@ -787,3 +787,40 @@ html.theme-site .set-local { margin: 12px 0; }
 html.theme-site #setLayout [data-in="historique"] .card-head h3, html.theme-site #setLayout [data-in="historique"] > p, html.theme-site #setLayout [data-in="sauvegardes"] .card-head h3 { display: none; }
 html.theme-site #setLayout [data-in="historique"] .card-head, html.theme-site #setLayout [data-in="sauvegardes"] .card-head { justify-content: flex-end; }
 html.theme-site .set-row.set-save { border-top: 0; padding-top: 0; }
+
+/* ----- Notifications sur le téléphone : fenêtre de réglage, bandeau d'accueil, bouton de la cloche ----- */
+html.theme-site dialog.push-dlg { width: min(460px, 94vw); padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+html.theme-site .push-dlg .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+html.theme-site .push-dlg h3 { margin: 0; font-size: 18px; }
+html.theme-site .push-dlg h4 { margin: 20px 0 8px; font-size: 14px; }
+html.theme-site .push-state { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); }
+html.theme-site .push-state p { margin: 2px 0 0; }
+html.theme-site .push-dot { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--muted); }
+html.theme-site .push-state.on { background: var(--accent-soft); border-color: transparent; }
+html.theme-site .push-state.on .push-dot { background: var(--accent); }
+html.theme-site .push-actions { margin: 12px 0 0; gap: 8px; flex-wrap: wrap; }
+html.theme-site .push-cats { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: clip; }
+html.theme-site .push-cat { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 14px; border-top: 1px solid var(--line); cursor: pointer; }
+html.theme-site .push-cat:first-child { border-top: 0; }
+/* Interrupteur (case à cocher habillée) */
+html.theme-site .push-cat input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; width: 44px; height: 26px; margin: 0; padding: 0; border-radius: 999px; background: var(--line-strong); position: relative; cursor: pointer; border: 0; transition: background .15s ease; }
+html.theme-site .push-cat input[type="checkbox"]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s ease; }
+html.theme-site .push-cat input[type="checkbox"]:checked { background: var(--accent); }
+html.theme-site .push-cat input[type="checkbox"]:checked::after { transform: translateX(18px); }
+html.theme-site .push-cat input[type="checkbox"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+html.theme-site .push-howto ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+html.theme-site .push-ask { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; border: 1px solid var(--mint); background: var(--accent-soft); }
+html.theme-site .push-ask p { margin: 2px 0 0; }
+html.theme-site .push-ask > div:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+html.theme-site .push-ask-ic { font-size: 22px; flex: none; }
+html.theme-site .push-ask-btns { display: flex; gap: 8px; flex: none; }
+html.theme-site #mePushAsk .push-ask { margin-bottom: 12px; }
+html.theme-site .bell-panel button.bell-push { display: flex; width: 100%; justify-content: center; min-height: 44px; height: auto; margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--surface-2); color: var(--accent); font-weight: 600; font-size: 14px; position: sticky; bottom: 0; }
+html.theme-site .bell-panel button.bell-push:hover:not(:disabled) { background: var(--off); }
+@media (max-width: 640px) {
+  html.theme-site .push-ask { flex-wrap: wrap; }
+  html.theme-site .push-ask-btns { width: 100%; }
+  html.theme-site .push-ask-btns button { flex: 1 1 0; justify-content: center; }
+  html.theme-site dialog.push-dlg { height: fit-content; max-height: 92vh; margin: auto; inset: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html.theme-site .push-cat input[type="checkbox"], html.theme-site .push-cat input[type="checkbox"]::after { transition: none; } }

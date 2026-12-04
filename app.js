@@ -933,7 +933,7 @@ function meHomeHtml() {
   const withHtml = `<section class="card me-dash-card me-with"><div class="card-head"><h3>${mine && mine.w ? 'Avec toi aujourd\'hui' : 'Au travail aujourd\'hui'}</h3><button class="ghost" data-me-go="team">Équipe ›</button></div>
     ${!m ? "<p class=\"muted\">L'horaire de ce mois n'est pas encore publié.</p>" : mates.length ? `<ul class="me-with-list">${mates.map(p => `<li><i class="hrx-av ${hrAv(p.id)}">${esc(initials(p.name))}</i><span><b>${esc(p.name.split(' ')[0])}</b>${p.chef ? '<small>Chef terrain</small>' : ''}</span><span class="me-with-w">${esc(niceTimes(p.w))}</span></li>`).join('')}</ul>`
       : '<p class="muted">Personne d\'autre ne travaille aujourd\'hui.</p>'}</section>`;
-  return `<div class="me-dash">${todoHtml}${weekHtml}${withHtml}</div>`;
+  return `<div id="mePushAsk">${pushAskHtml()}</div><div class="me-dash">${todoHtml}${weekHtml}${withHtml}</div>`;
 }
 // Ancienne page d'accueil (raccourcis vers chaque partie), gardée sans être affichée.
 function meTilesHtml() {
@@ -1122,6 +1122,119 @@ $('#meBody').addEventListener('click', e => {
   meWeek = b.dataset.mw === '0' ? mondayOf(data.me.today) : addDay(meWeek, Number(b.dataset.mw)); renderMe();
 });
 
+// ----- Notifications sur le téléphone (Web Push, en ligne seulement) -----
+// Chaque alerte de la cloche part aussi sur les appareils où la personne a activé les notifications ; elle peut couper
+// certains types. Touchée, la notification ouvre l'outil sur la bonne page (#notif=<genre>, ou message du service worker).
+let pendingNotif = null, pushState = null;
+const PUSH_OK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const IS_APP = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// En ligne seulement (la version locale n'a pas de serveur d'envoi).
+const pushAvailable = () => !!(backend && data && data.account && data.account.mode === 'cloud');
+const PUSH_CATS = {
+  emp: [['horaire', 'Mon horaire publié ou changé'], ['echanges', 'Échanges de shift'], ['demandes', 'Réponses à mes demandes'], ['annonces', 'Annonces'], ['documents', 'Documents à approuver'], ['autres', 'Autres alertes']],
+  chef: [['demandes', 'Demandes de congé, RTT, récup'], ['echanges', 'Échanges de shift à valider'], ['maladies', 'Maladies signalées'], ['checklists', 'Problèmes dans les checklists'], ['autres', 'Autres alertes']],
+};
+const b64u = s => { const r = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+const pushSub = async () => (await navigator.serviceWorker.ready).pushManager.getSubscription();
+async function pushEnable() {
+  if (!PUSH_OK()) throw new Error(IS_IOS && !IS_APP() ? "Sur iPhone, ajoute d'abord l'outil à l'écran d'accueil." : 'Ce navigateur ne gère pas les notifications.');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Les notifications sont bloquées pour ce site : autorise-les dans les réglages du navigateur, puis réessaie.' : 'Notifications pas autorisées.');
+  const { publicKey } = await getApi('/api/push/key', {});
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(publicKey) });
+  await invApi('/api/push/subscribe', { sub: sub.toJSON(), app: location.origin + location.pathname, ua: navigator.userAgent.slice(0, 300), month });
+}
+async function pushDisable() {
+  const sub = await pushSub().catch(() => null);
+  if (sub) { await invApi('/api/push/unsubscribe', { endpoint: sub.endpoint, month }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
+}
+async function pushLoadState() {
+  const sub = PUSH_OK() ? await pushSub().catch(() => null) : null;
+  let muted = [];
+  try { const j = await call('/api/push/state', { month }); const mine = (j.devices || []).find(d => sub && d.endpoint === sub.endpoint) || (j.devices || [])[0]; muted = (mine && mine.muted) || []; } catch {}
+  pushState = { on: !!sub, muted, perm: 'Notification' in window ? Notification.permission : 'unsupported' };
+  return pushState;
+}
+function pushDlgHtml(st) {
+  const cats = PUSH_CATS[document.body.classList.contains('employee') ? 'emp' : 'chef'];
+  const head = '<div class="dlg-head"><h3>Notifications sur ce téléphone</h3><button type="button" class="ghost" data-push="close" aria-label="Fermer">✕</button></div>';
+  if (!pushAvailable()) return head + '<p class="muted">Les notifications marchent dans l\'outil en ligne (app.lintel.be).</p>';
+  if (!PUSH_OK()) return head + (IS_IOS && !IS_APP()
+    ? '<div class="push-howto"><p><b>Sur iPhone, une étape d\'abord :</b></p><ol><li>Touche le bouton <b>Partager</b> de Safari (le carré avec une flèche).</li><li>Choisis <b>« Sur l\'écran d\'accueil »</b>.</li><li>Ouvre l\'outil depuis la nouvelle icône, puis reviens ici pour activer.</li></ol></div>'
+    : '<p class="muted">Ce navigateur ne gère pas les notifications. Utilise Chrome, Edge ou Safari à jour.</p>');
+  if (!st) return head + '<p class="muted">Chargement…</p>';
+  const blocked = st.perm === 'denied';
+  return head + `<div class="push-state ${st.on ? 'on' : ''}"><span class="push-dot"></span><div><b>${st.on ? 'Activées sur cet appareil' : 'Pas activées sur cet appareil'}</b>
+      <p class="muted">${st.on ? 'Les alertes arrivent ici, même quand l\'outil est fermé.' : blocked ? 'Bloquées dans les réglages du navigateur : autorise les notifications pour ce site, puis réessaie.' : 'Active-les pour recevoir les alertes tout de suite, même téléphone en veille.'}</p></div></div>
+    <div class="row push-actions">${st.on ? '<button type="button" data-push="test">Envoyer un essai</button><button type="button" class="ghost danger" data-push="off">Désactiver ici</button>' : `<button type="button" class="primary" data-push="on" ${blocked ? 'disabled' : ''}>Activer les notifications</button>`}</div>
+    ${st.on ? `<h4>Ce que tu reçois</h4><div class="push-cats">${cats.map(([k, l]) => `<label class="push-cat"><span>${l}</span><input type="checkbox" role="switch" data-cat="${k}" ${st.muted.includes(k) ? '' : 'checked'}></label>`).join('')}</div>
+      <p class="muted small">Ces choix valent pour tous tes appareils.</p>` : ''}`;
+}
+async function openPushDlg() {
+  let d = $('#pushDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'pushDlg'; d.className = 'push-dlg'; document.body.appendChild(d);
+    d.addEventListener('click', async e => {
+      const b = e.target.closest('[data-push]'); if (!b) return;
+      const act = b.dataset.push;
+      if (act === 'close') return d.close();
+      b.disabled = true;
+      try {
+        if (act === 'on') { await pushEnable(); toast('Notifications activées sur ce téléphone'); }
+        if (act === 'off') { await pushDisable(); toast('Notifications désactivées ici'); }
+        if (act === 'test') { const r = await invApi('/api/push/test', { month }); toast(r && r.sent ? 'Essai envoyé : regarde ton téléphone' : 'Essai pas reçu : réessaie'); }
+      } catch (err) { if (err && err.message) toast(err.message); }
+      d.innerHTML = pushDlgHtml(await pushLoadState()); pushRefreshAsk(); renderSetPush();
+    });
+    d.addEventListener('change', async e => {
+      const c = e.target.closest('[data-cat]'); if (!c) return;
+      const muted = [...d.querySelectorAll('[data-cat]')].filter(x => !x.checked).map(x => x.dataset.cat);
+      try { await invApi('/api/push/prefs', { muted, month }); pushState.muted = muted; toast('Réglage enregistré'); } catch { c.checked = !c.checked; }
+    });
+  }
+  d.innerHTML = pushDlgHtml(null); d.showModal();
+  if (pushAvailable() && PUSH_OK()) d.innerHTML = pushDlgHtml(await pushLoadState());
+}
+// Bandeau sur l'accueil (chef : tableau de bord ; employé : Mon espace) tant que ce n'est ni activé ni refusé.
+function pushAskWanted() {
+  if (!pushAvailable()) return false;
+  try { if (Date.now() < Number(localStorage.getItem('pushAskLater') || 0)) return false; } catch {}
+  if (IS_IOS && !IS_APP() && !PUSH_OK()) return 'ios';
+  return PUSH_OK() && Notification.permission === 'default' ? 'ask' : false;
+}
+function pushAskHtml() {
+  const w = pushAskWanted(); if (!w) return '';
+  return `<div class="card push-ask"><span class="push-ask-ic">🔔</span><div><b>${w === 'ios' ? 'Recevoir les alertes sur ton iPhone' : 'Recevoir les alertes sur ce téléphone ?'}</b>
+    <p class="muted">${w === 'ios' ? 'Ajoute d\'abord l\'outil à l\'écran d\'accueil (Partager › « Sur l\'écran d\'accueil »), puis ouvre-le depuis l\'icône.' : 'Horaire, demandes, échanges, annonces : l'alerte arrive tout de suite, même téléphone en veille.'}</p></div>
+    <div class="push-ask-btns">${w === 'ios' ? '<button type="button" data-push-ask="how">Comment faire</button>' : '<button type="button" class="primary" data-push-ask="on">Activer</button>'}<button type="button" class="ghost" data-push-ask="later">Plus tard</button></div></div>`;
+}
+function pushRefreshAsk() {
+  let box = $('#pushAskBox');
+  if (!box) { const dash = document.querySelector('section[data-page="dashboard"]'); if (!dash) return; box = document.createElement('div'); box.id = 'pushAskBox'; dash.prepend(box); }
+  box.innerHTML = document.body.classList.contains('employee') ? '' : pushAskHtml();
+  const me = $('#mePushAsk'); if (me) me.innerHTML = pushAskHtml();
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-push-ask]'); if (!b) return;
+  if (b.dataset.pushAsk === 'later') { try { localStorage.setItem('pushAskLater', String(Date.now() + 7 * 864e5)); } catch {} return pushRefreshAsk(); }
+  if (b.dataset.pushAsk === 'how') return openPushDlg();
+  b.disabled = true;
+  try { await pushEnable(); toast('Notifications activées sur ce téléphone'); } catch (err) { if (err && err.message) toast(err.message); }
+  pushRefreshAsk(); renderSetPush();
+});
+// Paramètres › Notifications : l'état sur cet appareil.
+async function renderSetPush() {
+  const el = $('#setPushInfo'); if (!el) return;
+  if (!pushAvailable()) { el.textContent = 'Seulement dans l\'outil en ligne (app.lintel.be).'; return; }
+  if (!PUSH_OK()) { el.textContent = IS_IOS && !IS_APP() ? 'Sur iPhone : ajoute d\'abord l\'outil à l\'écran d\'accueil.' : 'Ce navigateur ne gère pas les notifications.'; return; }
+  const sub = await pushSub().catch(() => null);
+  el.textContent = sub ? 'Activées : les alertes arrivent ici, même outil fermé.' : Notification.permission === 'denied' ? 'Bloquées dans les réglages du navigateur.' : 'Pas activées sur cet appareil.';
+}
+// Notification touchée alors que l'outil est ouvert : le service worker demande d'ouvrir la page.
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.notif !== undefined && data) notifOpen({ kind: e.data.notif }); });
+
 // ----- Cloche : notifications (employé : les siennes ; direction : celles de la direction) -----
 let bellList = [];
 async function loadBell() {
@@ -1131,6 +1244,8 @@ async function loadBell() {
   bellList = j.notifications || []; renderBell();
   if (bellSeen === null) bellSeen = true;
   startLive();
+  if (pendingNotif) { const kind = pendingNotif; pendingNotif = null; notifOpen({ kind }); }
+  pushRefreshAsk();
 }
 function renderBell() {
   const n = bellList.filter(x => !x.read_at).length;
@@ -1159,7 +1274,8 @@ function renderBellPanel() {
   $('#bellPanel').innerHTML = `<div class="bell-head"><span>Notifications</span>${bellList.length > 1 ? '<button type="button" class="bell-clear" data-bclear>Tout effacer</button>' : ''}</div>` + (bellList.length ? bellList.map((x, i) => `<div class="bell-item ${x.read_at ? '' : 'new'} ${notifTarget(x) ? 'link' : ''}" ${notifTarget(x) ? `data-bi="${i}" role="button" tabindex="0"` : ''}>
       <b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body).replace(/\n/g, '<br>')}</p>` : ''}<small>${hrWhen(x.created_at)}${notifTarget(x) ? '<span class="bell-go">Voir</span>' : ''}</small>
       <button type="button" class="bell-x" data-bdel="${esc(String(x.id))}" aria-label="Effacer cette notification" title="Effacer">${BELL_X}</button></div>`).join('')
-    : '<div class="bell-empty">🔔<p>Rien de neuf pour le moment.</p></div>');
+    : '<div class="bell-empty">🔔<p>Rien de neuf pour le moment.</p></div>')
+    + (pushAvailable() ? '<button type="button" class="bell-push" data-pushopen>Notifications sur ce téléphone ›</button>' : '');
 }
 async function bellDismiss(ids) {
   const keep = bellList;
@@ -1185,6 +1301,7 @@ $('#bellBtn').onclick = async e => {
 document.addEventListener('click', e => { if (!e.target.closest('#bellPanel, #bellBtn')) $('#bellPanel').hidden = true; });
 $('#bellPanel').addEventListener('click', async e => {
   const x = e.target.closest('[data-bdel]'); if (x) { e.stopPropagation(); bellDismiss([x.dataset.bdel]); return; }
+  if (e.target.closest('[data-pushopen]')) { e.stopPropagation(); $('#bellPanel').hidden = true; return openPushDlg(); }
   if (e.target.closest('[data-bclear]')) { e.stopPropagation(); if (await uiOk(`Effacer les ${bellList.length} notifications ?`)) bellDismiss(null); return; }
   const it = e.target.closest('[data-bi]'); if (it) notifOpen(bellList[Number(it.dataset.bi)]);
 });
@@ -2104,6 +2221,7 @@ function renderSettings() {
 const SET_INFO = {
   compte: ['Mon compte', 'Ton adresse, ton mot de passe et la déconnexion.'],
   apparence: ['Apparence', 'Clair, sombre ou automatique, pour cet appareil.'],
+  notifications: ['Notifications', 'Les alertes sur ton téléphone ou ton ordinateur, même quand l\'outil est fermé.'],
   planning: ['Planning', 'Le roulement des week-ends, la semaine du chef terrain et les outils du mois affiché.'],
   chefs: ['Chef terrain & chef de parc', 'Leur nom, leur horaire et leurs jours de travail.'],
   pointage: ['Pointage', 'Les seuils des alertes de retard, d\'oubli et d\'heures supplémentaires, et la tablette du local.'],
@@ -2149,6 +2267,7 @@ function renderSetValues() {
   const ps = { late: 5, forgot: 30, extra: 15, ...(c.punch || {}) };
   if (document.activeElement && !/^set(Late|Forgot|Extra)$/.test(document.activeElement.id)) { $('#setLate').value = ps.late; $('#setForgot').value = ps.forgot; $('#setExtra').value = ps.extra; }
   renderModePick();
+  renderSetPush();
   renderSetTab();
 }
 $('#setLayout').addEventListener('click', async e => {
@@ -2157,6 +2276,7 @@ $('#setLayout').addEventListener('click', async e => {
   if (e.target.closest('.set-back')) { $('#setLayout').classList.remove('open'); window.scrollTo(0, 0); return; }
   const m = e.target.closest('.set-theme [data-mode]'); if (m) return applyThemeMode(m.dataset.mode);
   if (e.target.closest('.set-chef-edit')) return openChef();
+  if (e.target.closest('[data-pushopen]')) return openPushDlg();
   if (e.target.closest('#setKiosk')) return $('#puKioskBtn').click();
   if (e.target.closest('#setPassSave')) {
     try { await authCall('/api/auth/password', { password: $('#setPass').value }); $('#setPass').value = ''; toast('Mot de passe changé'); } catch (err) { toast(err.message); }
@@ -5947,6 +6067,8 @@ if (backend && 'serviceWorker' in navigator) navigator.serviceWorker.register('s
     try { sessionStorage.setItem('deepLink', JSON.stringify({ emp: p.get('rh'), note: p.get('note') || null, file: p.get('fichier') || null })); } catch {}
     history.replaceState(null, '', here + location.search);
   }
+  // Notification touchée sur le téléphone (#notif=<genre>) : la page concernée s'ouvre une fois l'outil chargé.
+  if (/(^|&)notif=/.test(hash)) { pendingNotif = new URLSearchParams(hash).get('notif'); history.replaceState(null, '', here + location.search); }
   // Dépannage demandé depuis Lintel (#support=<espace>).
   if (/(^|&)support=/.test(hash)) { try { sessionStorage.setItem('support', new URLSearchParams(hash).get('support')); } catch {} history.replaceState(null, '', here); }
   // QR code de la tablette de pointage (#pointer=<code>) : vérifié tout de suite, enregistré une fois connecté.
