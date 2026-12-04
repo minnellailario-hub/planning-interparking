@@ -827,7 +827,7 @@ $('#hrExportHours').onclick = () => downloadXlsx('/api/export-hours.xlsx', hrSel
 // ----- Espace employé : son horaire publié, l'équipe, ses zones du jour et ses heures -----
 let meTab = 'home', meWeek = null;
 // Pages de l'espace employé (menu de gauche) : titre et phrase sous le titre.
-const ME_PAGES = { home: ['Mon espace', 'Tes raccourcis.'], mine: ['Mon horaire', 'Tes jours de travail, en semaine ou en mois.'], team: ['Horaire de l\'équipe', 'Toute l\'équipe, en semaine ou en mois.'],
+const ME_PAGES = { home: ['Mon espace', 'Ce qui t\'attend, ta semaine et l\'équipe du jour.'], mine: ['Mon horaire', 'Tes jours de travail, en semaine ou en mois.'], team: ['Horaire de l\'équipe', 'Toute l\'équipe, en semaine ou en mois.'],
   hours: ['Compteur d\'heures', 'Tes heures supp, tes heures à faire et ta récup.'], req: ['Mes demandes', 'Congé, RTT, récup, maladie ou échange de shift avec un collègue.'], punch: ['Mon pointage', 'Tes arrivées et départs pointés avec le QR code.'], news: ['Annonces', 'Les messages de ton chef.'], docs: ['Documents', 'À lire et à approuver : règlement, consignes, procédures.'] };
 function meNav() {
   if (!ME_PAGES[meTab]) meTab = 'home';
@@ -896,8 +896,46 @@ function renderMe() {
   setTimeout(() => { if (meFocus && ['news', 'docs'].includes(meTab)) meFocusCard(); });
   $('#meBody').innerHTML = meTab === 'home' ? meHomeHtml() : meTab === 'mine' ? meMine() : meTab === 'team' ? meTeam() : meTab === 'zones' ? meZones() : meTab === 'punch' ? mePunchHtml() : meTab === 'req' ? meReqHtml() : meTab === 'news' ? meNewsHtml() : meTab === 'docs' ? meDocsHtml() : meHoursHtml();
 }
-// Accueil de l'espace employé : des raccourcis vers chaque partie.
+// Accueil de l'espace employé (tableau de bord, 04/12/2026) : ce qui attend une action, la semaine, l'équipe du jour.
+// Les menus restent dans le menu de gauche.
 function meHomeHtml() {
+  const me = data.me, s = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+  // À faire
+  const todo = [];
+  const news = (meNews || []).filter(n => !n.readAt), docs = (meDocs || []).filter(d => !d.approvedAt), swaps = swapForMe(), pend = (me.requests || []).filter(r => r.status === 'pending');
+  if (docs.length) todo.push({ go: 'data-me-go="docs"', ic: '📄', t: docs.length > 1 ? s(docs.length, 'document') + ' à lire et approuver' : 'À approuver : ' + esc(docs[0].title), a: 'Ouvrir', imp: true });
+  if (news.length) todo.push({ go: 'data-me-go="news"', ic: '📣', t: news.length > 1 ? s(news.length, 'annonce') + ' à lire' : 'Annonce : ' + esc(news[0].title), a: 'Lire', imp: news.some(n => n.important) });
+  if (swaps.length) todo.push({ go: 'data-me-go="req" data-rk-go="SWAP"', ic: '🔁', t: swaps.length > 1 ? s(swaps.length, 'échange') + ' de shift proposés' : "Un collègue te propose d'échanger ton shift", a: 'Répondre', imp: true });
+  if (pend.length) todo.push({ go: 'data-me-go="req"', ic: '✉️', t: pend.length > 1 ? s(pend.length, 'demande') + ' en attente de réponse du chef' : 'Ta demande attend la réponse du chef', a: 'Voir' });
+  const todoHtml = `<section class="card me-dash-card me-todo"><div class="card-head"><h3>À faire</h3>${todo.length ? `<span class="me-count">${todo.length}</span>` : ''}</div>
+    ${todo.length ? `<div class="me-todo-list">${todo.map(x => `<button class="me-todo-item ${x.imp ? 'imp' : ''}" ${x.go}><span class="me-todo-ic">${x.ic}</span><span class="me-todo-t">${x.t}</span><span class="me-todo-a">${x.a} ›</span></button>`).join('')}</div>`
+      : '<p class="me-todo-ok">✓ Rien à faire, tout est à jour.</p>'}</section>`;
+  // Ma semaine
+  const mon = mondayOf(me.today);
+  let total = 0;
+  const days = [...Array(7)].map((_, i) => {
+    const d = addDay(mon, i), c = meCell(d), dt = new Date(d + 'T12:00:00');
+    let what;
+    if (c === undefined) what = '<span class="me-wk-s np">—</span>';
+    else if (c && c.w) { total += cellHours(c); what = `<span class="me-wk-s c-${shiftKey(c)}">${esc(String(c.w).replace('⚽', '').trim())}${c.s === 'FOOT' ? ' ⚽' : ''}</span>`; }
+    else what = `<span class="me-wk-s off" title="${esc(c ? (ME_OFF[c.o] || c.o) : 'Libre')}">${esc(c ? (ME_OFF[c.o] || c.o) : 'Libre')}</span>`;
+    return `<button class="me-wk-day ${d === me.today ? 'today' : d < me.today ? 'past' : ''}" data-me-go="mine" aria-label="${DOW_LONG[dt.getDay()]} ${dt.getDate()}"><small>${DOW_FR[dt.getDay()]}</small><b>${dt.getDate()}</b>${what}</button>`;
+  });
+  const published = meCell(mon) !== undefined || meCell(addDay(mon, 6)) !== undefined;
+  const weekHtml = `<section class="card me-dash-card me-wk"><div class="card-head"><h3>Ma semaine</h3><button class="ghost" data-me-go="mine">Tout voir ›</button></div>
+    <div class="me-wk-days">${days.join('')}</div>
+    <p class="muted small">${published ? `${total} h prévues cette semaine` : "L'horaire de cette semaine n'est pas encore publié."}</p></section>`;
+  // Avec toi aujourd'hui
+  const m = meMonth(me.today), mine = meCell(me.today);
+  const mates = m ? m.rows.filter(r => r.id !== me.id && r.cells[me.today] && r.cells[me.today].w)
+    .map(r => ({ id: r.id, name: r.name, chef: r.chef, w: r.cells[me.today].w })).sort((a, b) => String(a.w).localeCompare(String(b.w), 'fr', { numeric: true })) : [];
+  const withHtml = `<section class="card me-dash-card me-with"><div class="card-head"><h3>${mine && mine.w ? 'Avec toi aujourd\'hui' : 'Au travail aujourd\'hui'}</h3><button class="ghost" data-me-go="team">Équipe ›</button></div>
+    ${!m ? "<p class=\"muted\">L'horaire de ce mois n'est pas encore publié.</p>" : mates.length ? `<ul class="me-with-list">${mates.map(p => `<li><i class="hrx-av ${hrAv(p.id)}">${esc(initials(p.name))}</i><span><b>${esc(p.name.split(' ')[0])}</b>${p.chef ? '<small>Chef terrain</small>' : ''}</span><span class="me-with-w">${esc(niceTimes(p.w))}</span></li>`).join('')}</ul>`
+      : '<p class="muted">Personne d\'autre ne travaille aujourd\'hui.</p>'}</section>`;
+  return `<div class="me-dash">${todoHtml}${weekHtml}${withHtml}</div>`;
+}
+// Ancienne page d'accueil (raccourcis vers chaque partie), gardée sans être affichée.
+function meTilesHtml() {
   const me = data.me, c = meCell(me.today), bal = meBalance(), pend = (me.requests || []).filter(r => r.status === 'pending').length;
   const tile = (attr, icon, title, big, small) => `<button class="me-tile" ${attr}><span class="me-tile-ic">${icon}</span><b>${title}</b>${big ? `<span class="me-tile-big">${big}</span>` : ''}<small>${small}</small></button>`;
   return `${meDocsBanner()}${meNewsBanner()}<div class="me-tiles">
@@ -917,6 +955,7 @@ function meHomeHtml() {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-me-go], .nav[data-me]'); if (!t || !data || !data.me) return;
   meTab = t.dataset.meGo || t.dataset.me;
+  if (t.dataset.rkGo) meReqKind = t.dataset.rkGo; // ex. « À faire » › échange proposé : ouvre directement les échanges
   if (document.body.dataset.page !== 'me') go('me');
   if (meTab === 'news') loadMeNews(); if (meTab === 'docs') loadMeDocs();
   renderMe(); window.scrollTo(0, 0);
