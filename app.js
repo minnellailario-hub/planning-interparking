@@ -1541,6 +1541,7 @@ function go(page) {
   // Espace employé : sous-titres de présentation (pas les consignes destinées au chef terrain).
   $('#pageSub').textContent = (emp && el.dataset.subEmp) || el.dataset.sub || '';
   document.querySelectorAll('.nav[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === el.dataset.page));
+  if (typeof navGroupOpenFor === 'function') navGroupOpenFor(el.dataset.page);
   if (typeof meNav === 'function') meNav();
   if (document.body.classList.contains('menu-open')) menuSkipRestore = true; // nouvelle page : on repart du haut
   document.body.classList.remove('menu-open');
@@ -1837,6 +1838,62 @@ document.addEventListener('click', e => {
   if (!b.onclick) go(b.dataset.go);
 });
 $('#menuBtn').onclick = () => document.body.classList.toggle('menu-open');
+// ----- Menu de gauche : groupes repliables (Planning, Terrain, Absences, Équipe, Gestion), côté chef -----
+// Un clic sur le titre (ou sa flèche) ouvre ou ferme le groupe ; choix gardé sur l'appareil. Le groupe de la page
+// ouverte s'ouvre tout seul. Groupe fermé : la somme des pastilles (ex. Demandes 2) s'affiche à côté du titre.
+const NAV_CHEV = '<svg class="grp-chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+const navGroups = [];
+(function navGroupsInit() {
+  const labels = [...document.querySelectorAll('.side-nav .nav-label:not(.me-label)')];
+  labels.forEach((lab, i) => {
+    const key = lab.textContent.trim(), items = [];
+    for (let n = lab.nextElementSibling; n && !(n.classList.contains('nav-label') && !n.classList.contains('me-label')); n = n.nextElementSibling) if (n.classList.contains('nav')) items.push(n);
+    lab.classList.add('nav-grp'); lab.setAttribute('role', 'button'); lab.tabIndex = 0;
+    lab.innerHTML = `<span>${esc(key)}</span><i class="grp-count" hidden></i>${NAV_CHEV}`;
+    const id = 'g' + i; lab.setAttribute('aria-controls', id); items.forEach(it => { it.dataset.grp = id; });
+    navGroups.push({ key, lab, items });
+  });
+})();
+const navOpenSaved = () => { try { return JSON.parse(localStorage.getItem('navOpen') || 'null'); } catch { return null; } };
+function navGroupsApply() {
+  const saved = navOpenSaved(), cur = document.body.dataset.page;
+  for (const g of navGroups) {
+    const hasCur = g.items.some(it => it.dataset.go === cur && !it.dataset.me);
+    const open = saved ? saved.includes(g.key) || hasCur : hasCur;
+    g.lab.classList.toggle('open', open); g.lab.setAttribute('aria-expanded', String(open));
+    g.items.forEach(it => it.classList.toggle('grp-hide', !open));
+  }
+  navGroupCounts();
+}
+function navGroupToggle(g) {
+  const open = !g.lab.classList.contains('open');
+  const saved = new Set(navOpenSaved() || navGroups.filter(x => x.lab.classList.contains('open')).map(x => x.key));
+  if (open) saved.add(g.key); else saved.delete(g.key);
+  try { localStorage.setItem('navOpen', JSON.stringify([...saved])); } catch {}
+  g.lab.classList.toggle('open', open); g.lab.setAttribute('aria-expanded', String(open));
+  g.items.forEach(it => it.classList.toggle('grp-hide', !open));
+  navGroupCounts();
+}
+// Page ouverte (menu, raccourci, alerte) : son groupe s'ouvre et reste ouvert.
+function navGroupOpenFor(page) {
+  const g = navGroups.find(x => x.items.some(it => it.dataset.go === page && !it.dataset.me));
+  if (g && !g.lab.classList.contains('open')) navGroupToggle(g);
+}
+function navGroupCounts() {
+  for (const g of navGroups) {
+    const n = g.lab.classList.contains('open') ? 0 : g.items.reduce((s, it) => { const c = it.querySelector('.nav-count'); return s + (c && !c.hidden && !it.hidden && !it.classList.contains('nav-merged') ? Number(c.textContent) || 0 : 0); }, 0);
+    // Seulement si ça change : sinon l'observateur des pastilles se relancerait sans fin.
+    const b = g.lab.querySelector('.grp-count'), t = n ? String(n) : '';
+    if (b.textContent !== t) b.textContent = t;
+    if (b.hidden !== !n) b.hidden = !n;
+  }
+}
+document.querySelector('.side-nav').addEventListener('click', e => { const l = e.target.closest('.nav-grp'); if (!l) return; const g = navGroups.find(x => x.lab === l); if (g) navGroupToggle(g); });
+document.querySelector('.side-nav').addEventListener('keydown', e => { const l = e.target.closest('.nav-grp'); if (!l || !['Enter', ' '].includes(e.key)) return; e.preventDefault(); l.click(); });
+// Pastilles mises à jour ailleurs (demandes, maladies…) : le total du titre suit.
+new MutationObserver(list => { if (list.some(m => !(m.target.closest && m.target.closest('.nav-grp')) && !(m.target.parentElement && m.target.parentElement.closest('.nav-grp')))) navGroupCounts(); })
+  .observe(document.querySelector('.side-nav'), { subtree: true, childList: true, characterData: true, attributeFilter: ['hidden'] });
+navGroupsApply();
 // Téléphone : menu ouvert = la page derrière est bloquée (sinon, faire défiler le menu faisait bouger la page derrière,
 // surtout sur iPhone) ; à la fermeture, la page revient exactement où elle était.
 let menuLockY = 0, menuLocked = false, menuSkipRestore = false;
