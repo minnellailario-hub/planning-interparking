@@ -538,3 +538,26 @@ html.theme-site .shop-bill .pf-title { margin: 0; }
 html.theme-site .shop-bill-t td, html.theme-site .shop-bill-t th { text-align: right; font-variant-numeric: tabular-nums; }
 html.theme-site .shop-bill-t td:first-child, html.theme-site .shop-bill-t th:first-child { text-align: left; }
 html.theme-site .shop-bill-t .shop-htva { font-weight: 600; color: var(--accent); }
+
+/* ----- Pointage : un jour à la fois, choisi dans un calendrier ----- */
+html.theme-site .pu-nav { position: relative; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+html.theme-site button.pu-daybtn { min-height: 32px; padding: 0 12px; border: 0; background: transparent; color: var(--ink); font-weight: 600; min-width: 190px; }
+html.theme-site button.pu-daybtn:hover { background: var(--off); }
+html.theme-site .punch-top .me-weeknav span { min-width: 0; text-transform: none; }
+html.theme-site .pu-cal { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: 296px; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); box-shadow: 0 8px 24px rgba(21, 24, 20, .12); display: flex; flex-direction: column; gap: 8px; }
+html.theme-site .pu-cal[hidden] { display: none; }
+html.theme-site .pu-cal-head { display: flex; align-items: center; justify-content: space-between; }
+html.theme-site .pu-cal-head b { text-transform: capitalize; }
+html.theme-site .pu-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+html.theme-site .pu-cal-grid small { color: var(--muted); font-size: 12px; padding: 4px 0; }
+html.theme-site .pu-cal-grid button { position: relative; min-height: 36px; height: 36px; padding: 0; margin: 0; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+html.theme-site .pu-cal-grid button:hover:not(:disabled) { background: var(--off); }
+html.theme-site .pu-cal-grid button:disabled { color: var(--muted); opacity: .45; }
+html.theme-site .pu-cal-grid button.tdy { border-color: var(--accent); }
+html.theme-site .pu-cal-grid button.sel { background: var(--ink); color: var(--surface); }
+html.theme-site .pu-cal-grid button i, html.theme-site .pu-cal-legend i { position: absolute; left: 50%; bottom: 4px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; }
+html.theme-site .pu-cal-legend { margin: 0; display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); }
+html.theme-site .pu-cal-legend span { position: relative; padding-left: 12px; }
+html.theme-site .pu-cal-legend i { left: 0; bottom: auto; top: 50%; margin: -2.5px 0 0; }
+html.theme-site .pu-cal .alert i { background: #d4442f; }
+html.theme-site .pu-cal .ok i { background: #12a865; }

@@ -3963,17 +3963,59 @@ $('#generate').onclick = async e => {
 // Lecture sans redessiner le planning.
 async function getApi(path, q) { const j = await call(path, null, q); if (j.needLogin) { showLogin(); throw new Error(j.error); } if (j.error) { toast(j.error); throw new Error(j.error); } return j; }
 let puMonth = null, puData = null, puEdit = null, myPunch = null;
+// Un seul jour à la fois (puDay), choisi avec ‹ › ou dans le calendrier (puCalMonth) ; les mois déjà lus sont gardés (puCache).
+let puDay = null, puCalMonth = null, puCache = {};
+const puToday = () => new Date().toLocaleDateString('sv', { timeZone: 'Europe/Brussels' });
+async function puGet(month) { if (!puCache[month]) puCache[month] = await getApi('/api/punches', { month }); return puCache[month]; }
 const PU_KIND = { in: 'Arrivée', out: 'Départ' };
 const puDate = d => { const x = new Date(d + 'T12:00:00'); return `${DOW_LONG[x.getDay()]} ${x.getDate()} ${MONTHS[x.getMonth()]}`; };
 const appBase = () => location.origin + location.pathname.replace(/[^/]*$/, '');
 async function loadPunches() {
-  if (!puMonth) puMonth = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Brussels' }).slice(0, 7);
-  const [y, m] = puMonth.split('-').map(Number);
-  $('#puMonth').textContent = `${MONTHS[m - 1]} ${y}`;
-  $('#puDays').innerHTML = '<p class="muted">Chargement…</p>';
-  try { puData = await getApi('/api/punches', { month: puMonth }); } catch (e) { $('#puDays').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  if (!puDay) puDay = puToday();
+  puMonth = puDay.slice(0, 7);
+  $('#puMonth').textContent = puDate(puDay);
+  $('#puNext').disabled = puDay >= puToday();
+  if (!puData || puData.month !== puMonth) $('#puDays').innerHTML = '<p class="muted">Chargement…</p>';
+  delete puCache[puMonth]; // toujours relu : corrections, nouveaux pointages
+  try { puData = await puGet(puMonth); } catch (e) { $('#puDays').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   renderPunches();
+  if (!$('#puCal').hidden) renderPuCal();
 }
+function puGo(day) { puDay = day > puToday() ? puToday() : day; puCalClose(); loadPunches(); }
+const puShift = (day, n) => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); return localDay(d); };
+// Calendrier : un point rouge = des alertes ce jour-là, vert = tout est en ordre.
+function renderPuCal() {
+  const m = puCalMonth, [y, mo] = m.split('-').map(Number), data = puCache[m], today = puToday();
+  const first = new Date(y, mo - 1, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, mo, 0).getDate();
+  const byDay = Object.fromEntries(((data && data.days) || []).map(d => [d.date, d.rows.some(r => r.alerts.length) ? 'alert' : 'ok']));
+  let cells = '';
+  for (let k = 0; k < lead; k++) cells += '<span></span>';
+  for (let d = 1; d <= n; d++) {
+    const date = `${m}-${String(d).padStart(2, '0')}`, st = byDay[date] || '';
+    cells += `<button type="button" class="${st} ${date === puDay ? 'sel' : ''} ${date === today ? 'tdy' : ''}" data-day="${date}" ${date > today ? 'disabled' : ''}
+      aria-label="${puDate(date)}${st === 'alert' ? ', alertes' : st === 'ok' ? ', en ordre' : ''}">${d}${st ? '<i></i>' : ''}</button>`;
+  }
+  $('#puCal').innerHTML = `<div class="pu-cal-head"><button type="button" class="icon-btn" data-cal="-1" aria-label="Mois précédent">‹</button><b>${MONTHS[mo - 1]} ${y}</b>
+      <button type="button" class="icon-btn" data-cal="1" aria-label="Mois suivant" ${m >= today.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+    <div class="pu-cal-grid">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<small>${x}</small>`).join('')}${cells}</div>
+    <p class="pu-cal-legend"><span class="alert"><i></i>Alertes</span><span class="ok"><i></i>En ordre</span></p>`;
+  if (!data) puGet(m).then(() => { if (puCalMonth === m && !$('#puCal').hidden) renderPuCal(); }).catch(() => {});
+}
+function puCalClose() { $('#puCal').hidden = true; $('#puDayBtn').setAttribute('aria-expanded', 'false'); }
+$('#puDayBtn').onclick = e => {
+  e.stopPropagation();
+  if (!$('#puCal').hidden) return puCalClose();
+  puCalMonth = puDay.slice(0, 7); renderPuCal();
+  $('#puCal').hidden = false; $('#puDayBtn').setAttribute('aria-expanded', 'true');
+};
+$('#puCal').addEventListener('click', e => {
+  e.stopPropagation();
+  const day = e.target.closest('[data-day]'); if (day) return puGo(day.dataset.day);
+  const nav = e.target.closest('[data-cal]'); if (nav) { puCalMonth = addMonth(puCalMonth, +nav.dataset.cal); renderPuCal(); }
+});
+document.addEventListener('click', e => { if (!$('#puCal').hidden && !e.target.closest('.pu-nav')) puCalClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#puCal').hidden) puCalClose(); });
+$('#puToday').onclick = () => puGo(puToday());
 function puCell(r, kind, date) {
   const p = r[kind];
   if (!p) return `<button class="pu-time empty" data-add="${kind}" data-emp="${esc(r.empId)}" data-date="${date}" title="Ajouter ce pointage">+ ajouter</button>`;
@@ -3987,18 +4029,20 @@ function renderPunches() {
   $('#puPeople').innerHTML = v.people.length ? `<div class="pu-people">${v.people.map(p => `<div class="card pu-person"><i class="hrx-av ${hrAv(p.id)}">${esc(initials(p.name))}</i>
       <div><b>${esc(p.name)}</b><small>${p.days ? `${p.days} jour${p.days > 1 ? 's' : ''} pointé${p.days > 1 ? 's' : ''} · ${hm(p.worked)}` : 'Pas de journée complète pointée'}</small></div>
       <div class="pu-kpis">${p.late ? `<span class="pu-a late">${p.late} retard${p.late > 1 ? 's' : ''} · ${p.lateMin} min</span>` : ''}${p.forgot ? `<span class="pu-a forgot">${p.forgot} oubli${p.forgot > 1 ? 's' : ''}</span>` : ''}${p.extraMin ? `<span class="pu-a extra">+${hm(p.extraMin)} supp</span>` : ''}${!p.late && !p.forgot && !p.extraMin ? '<span class="pu-a ok">Rien à signaler</span>' : ''}</div></div>`).join('')}</div>` : '';
-  $('#puDays').innerHTML = v.days.length ? v.days.map(d => `<div class="card pu-day ${d.today ? 'today' : ''}">
+  const day = v.days.filter(d => d.date === puDay);
+  $('#puDays').innerHTML = day.length ? day.map(d => `<div class="card pu-day ${d.today ? 'today' : ''}">
       <div class="card-head"><h3>${puDate(d.date)}${d.today ? ' <span class="chip">Aujourd\'hui</span>' : ''}</h3><span class="muted small">${d.rows.filter(r => r.alerts.length).length ? d.rows.filter(r => r.alerts.length).length + ' alerte(s)' : 'Tout est en ordre'}</span></div>
       <table class="list pu-table"><tr><th>Personne</th><th>Horaire</th><th>Arrivée</th><th>Départ</th><th>Durée</th><th>Alertes</th></tr>
       ${d.rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${r.planned ? esc(r.planned.label) : `<span class="muted">${esc(r.off || '—')}</span>`}</td>
         <td>${puCell(r, 'in', d.date)}</td><td>${puCell(r, 'out', d.date)}</td><td>${r.worked ? hm(r.worked) : ''}${r.extra ? ` <small class="muted">(+${r.extra} pointage${r.extra > 1 ? 's' : ''})</small>` : ''}</td>
         <td>${r.alerts.map(a => `<span class="pu-a ${a.kind}">${esc(a.text)}</span>`).join(' ') || '<span class="pu-a ok">OK</span>'}</td></tr>`).join('')}</table></div>`).join('')
+    : v.days.length ? `<div class="card hrx-empty"><span>📅</span><p>Rien à vérifier le ${esc(puDate(puDay).toLowerCase())}.</p><p class="muted">Personne n'était prévu ce jour-là, ou c'était avant l'installation de la tablette. Choisis un autre jour dans le calendrier.</p></div>`
     : `<div class="card hrx-empty"><span>📱</span><p>Pas encore de pointage ce mois-ci.</p><p class="muted">Installe la tablette au local (bouton « Tablette ») : les employés scannent son QR code avec leur téléphone à l'arrivée et au départ.</p></div>`;
   $('#puLate').value = s.late; $('#puForgot').value = s.forgot; $('#puExtra').value = s.extra;
 }
 $('#punchOpen').onclick = () => { go('pointage'); loadPunches(); };
-$('#puPrev').onclick = () => { puMonth = addMonth(puMonth, -1); loadPunches(); };
-$('#puNext').onclick = () => { puMonth = addMonth(puMonth, 1); loadPunches(); };
+$('#puPrev').onclick = () => puGo(puShift(puDay, -1));
+$('#puNext').onclick = () => puGo(puShift(puDay, 1));
 $('#puXlsx').onclick = () => downloadXlsx('/api/export-pointage.xlsx', { month: puMonth });
 $('#puDays').addEventListener('click', e => {
   const b = e.target.closest('[data-add],[data-edit]'); if (!b) return;

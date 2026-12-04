@@ -22,15 +22,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261204173007">
+  <link rel="stylesheet" href="style.css?v=20261204173423">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261204173007">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261204173007">
-  <link rel="stylesheet" href="theme-site.css?v=20261204173007">
-  <link rel="stylesheet" href="theme-dark.css?v=20261204173007">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261204173423">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261204173423">
+  <link rel="stylesheet" href="theme-site.css?v=20261204173423">
+  <link rel="stylesheet" href="theme-dark.css?v=20261204173423">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
@@ -571,7 +571,8 @@
       <!-- Pointage : QR code de la tablette du local, alertes, corrections, export pour la RH -->
       <section class="page" data-page="pointage" data-title="Pointage" data-sub="Les arrivées et départs pointés avec le QR code de la tablette du local, comparés à l'horaire : retards, oublis, heures supp. Clique sur une heure pour la corriger.">
         <div class="punch-top">
-          <div class="me-weeknav"><button class="icon-btn" id="puPrev" aria-label="Mois précédent">‹</button><span id="puMonth"></span><button class="icon-btn" id="puNext" aria-label="Mois suivant">›</button></div>
+          <div class="pu-nav"><div class="me-weeknav"><button class="icon-btn" id="puPrev" aria-label="Jour précédent">‹</button><button class="pu-daybtn" id="puDayBtn" aria-haspopup="dialog" aria-expanded="false" title="Choisir le jour">📅 <span id="puMonth"></span></button><button class="icon-btn" id="puNext" aria-label="Jour suivant">›</button></div>
+            <button class="ghost" id="puToday">Aujourd'hui</button><div class="pu-cal" id="puCal" hidden></div></div>
           <div class="row"><button id="puXlsx">⬇ Excel pour la RH</button><button class="ghost" id="puKioskBtn">Tablette</button><button class="ghost" id="puSetBtn">⚙ Alertes</button></div>
         </div>
         <div id="puPeople"></div>
@@ -920,7 +921,7 @@
 
   <div id="toast" class="toast" hidden></div>
   <script src="vendor/qrcode.js"></script>
-  <script src="backend.js?v=20261204173007"></script>
-  <script src="app.js?v=20261204173007"></script>
+  <script src="backend.js?v=20261204173423"></script>
+  <script src="app.js?v=20261204173423"></script>
 </body>
 </html>
