@@ -1141,7 +1141,7 @@ async function pushEnable() {
   if (!PUSH_OK()) throw new Error(IS_IOS && !IS_APP() ? "Sur iPhone, ajoute d'abord l'outil à l'écran d'accueil." : 'Ce navigateur ne gère pas les notifications.');
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Les notifications sont bloquées pour ce site : autorise-les dans les réglages du navigateur, puis réessaie.' : 'Notifications pas autorisées.');
-  const { publicKey } = await getApi('/api/push/key', {});
+  const { publicKey } = await getApi('/api/push/key', { month });
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(publicKey) });
   await invApi('/api/push/subscribe', { sub: sub.toJSON(), app: location.origin + location.pathname, ua: navigator.userAgent.slice(0, 300), month });
