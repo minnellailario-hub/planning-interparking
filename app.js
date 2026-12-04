@@ -1152,10 +1152,20 @@ function notifOpen(n) {
   if (btn) btn.click(); else if (t.go) go(t.go);
   if (t.me === 'req' && document.body.dataset.page === 'me') renderMe();
 }
+// Chaque notification a sa croix (effacer) ; « Tout effacer » en haut. Effacée = cachée pour soi seulement.
+const BELL_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 function renderBellPanel() {
-  $('#bellPanel').innerHTML = '<div class="bell-head">Notifications</div>' + (bellList.length ? bellList.map((x, i) => `<div class="bell-item ${x.read_at ? '' : 'new'} ${notifTarget(x) ? 'link' : ''}" ${notifTarget(x) ? `data-bi="${i}" role="button" tabindex="0"` : ''}>
-      <b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body).replace(/\n/g, '<br>')}</p>` : ''}<small>${hrWhen(x.created_at)}${notifTarget(x) ? '<span class="bell-go">Voir</span>' : ''}</small></div>`).join('')
+  $('#bellPanel').innerHTML = `<div class="bell-head"><span>Notifications</span>${bellList.length > 1 ? '<button type="button" class="bell-clear" data-bclear>Tout effacer</button>' : ''}</div>` + (bellList.length ? bellList.map((x, i) => `<div class="bell-item ${x.read_at ? '' : 'new'} ${notifTarget(x) ? 'link' : ''}" ${notifTarget(x) ? `data-bi="${i}" role="button" tabindex="0"` : ''}>
+      <b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body).replace(/\n/g, '<br>')}</p>` : ''}<small>${hrWhen(x.created_at)}${notifTarget(x) ? '<span class="bell-go">Voir</span>' : ''}</small>
+      <button type="button" class="bell-x" data-bdel="${esc(String(x.id))}" aria-label="Effacer cette notification" title="Effacer">${BELL_X}</button></div>`).join('')
     : '<div class="bell-empty">🔔<p>Rien de neuf pour le moment.</p></div>');
+}
+async function bellDismiss(ids) {
+  const keep = bellList;
+  bellList = ids ? bellList.filter(x => !ids.includes(String(x.id))) : [];
+  renderBell(); renderBellPanel();
+  const j = await call('/api/notifications/dismiss', ids ? { ids, month } : { all: true, month }).catch(() => null);
+  if (!j || j.error) { bellList = keep; renderBell(); renderBellPanel(); toast((j && j.error) || 'Effacement impossible, réessaie.'); }
 }
 $('#bellBtn').onclick = async e => {
   e.stopPropagation();
@@ -1172,7 +1182,11 @@ $('#bellBtn').onclick = async e => {
   }
 };
 document.addEventListener('click', e => { if (!e.target.closest('#bellPanel, #bellBtn')) $('#bellPanel').hidden = true; });
-$('#bellPanel').addEventListener('click', e => { const it = e.target.closest('[data-bi]'); if (it) notifOpen(bellList[Number(it.dataset.bi)]); });
+$('#bellPanel').addEventListener('click', async e => {
+  const x = e.target.closest('[data-bdel]'); if (x) { e.stopPropagation(); bellDismiss([x.dataset.bdel]); return; }
+  if (e.target.closest('[data-bclear]')) { e.stopPropagation(); if (await uiOk(`Effacer les ${bellList.length} notifications ?`)) bellDismiss(null); return; }
+  const it = e.target.closest('[data-bi]'); if (it) notifOpen(bellList[Number(it.dataset.bi)]);
+});
 // Alertes sans rafraîchir : en direct (Realtime) quand l'outil tourne dans le navigateur, sinon toutes les minutes
 // et à chaque retour sur l'onglet. Une nouvelle alerte = petit message + cloche + la page concernée se met à jour.
 let bellSeen = null;
