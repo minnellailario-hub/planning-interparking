@@ -5034,7 +5034,7 @@ let meReqKind = 'CONGE';
 function meSickHtml() {
   const t = data.me.today, min = new Date(new Date(t + 'T12:00:00').getTime() - 7 * 864e5).toISOString().slice(0, 10), list = data.me.sickReports || [];
   return `<div class="card me-req-form"><h3>Nouvelle demande</h3>
-      <div class="me-scope me-req-kinds">${meReqKinds()}</div>
+      ${meReqKinds()}
       <p class="me-sick-intro">Préviens ton chef dès que possible. Envoie aussi ton certificat (photo ou PDF) : maintenant, ou plus tard depuis cette page.</p>
       <div class="me-req-dates"><label>Du<input type="date" id="meSickFrom" min="${min}" value="${t}"></label><label>Au (dernier jour malade)<input type="date" id="meSickTo" min="${min}" value="${t}"></label></div>
       <label class="me-sick-file"><input type="file" id="meSickFile" accept="image/*,application/pdf" hidden><span class="btn" id="meSickFileBtn">📎 Joindre le certificat (facultatif)</span></label>
@@ -5047,8 +5047,14 @@ function meSickHtml() {
         <div class="req-right"><span class="req-st ${r.status === 'handled' ? 'ok' : 'wait'}">${r.status === 'handled' ? 'Notée ✓' : 'Envoyée'}</span>
           ${r.cert_path ? '' : `<label class="btn primary">+ Certificat<input type="file" accept="image/*,application/pdf" hidden data-sickcert="${r.id}"></label>`}</div></li>`).join('')}</ul>` : '<p class="muted">Rien de signalé.</p>'}</div>`;
 }
-const meReqKinds = () => Object.entries(REQ_KIND).map(([k, l]) => `<button type="button" data-rk="${k}" class="${meReqKind === k ? 'on' : ''}">${l}</button>`).join('')
-  + `<button type="button" data-rk="SICK" class="${meReqKind === 'SICK' ? 'on' : ''}">🤒 Malade</button><button type="button" data-rk="SWAP" class="${meReqKind === 'SWAP' ? 'on' : ''}">🔁 Échange${swapForMe().length ? ` <i class="me-count">${swapForMe().length}</i>` : ''}</button>`;
+// Type de demande : 5 tuiles égales (icône + mot), sur une seule ligne même sur téléphone ; la choisie en vert doux.
+const REQ_KIND_UI = [['CONGE', 'Congé', 'calendar'], ['RTT', 'RTT', 'clock'], ['RECUP', 'Récup', 'undo'], ['SICK', 'Malade', 'thermo'], ['SWAP', 'Échange', 'repeat']];
+const meReqKinds = () => `<div class="req-kinds" role="radiogroup" aria-label="Type de demande">${REQ_KIND_UI.map(([k, l, ic]) => {
+  const n = k === 'SWAP' ? swapForMe().length : 0;
+  return `<button type="button" role="radio" aria-checked="${meReqKind === k}" data-rk="${k}" class="req-kind ${meReqKind === k ? 'on' : ''}"><svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg><span>${l}</span>${n ? `<i class="me-count" aria-label="${n} proposé${n > 1 ? 's' : ''}">${n}</i>` : ''}</button>`;
+}).join('')}</div>`;
+// Mon horaire un jour donné (« 08:00 – 16:00 », ou le congé), pour l'échange proposé.
+const myShiftOn = date => { const c = meCell(date); return c === undefined ? null : c && c.w ? { w: c.w, s: c.s, label: niceTimes(c.w) } : { off: true, label: c ? (ME_OFF[c.o] || c.o) : 'pas de travail' }; };
 // ----- Échange de shift (même jour) : proposer à un collègue ou à toute l'équipe, répondre, suivre -----
 const SWAP_STATUS = { open: ['En attente du collègue', 'wait'], accepted: ['En attente du chef', 'wait'], approved: ['Validé ✓', 'ok'], refused: ['Refusé par le chef', 'ko'], declined: ['Refusé par le collègue', 'ko'], cancelled: ['Annulé', 'off'] };
 const swapDay = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -5059,12 +5065,25 @@ let swapOpts = null;
 function meSwapHtml() {
   const me = data.me, t = me.today, forMe = swapForMe();
   const mine = (me.swaps || []).filter(r => r.from_employee === me.id || (r.to_employee === me.id && r.status !== 'open'));
-  return `${forMe.length ? `<div class="card swap-offers"><h3>On te propose un échange</h3><ul class="req-list">${forMe.map(r => `<li>
-        <div><b>${esc(swapName(r.from_employee))}</b> · ${swapDay(r.swap_date)}<p>Son <b>${esc(r.from_shift)}</b> contre ton horaire de ce jour-là${r.to_employee ? '' : ' <span class="chip">à toute l\'équipe</span>'}</p>${r.comment ? `<p class="muted">« ${esc(r.comment)} »</p>` : ''}</div>
-        <div class="req-right">${r.to_employee ? `<button class="ghost danger" data-swno="${r.id}">Refuser</button>` : ''}<button class="primary" data-swyes="${r.id}">Accepter</button></div></li>`).join('')}</ul>
-      <p class="hint">Si tu acceptes, le chef doit encore valider. Tu verras sa réponse dans la cloche 🔔.</p></div>` : ''}
+  // Échange proposé : montré comme un échange (ce que tu fais ⇄ ce que tu ferais), avec le message du collègue.
+  const offer = r => {
+    const who = swapName(r.from_employee), mineDay = myShiftOn(r.swap_date), give = shiftKey({ s: String(r.from_shift || '').replace(/\s/g, '') });
+    const side = (lbl, cls, txt) => `<div class="swo-side"><small>${lbl}</small><span class="swo-shift ${cls}">${esc(txt)}</span></div>`;
+    return `<article class="card swo">
+      <header class="swo-head"><i class="hrx-av ${hrAv(r.from_employee)}">${esc(initials(who))}</i>
+        <div><h3>${esc(who)} te propose un échange</h3><p class="muted">${esc(swapDay(r.swap_date))}${r.to_employee ? '' : ' · proposé à toute l\'équipe'}</p></div></header>
+      <div class="swo-trade">
+        ${side('Tu fais', mineDay && !mineDay.off ? 'c-' + shiftKey(mineDay) : 'off', mineDay ? mineDay.label : 'ton horaire du jour')}
+        <span class="swo-arrow" aria-label="échangé contre"><svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg></span>
+        ${side('Tu ferais', 'c-' + give, niceTimes(r.from_shift || ''))}
+      </div>
+      ${r.comment ? `<blockquote class="swo-msg"><small>Son message</small>${esc(r.comment)}</blockquote>` : ''}
+      <div class="swo-actions">${r.to_employee ? `<button class="ghost danger" data-swno="${r.id}">Refuser</button>` : ''}<button class="primary" data-swyes="${r.id}">Accepter l'échange</button></div>
+      <p class="hint">Si tu acceptes, ton chef doit encore valider. Tu verras sa réponse dans la cloche 🔔.</p></article>`;
+  };
+  return `${forMe.map(offer).join('')}
     <div class="card me-req-form"><h3>Nouvelle demande</h3>
-      <div class="me-scope me-req-kinds">${meReqKinds()}</div>
+      ${meReqKinds()}
       <p class="me-sick-intro">Tu échanges ton horaire avec un collègue <b>le même jour</b> (ex. ton 12-20 contre son 8-16). Ton collègue accepte, puis le chef valide.</p>
       <div class="me-req-dates"><label>Jour<input type="date" id="meSwapDate" min="${t}" value="${swapOpts ? swapOpts.date : ''}"></label><span></span></div>
       <div id="meSwapPick">${swapPickHtml()}</div>
@@ -5104,7 +5123,8 @@ document.addEventListener('click', async e => {
   const y = e.target.closest('[data-swyes]'), n = e.target.closest('[data-swno]');
   if (y || n) {
     const r = (data.me.swaps || []).find(x => String(x.id) === (y || n).dataset[y ? 'swyes' : 'swno']); if (!r) return;
-    if (!await uiOk(y ? `Accepter l'échange avec ${swapName(r.from_employee)} le ${swapDay(r.swap_date)} ? Tu feras son ${r.from_shift} (le chef doit encore valider).` : `Refuser l'échange proposé par ${swapName(r.from_employee)} ?`)) return;
+    const mineDay = myShiftOn(r.swap_date);
+    if (!await uiOk(y ? `Accepter l'échange avec ${swapName(r.from_employee)} le ${swapDay(r.swap_date)} ? Tu feras ${niceTimes(r.from_shift || '')}${mineDay && !mineDay.off ? ` au lieu de ${mineDay.label}` : ''} (le chef doit encore valider).` : `Refuser l'échange proposé par ${swapName(r.from_employee)} ?`)) return;
     try { await api('/api/swaps/answer', { id: r.id, accept: !!y }); meTab = 'req'; renderMe(); toast(y ? 'Accepté ✓ — en attente du chef' : 'Refusé — ton collègue est prévenu'); } catch {}
     return;
   }
@@ -5160,7 +5180,7 @@ function meReqHtml() {
   if (meReqKind === 'SWAP') return meSwapHtml();
   const list = data.me.requests || [], t = data.me.today;
   return `<div class="card me-req-form"><h3>Nouvelle demande</h3>
-      <div class="me-scope me-req-kinds">${meReqKinds()}</div>
+      ${meReqKinds()}
       <div class="me-req-dates"><label>Du<input type="date" id="meReqFrom" min="${t}" value="${t}"></label><label>Au<input type="date" id="meReqTo" min="${t}" value="${t}"></label></div>
       <label class="me-req-com">Message pour ton chef (facultatif)<textarea id="meReqCom" rows="2" maxlength="500" placeholder="ex. mariage de ma sœur"></textarea></label>
       <button class="primary" id="meReqSend">Envoyer la demande</button>
@@ -5170,7 +5190,7 @@ function meReqHtml() {
         <div class="req-right"><span class="req-st ${cls}">${st}</span>${r.status === 'pending' ? `<button class="ghost danger" data-rcancel="${r.id}">Annuler</button>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="muted">Pas encore de demande.</p>'}</div>`;
 }
 document.addEventListener('click', async e => {
-  const k = e.target.closest('[data-rk]'); if (k) { const was = meReqKind; meReqKind = k.dataset.rk; if (was !== meReqKind && [was, meReqKind].some(x => x === 'SICK' || x === 'SWAP')) { meTab = 'req'; renderMe(); return; } document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === k)); return; }
+  const k = e.target.closest('[data-rk]'); if (k) { const was = meReqKind; meReqKind = k.dataset.rk; if (was !== meReqKind && [was, meReqKind].some(x => x === 'SICK' || x === 'SWAP')) { meTab = 'req'; renderMe(); return; } document.querySelectorAll('[data-rk]').forEach(b => { b.classList.toggle('on', b === k); b.setAttribute('aria-checked', String(b === k)); }); return; }
   const sf = e.target.closest('[data-sickfile]'); if (sf) { e.preventDefault(); openSickFile(sf.dataset.sickfile); return; }
   if (e.target.id === 'meSickSend') {
     const from = $('#meSickFrom').value, to = $('#meSickTo').value || from, f = $('#meSickFile').files[0];

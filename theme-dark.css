@@ -35,6 +35,8 @@ html.dark.theme-new.theme-site button.primary, html.dark.theme-new.theme-site .b
 html.dark.theme-new.theme-site button.primary:hover:not(:disabled), html.dark.theme-new.theme-site .btn.primary:hover { color: var(--mint-ink); }
 html.dark.theme-new.theme-site button.primary *, html.dark.theme-new.theme-site .btn.primary * { color: inherit; }
 html.dark.theme-new.theme-site button.primary:disabled { background: var(--off); border-color: var(--off); color: var(--muted); }
+/* Boutons « Refuser / Supprimer » : gardent leur rouge (même règle sombre générale qui passait devant). */
+html.dark.theme-new.theme-site button.danger:not(.primary), html.dark.theme-new.theme-site .btn.danger:not(.primary) { color: var(--danger); }
 html.dark .toast { background: #2b313d; border: 1px solid var(--line-strong); }
 html.dark ::placeholder { color: #6b7385; }
 html.dark input, html.dark select, html.dark textarea { background: var(--surface-2); color: var(--text); }

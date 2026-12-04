@@ -605,3 +605,34 @@ html.theme-site .me-with-list li > span:nth-of-type(1) { flex: 1 1 auto; display
 html.theme-site .me-with-list small { color: var(--muted); font-size: 12.5px; }
 html.theme-site .me-with-w { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 @media (max-width: 420px) { html.theme-site .me-wk-days { gap: 3px; } html.theme-site button.me-wk-day { padding: 8px 1px; } html.theme-site .me-wk-s { padding: 2px 2px; font-size: 11px; } }
+
+/* ----- Mes demandes : type de demande (5 tuiles) et échange proposé ----- */
+html.theme-site .req-kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+html.theme-site button.req-kind { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 72px; height: auto; padding: 12px 4px; margin: 0;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-2); font-weight: 500; font-size: 14px; box-shadow: none; }
+html.theme-site button.req-kind .i { width: 22px; height: 22px; }
+html.theme-site button.req-kind:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line-strong); }
+html.theme-site button.req-kind.on, html.theme-site button.req-kind.on:hover { border: 2px solid var(--mint); background: var(--accent-soft); color: var(--ink); font-weight: 600; padding: 11px 3px; }
+html.theme-site button.req-kind.on .i { color: var(--accent); }
+html.theme-site button.req-kind .me-count { position: absolute; top: 6px; right: 6px; margin: 0; }
+@media (max-width: 420px) { html.theme-site .req-kinds { gap: 4px; } html.theme-site button.req-kind { min-height: 64px; font-size: 12.5px; padding: 10px 2px; } html.theme-site button.req-kind.on { padding: 9px 1px; } }
+
+html.theme-site .swo { margin: 0 0 12px; display: flex; flex-direction: column; gap: 16px; border: 2px solid var(--mint); }
+html.theme-site .swo-head { display: flex; align-items: center; gap: 12px; }
+html.theme-site .swo-head h3 { margin: 0; font-size: 17px; }
+html.theme-site .swo-head p { margin: 2px 0 0; text-transform: none; }
+html.theme-site .swo-head p::first-letter { text-transform: uppercase; }
+html.theme-site .swo-trade { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
+html.theme-site .swo-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+html.theme-site .swo-side small { color: var(--muted); font-size: 13px; }
+html.theme-site .swo-shift { display: block; padding: 12px 8px; border-radius: var(--radius-sm); text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.theme-site .swo-shift.off { background: var(--off); color: var(--muted); font-weight: 500; }
+html.theme-site .swo-shift.c-OTHER { background: var(--s10); color: var(--s10-ink); }
+html.theme-site .swo-arrow { display: flex; align-items: center; justify-content: center; width: 36px; height: 46px; color: var(--accent); }
+html.theme-site .swo-arrow .i { width: 24px; height: 24px; }
+html.theme-site .swo-msg { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line-strong); color: var(--text); }
+html.theme-site .swo-msg small { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 2px; }
+html.theme-site .swo-actions { display: flex; gap: 8px; }
+html.theme-site .swo-actions button { flex: 1 1 0; min-height: 48px; justify-content: center; margin: 0; }
+html.theme-site .swo .hint { margin: 0; }
+@media (max-width: 420px) { html.theme-site .swo-shift { font-size: 15px; padding: 10px 4px; } html.theme-site .swo-arrow { width: 28px; } }
