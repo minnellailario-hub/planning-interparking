@@ -532,3 +532,9 @@ html.theme-site .shop-done p, html.theme-site .shop-done ul { margin: 0; }
 html.theme-site .shop-done ul { padding-left: 18px; }
 html.theme-site .shop-table td:last-child { min-width: 150px; }
 html.theme-site .shop-table td:first-child { min-width: 120px; }
+html.theme-site .shop-bill:empty { display: none; }
+html.theme-site .shop-bill { padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
+html.theme-site .shop-bill .pf-title { margin: 0; }
+html.theme-site .shop-bill-t td, html.theme-site .shop-bill-t th { text-align: right; font-variant-numeric: tabular-nums; }
+html.theme-site .shop-bill-t td:first-child, html.theme-site .shop-bill-t th:first-child { text-align: left; }
+html.theme-site .shop-bill-t .shop-htva { font-weight: 600; color: var(--accent); }

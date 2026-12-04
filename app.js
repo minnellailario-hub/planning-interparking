@@ -3406,6 +3406,7 @@ function shopBlock(sh) {
         ${cell(k, r, 'anzahl')}${cell(k, r, 'amountBrut', 1)}${cell(k, r, 'reduction', 1)}${cell(k, r, 'payed', 1)}
         <td><span class="shop-st ${st[r.status][1]}">${st[r.status][0]}</span>${r.why ? `<div class="muted small">${esc(r.why)}</div>` : ''}</td></tr>`).join('')}
       </tbody></table></div>
+      <div class="shop-bill" id="shopBill">${shopBillHtml(run, run.rows)}</div>
       ${run.missing.length ? `<p class="shop-alert">Pas trouvé dans le scan : ${run.missing.map(x => esc(x.name) + ' (' + x.gats.join(', ') + ')').join(' · ')}. Ces cases ne seront pas remplies.</p>` : ''}
       <div class="row shop-go"><button class="primary" data-shop-fill ${run.rows.some(r => r.status === 'bad' && !/double/.test(r.why)) || run.noYear ? 'disabled' : ''}>${run.filled ? 'Remplir à nouveau' : 'Remplir l\'Excel'} pour ${esc(mname)}</button></div>
       ${run.filled ? `<div class="shop-done"><p><b>✓ Excel rempli le ${day(run.filled.at)}</b> (colonne ${esc(run.filled.column)})</p>
@@ -3413,6 +3414,23 @@ function shopBlock(sh) {
         <button class="primary" data-shop-dl="excel">Télécharger l'Excel à jour</button></div>` : ''}`;
   }
   return `<div class="inv-store shop ${run && run.filled ? 'done' : ''}">${shopHead(run)}${excelRow}${body}</div>`;
+}
+// Montants à facturer (lignes « Facturation » de l'Excel) : TVAC et HTVA (TVA 21 %), recalculés à chaque chiffre corrigé.
+function shopBillHtml(run, pages) {
+  const r2 = n => Math.round(n * 100) / 100, lines = [];
+  for (const b of run.blocks || []) {
+    if (!b.bill) continue;
+    let count = 0, amount = 0, found = false;
+    for (const g of b.gats) {
+      const p = pages.find(x => parseInt(String(x.gat).replace(/\D/g, ''), 10) === g);
+      if (!p || !(p.anzahl >= 0)) continue;
+      found = true; count += Number(p.anzahl) || 0; amount += Math.abs(Number(p.reduction) || 0);
+    }
+    if (!found) continue;
+    const tvac = r2(b.bill.kind === 'x2' ? count * 2 : b.bill.kind === 'div5' ? amount / 5 : amount / 2);
+    lines.push(`<tr><td><b>${esc(b.name)}</b><div class="muted small">${esc(b.bill.label.split(/ max /i)[0])}</div></td><td>${eurc(tvac)}</td><td class="shop-htva">${eurc(r2(tvac / 1.21))}</td></tr>`);
+  }
+  return lines.length ? `<p class="pf-title">À facturer</p><table class="list shop-bill-t"><thead><tr><th></th><th>TVAC</th><th>HTVA (TVA 21 %)</th></tr></thead><tbody>${lines.join('')}</tbody></table>` : '';
 }
 function shopHead(run) {
   return `<div class="inv-head"><b>Valideurs SHOPIMMO</b><span class="chip ${run && run.filled ? 'z-D' : 'empty'}">${run && run.filled ? '✓ Excel rempli' : 'À faire'}</span></div>`;
@@ -3490,6 +3508,10 @@ async function invApi(path, body) {
 }
 // Lecture d'un fichier choisi : en base64 pour l'envoyer.
 const readB64 = file => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => ko(new Error('Lecture du fichier impossible')); r.readAsDataURL(file); });
+$('#invBox').addEventListener('input', e => {
+  if (!e.target.closest('[data-shop-i]') || !invData || !invData.shop || !invData.shop.run) return;
+  const box = $('#shopBill'); if (box) box.innerHTML = shopBillHtml(invData.shop.run, shopPages());
+});
 $('#invBox').addEventListener('change', async e => {
   const shopIn = e.target.closest('input[data-shop-up]');
   if (shopIn && shopIn.files.length) {
