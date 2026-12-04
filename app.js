@@ -4088,7 +4088,8 @@ $('#puKioskBody').addEventListener('click', async e => {
   if (!await uiOk("Installer une nouvelle tablette ? Si une tablette était déjà installée, elle ne marchera plus (il faudra l'installer à nouveau avec ce lien).")) return;
   try {
     const { token } = await invApi('/api/punch/kiosk', {});
-    const link = appBase() + 'pointage.html#t=' + token;
+    // &app= : l'adresse exacte de l'outil (ex. app.lintel.be/interparking), où le QR code de la tablette doit renvoyer.
+    const link = appBase() + 'pointage.html#t=' + token + '&app=' + encodeURIComponent(location.origin + location.pathname);
     let img = '';
     try { const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); img = qr.createImgTag(5, 8); } catch {}
     $('#puKioskBody').innerHTML = `<p><b>1.</b> Avec la tablette, scanne ce code (ou ouvre le lien ci-dessous sur la tablette).</p>

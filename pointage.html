@@ -65,11 +65,16 @@
     // Tablette du local : affiche un QR code qui change toutes les 5 secondes (le serveur le fabrique et le vérifie).
     // Installée depuis la page Pointage de l'outil (lien avec #t=<jeton>), le jeton reste sur la tablette.
     const CFG = window.KIOSK || null;
-    const APP = location.href.replace(/#.*$/, '').replace(/pointage\.html.*$/, '');
     const $ = id => document.getElementById(id);
     const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
     const m = location.hash.match(/t=([0-9a-f]{20,})/);
+    // Adresse de l'outil donnée par le lien d'installation (ex. https://app.lintel.be/interparking), gardée dans la tablette.
+    const a = location.hash.match(/[#&]app=([^&]+)/);
+    if (a) { try { const u = new URL(decodeURIComponent(a[1])); if (u.origin === location.origin) store.set('kioskApp', u.origin + u.pathname); } catch {} }
     if (m) { store.set('kioskToken', m[1]); history.replaceState(null, '', location.pathname); }
+    // Sinon : le dossier de cette page. Sur app.lintel.be la page s'ouvre en « /pointage » (sans .html) : les deux sont enlevés,
+    // sinon le QR code renverrait vers la tablette elle-même.
+    const APP = store.get('kioskApp') || location.origin + location.pathname.replace(/pointage(\.html)?\/?$/, '');
     const token = store.get('kioskToken');
     let offset = 0, lastCode = '';
 
