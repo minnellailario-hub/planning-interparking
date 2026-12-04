@@ -22,15 +22,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261204194340">
+  <link rel="stylesheet" href="style.css?v=20261204203456">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d2330">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="theme-shyfter.css?v=20261204194340">
-  <link rel="stylesheet" href="theme-refonte.css?v=20261204194340">
-  <link rel="stylesheet" href="theme-site.css?v=20261204194340">
-  <link rel="stylesheet" href="theme-dark.css?v=20261204194340">
+  <link rel="stylesheet" href="theme-shyfter.css?v=20261204203456">
+  <link rel="stylesheet" href="theme-refonte.css?v=20261204203456">
+  <link rel="stylesheet" href="theme-site.css?v=20261204203456">
+  <link rel="stylesheet" href="theme-dark.css?v=20261204203456">
   <!-- Apparence choisie sur cet appareil (nouveau thème par défaut, l'ancien reste disponible dans Paramètres). -->
   <!-- Apparence « Nouveau » (menu à gauche). La refonte (theme-refonte.css, classe refonte) reste dans les fichiers, inactive. -->
   <script>document.documentElement.classList.add('theme-new', 'theme-site');
@@ -85,11 +85,11 @@
         <button class="nav" data-go="dashboard"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Tableau de bord</button>
         <div class="nav-label">Planning</div>
         <button class="nav" data-go="planning"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Horaire</button>
-        <button class="nav" id="fixedOpen" data-go="fixed"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Horaire fixe</button>
+        <button class="nav nav-merged" id="fixedOpen" data-go="fixed"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Horaire fixe</button>
         <button class="nav" id="openMatches" data-go="calendar"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>Matchs &amp; dimanches</button>
         <button class="nav" data-go="students"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c1-4.5 4.3-7 8-7s7 2.5 8 7"/></svg>Étudiants</button>
         <div class="nav-label">Terrain</div>
-        <button class="nav emp-ok" id="zonesOpen" data-go="zones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Zones &amp; dispatch</button>
+        <button class="nav emp-ok" id="zonesOpen" data-go="zones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Zones</button>
         <button class="nav emp-ok" id="logOpen" data-go="log"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>Reporting</button>
         <button class="nav emp-ok" id="agOpen" data-go="agenda"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>Agenda</button>
         <button class="nav emp-ok" id="photosOpen" data-go="photos"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/><circle cx="12" cy="13" r="3.5"/></svg>Photos</button>
@@ -493,7 +493,7 @@
 
       <!-- Statistiques -->
       <!-- Zones & dispatch -->
-      <section class="page" data-page="zones" data-title="Zones &amp; dispatch" data-sub-emp="Répartition des zones et du dispatch, heure par heure." data-sub="Sur le terrain : qui doit être où maintenant, les pauses, les imprévus et les remarques. La journée complète et l'équipe sont dans les autres onglets.">
+      <section class="page" data-page="zones" data-title="Zones" data-sub-emp="Répartition des zones et du dispatch, heure par heure." data-sub="Le plan du parking : qui doit être où à chaque heure, les pauses, les imprévus et les remarques. La journée, l'équipe et les feuilles à imprimer sont dans les autres onglets.">
         <div class="planning-bar zones-bar">
           <div class="monthnav">
             <button id="zPrev" class="icon-btn" aria-label="Jour précédent">‹</button>
@@ -507,12 +507,31 @@
             <button id="ztDay" role="tab" data-ztab="day">Journée</button>
             <button id="ztTeam" role="tab" data-ztab="team">Équipe</button>
             <button id="ztMe" role="tab" data-ztab="me">Ma journée</button>
+            <button id="ztFix" role="tab" data-ztab="fix" class="no-emp">Feuilles à imprimer</button>
           </div>
         </div>
 
         <!-- Maintenant : le créneau en cours, sur le terrain -->
         <div id="zNowPane" class="zpane">
           <div id="zNow"></div>
+        </div>
+
+        <!-- Feuilles à imprimer : l'ancien « Horaire fixe » (où aller à chaque heure selon son horaire) -->
+        <div id="zFixPane" class="zpane" hidden>
+          <p class="muted zfix-intro">Où aller à chaque heure selon son horaire, pour chaque type de journée : à imprimer et plastifier. Clique sur une case pour la changer, ou appui long pour échanger deux horaires.</p>
+        <div class="planning-bar fixed-bar">
+          <div class="viewswitch" role="tablist" id="fxTypes"></div>
+          <button id="fxNew">+ Créer un jour</button>
+          <button id="fxReset" class="ghost" title="Enlever les changements faits à la main sur ce tableau">Remettre ce tableau en auto</button>
+          <button id="fxExport" class="primary">Excel à imprimer (tous les tableaux)</button>
+        </div>
+        <div class="card" id="fxForm" hidden></div>
+        <div class="row fx-custom" id="fxCustomBar" hidden><span class="chip">Jour créé à la main</span>
+          <button id="fxEdit">Modifier ce jour</button><button id="fxDelete" class="ghost danger">Supprimer ce jour</button></div>
+        <div class="card flat tablewrap" id="fxBox"></div>
+        <p class="muted" id="fxNote"></p>
+        <div class="legend" id="fxLegend"></div>
+      
         </div>
 
         <!-- Ma journée : le parcours d'une seule personne, heure par heure -->
@@ -552,18 +571,7 @@
 
       <!-- Horaire fixe : à imprimer et plastifier, par horaire et non par prénom -->
       <section class="page" data-page="fixed" data-title="Horaire fixe" data-sub="Où aller à chaque heure selon son horaire, pour chaque type de journée : à imprimer et plastifier. Clique sur une case pour la changer, ou appui long pour échanger deux horaires.">
-        <div class="planning-bar fixed-bar">
-          <div class="viewswitch" role="tablist" id="fxTypes"></div>
-          <button id="fxNew">+ Créer un jour</button>
-          <button id="fxReset" class="ghost" title="Enlever les changements faits à la main sur ce tableau">Remettre ce tableau en auto</button>
-          <button id="fxExport" class="primary">Excel à imprimer (tous les tableaux)</button>
-        </div>
-        <div class="card" id="fxForm" hidden></div>
-        <div class="row fx-custom" id="fxCustomBar" hidden><span class="chip">Jour créé à la main</span>
-          <button id="fxEdit">Modifier ce jour</button><button id="fxDelete" class="ghost danger">Supprimer ce jour</button></div>
-        <div class="card flat tablewrap" id="fxBox"></div>
-        <p class="muted" id="fxNote"></p>
-        <div class="legend" id="fxLegend"></div>
+        <!-- Contenu déplacé dans Zones › Feuilles à imprimer (04/12/2026) -->
       </section>
 
       <!-- Reporting -->
@@ -921,7 +929,7 @@
 
   <div id="toast" class="toast" hidden></div>
   <script src="vendor/qrcode.js"></script>
-  <script src="backend.js?v=20261204194340"></script>
-  <script src="app.js?v=20261204194340"></script>
+  <script src="backend.js?v=20261204203456"></script>
+  <script src="app.js?v=20261204203456"></script>
 </body>
 </html>

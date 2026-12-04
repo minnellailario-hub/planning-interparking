@@ -1400,6 +1400,7 @@ const personLabel = s => String(s || '').includes('@') ? String(s).split('@')[0]
 // Pages ouvertes à un compte employé.
 const EMP_PAGES = ['me', 'stats', 'zones', 'agenda', 'log', 'photos', 'checklists'];
 function go(page) {
+  if (page === 'fixed') { page = 'zones'; setTimeout(() => { setZTab('fix'); renderZones(); renderFixed(); loadFixed(); }); } // ancienne page, fusionnée dans Zones
   if (typeof ntFlush === 'function' && document.body.dataset.page === 'notes' && page !== 'notes') ntFlush();
   const emp = document.body.classList.contains('employee');
   if (emp && !EMP_PAGES.includes(page)) page = 'me';
@@ -2521,8 +2522,10 @@ const isAdmin = () => data && data.account && data.account.role === 'admin';
 const canRemark = id => isAdmin() && data.config.employees.some(e => e.id === id);
 function setZTab(t) {
   if (t === 'team' && document.body.classList.contains('employee')) t = 'now'; // pas d'onglet « Équipe » pour un employé
+  if (t === 'fix' && isEmpView()) t = 'now'; // les feuilles de l'horaire fixe : pas pour l'employé
+  if (t !== 'now') zmStop();
   zTab = t;
-  for (const [k, pane] of [['now', '#zNowPane'], ['day', '#zDayPane'], ['team', '#zTeamPane'], ['me', '#zMePane']]) {
+  for (const [k, pane] of [['now', '#zNowPane'], ['day', '#zDayPane'], ['team', '#zTeamPane'], ['me', '#zMePane'], ['fix', '#zFixPane']]) {
     $(pane).hidden = k !== t;
     document.querySelector(`.ztabs [data-ztab="${k}"]`).classList.toggle('on', k === t);
   }
@@ -2530,6 +2533,7 @@ function setZTab(t) {
 document.querySelector('.ztabs').addEventListener('click', e => {
   const b = e.target.closest('[data-ztab]'); if (!b) return;
   setZTab(b.dataset.ztab); renderZones();
+  if (zTab === 'fix') { renderFixed(); loadFixed(); }
 });
 
 // « Ma journée » : la journée d'une seule personne. Un employé ne voit que lui ; le chef choisit la personne.
@@ -2565,8 +2569,118 @@ $('#zMe').addEventListener('change', e => {
   renderMyDay();
 });
 
+// ----- Carte des zones (onglet Maintenant) : plan simplifié du parking, une pastille par personne qui glisse
+// vers sa zone quand l'heure change (curseur des heures + ▶ lecture de la journée). Les pastilles restent dans
+// la page d'un rendu à l'autre, sinon elles ne pourraient pas glisser.
+// Emplacements sur le plan, en % (x, y, largeur, hauteur) : Zone 2 à gauche, Zone 1 à droite, Zone 3 en haut, bureau en bas.
+const ZM_AREAS = {
+  Z2: { x: 2, y: 12, w: 25, h: 74 }, Z1: { x: 73, y: 12, w: 25, h: 74 }, Z3: { x: 30, y: 2, w: 40, h: 24 },
+  D: { x: 34, y: 72, w: 24, h: 25 }, P: { x: 60, y: 72, w: 11, h: 25 }, T: { x: 33, y: 33, w: 34, h: 30 },
+};
+const ZM_IN = { x: 13, y: 94 }; // entrée : d'où arrivent et où repartent les pastilles
+const zmKey = raw => { const s = String(raw || '').replace(/\s/g, ''); return ['8-16', '10-18', '12-20', '11-19'].includes(s) ? s : /FOOT|⚽|16-00|15-23/.test(s) ? 'FOOT' : 'OTHER'; };
+function zmBase(z) {
+  const a = (k, cls, title, sub) => { const r = ZM_AREAS[k]; return `<div class="zm-area ${cls}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>`; };
+  return `<div class="zm-plan" role="img" aria-label="Plan du parking : où est chacun à l'heure choisie">
+      <div class="zm-road"></div>
+      ${a('Z2', 'z-Z2', 'Zone 2', 'City-Crélan')}${a('Z1', 'z-Z1', 'Zone 1', 'Total-Delhaize')}${a('Z3', 'z-Z3', 'Zone 3', 'Toit & sous-terrain')}
+      <div class="zm-mall" style="left:30%;top:30%;width:40%;height:37%"><b>Westland Shopping</b><small>galerie</small></div>
+      ${a('D', 'z-D', 'Dispatch', 'Bureau')}${a('P', 'zm-pause', '☕', 'Pause')}
+      <div class="zm-gate" style="left:2%;top:89%"><span>↘ Entrée / sortie</span></div>
+      <div class="zm-alone" hidden><span>Seul sur le terrain : fait le tour des 3 zones</span></div>
+      <div class="zm-dots"></div>
+    </div>
+    <div class="zm-time">
+      <button type="button" class="icon-btn zm-play" aria-label="Lire la journée heure par heure">▶</button>
+      <div class="zm-range"><input type="range" id="zmRange" min="0" max="${z.slots.length - 1}" step="1" aria-label="Heure affichée sur le plan">
+        <div class="zm-ticks">${z.slots.map(s => `<span>${s.start}h</span>`).join('')}<span>${z.slots[z.slots.length - 1].end}h</span></div></div>
+      <b class="zm-label"></b>
+    </div>
+    <p class="zm-off muted small"></p>`;
+}
+// Place chaque pastille : dans sa zone, en pause, ou hors du plan (pas là à cette heure).
+function zmUpdate(wrap, z, k, pausedNow) {
+  if (wrap.dataset.date !== z.date || wrap.dataset.n !== String(z.slots.length)) {
+    wrap.innerHTML = zmBase(z); wrap.dataset.date = z.date; wrap.dataset.n = String(z.slots.length);
+  }
+  const dots = wrap.querySelector('.zm-dots'), me = document.body.classList.contains('employee') && data.me ? data.me.id : null;
+  const groups = { Z1: [], Z2: [], Z3: [], D: [], P: [], T: [] }, off = [];
+  for (const p of z.people) {
+    const c = p.cells[k];
+    if (!c || !c.code) { off.push(p); continue; }
+    (pausedNow(p) ? groups.P : groups[c.code] || groups.T).push(p);
+  }
+  const pos = new Map();
+  for (const [g, list] of Object.entries(groups)) {
+    const r = ZM_AREAS[g], cols = g === 'P' ? 1 : r.w >= 30 ? 4 : 2, rows = Math.max(1, Math.ceil(list.length / cols));
+    // Sous le titre de la zone : les petites zones (toit, bureau, pause) gardent leurs pastilles dans le bas.
+    const small = r.h <= 30, top = g === 'P' ? r.y + 9 : small ? r.y + r.h * .42 : r.y + Math.min(11, r.h * .3), usable = r.y + r.h - top;
+    list.forEach((p, i) => {
+      const cl = i % cols, rw = Math.floor(i / cols), n = Math.min(cols, list.length - rw * cols);
+      pos.set(p.id, { x: r.x + r.w * ((cl + .5 + (cols - n) / 2) / cols), y: top + usable * ((rw + .5) / (small ? rows : Math.max(rows, 2))) });
+    });
+  }
+  for (const p of z.people) {
+    let el = dots.querySelector(`[data-person="${CSS.escape(p.id)}"]`);
+    if (!el) {
+      el = document.createElement('button'); el.type = 'button'; el.className = 'zm-dot'; el.dataset.person = p.id;
+      el.style.left = ZM_IN.x + '%'; el.style.top = ZM_IN.y + '%'; dots.appendChild(el);
+    }
+    const at = pos.get(p.id), c = p.cells[k];
+    el.className = `zm-dot${p.id === me ? ' me' : ''}${at ? '' : ' gone'}${groups.P.includes(p) ? ' paused' : ''}`;
+    el.innerHTML = `<i class="c-${zmKey(p.raw || p.shift)}">${esc(initials(p.name))}</i><span>${p.id === me ? 'Toi' : esc(String(p.name).split(' ')[0])}</span>`;
+    el.title = `${p.name} · ${p.raw || p.shift || ''}${c && c.code ? ' · ' + zoneName(c.code, z) : ''}`;
+    el.setAttribute('aria-label', el.title);
+    el.style.left = (at ? at.x : ZM_IN.x) + '%'; el.style.top = (at ? at.y : ZM_IN.y) + '%';
+  }
+  dots.querySelectorAll('.zm-dot').forEach(el => { if (!z.people.some(p => p.id === el.dataset.person)) el.remove(); });
+  // Zone sans personne : pas assez de monde (orange), personne alors qu'il faudrait (rouge), vide pendant une pause (rouge).
+  const field = z.people.filter(p => p.cells[k] && p.cells[k].code && p.cells[k].code !== 'D').length;
+  const zoneAreas = wrap.querySelectorAll('.zm-area.z-Z1, .zm-area.z-Z2, .zm-area.z-Z3, .zm-area.z-D');
+  zoneAreas.forEach(el => {
+    const code = ['Z1', 'Z2', 'Z3', 'D'].find(c => el.classList.contains('z-' + c));
+    const all = z.people.filter(p => p.cells[k] && p.cells[k].code === code), here = groups[code];
+    const st = groups.T.length && code !== 'D' ? '' : !all.length ? (code !== 'D' && field < 3 ? 'short' : 'empty') : !here.length ? 'pauseonly' : '';
+    el.classList.remove('short', 'empty', 'pauseonly'); if (st) el.classList.add(st);
+    let w = el.querySelector('.zm-warn'); if (!w) { w = document.createElement('em'); w.className = 'zm-warn'; el.appendChild(w); }
+    w.textContent = st === 'short' ? 'Pas assez de monde' : st === 'empty' ? 'Personne ici' : st === 'pauseonly' ? 'Vide pendant la pause' : '';
+  });
+  wrap.querySelector('.zm-alone').hidden = !groups.T.length;
+  wrap.classList.toggle('alone', !!groups.T.length);
+  const range = wrap.querySelector('#zmRange'); if (Number(range.value) !== k) range.value = k;
+  range.style.setProperty('--p', z.slots.length > 1 ? (k / (z.slots.length - 1) * 100) + '%' : '0%');
+  wrap.querySelector('.zm-label').textContent = z.slots[k].label;
+  wrap.querySelector('.zm-off').textContent = off.length ? `Pas là à cette heure : ${off.map(p => String(p.name).split(' ')[0]).join(', ')}` : '';
+  wrap.querySelector('.zm-play').textContent = zmTimer ? '⏸' : '▶';
+  wrap.querySelector('.zm-play').setAttribute('aria-label', zmTimer ? 'Arrêter la lecture' : 'Lire la journée heure par heure');
+}
+let zmTimer = null;
+function zmStop() { clearInterval(zmTimer); zmTimer = null; const b = document.querySelector('.zm-play'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Lire la journée heure par heure'); } }
+function zmShow(k) { if (!zData) return; zPick = { date: zDate, k: Math.max(0, Math.min(zData.slots.length - 1, k)) }; renderNow(); }
+document.addEventListener('input', e => { if (e.target.id === 'zmRange') { zmStop(); zmShow(Number(e.target.value)); } });
+document.addEventListener('click', e => {
+  if (!e.target.closest('.zm-play') || !zData) return;
+  if (zmTimer) return zmStop();
+  const last = zData.slots.length - 1, cur = zPick && zPick.date === zDate ? zPick.k : Number(($('#zmRange') || {}).value || 0);
+  zmShow(cur >= last ? 0 : cur + 1);
+  zmTimer = setInterval(() => {
+    if (document.body.dataset.page !== 'zones' || zTab !== 'now' || !zData) return zmStop();
+    const k = (zPick ? zPick.k : 0) + 1;
+    if (k > zData.slots.length - 1) return zmStop();
+    zmShow(k); if (k >= zData.slots.length - 1) zmStop();
+  }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1600 : 1300);
+  const b = document.querySelector('.zm-play'); if (b) { b.textContent = '⏸'; b.setAttribute('aria-label', 'Arrêter la lecture'); }
+});
+// Les trois parties de l'onglet : le haut (heure, outils), la carte (gardée d'un rendu à l'autre), le bas (prochain créneau, pauses).
+function zNowParts() {
+  const box = $('#zNow');
+  if (!box.querySelector(':scope > #zMapWrap')) box.innerHTML = '<div id="zNowTop"></div><div id="zMapWrap" class="zm" hidden></div><div id="zNowRest"></div>';
+  return { top: $('#zNowTop'), map: $('#zMapWrap'), rest: $('#zNowRest') };
+}
+
 function renderNow() {
-  const z = zData, box = $('#zNow');
+  const z = zData, parts = zNowParts();
+  const box = { set innerHTML(h) { parts.top.innerHTML = h; parts.map.hidden = true; parts.rest.innerHTML = ''; } };
   if (!z || z.date !== zDate) { box.innerHTML = '<p class="muted pad">Chargement…</p>'; return; }
   const today = zDate === localDay();
   const absents = (z.absent || []).map(a => `<span class="znow-chip">🚫 ${esc(a.name)} absent <button class="link" data-clear="${a.id}">annuler</button></span>`);
@@ -2597,25 +2711,7 @@ function renderNow() {
   else head = `Créneau <b>${sl.label}</b> · ${k < slots.length - 1 ? 'rotation' : 'fermeture'} dans <b class="${end - m <= 10 ? 'soon' : ''}">${fmtDelay(end - m)}</b>`;
   if (today && picked === null) head += ` ${slotNav.replace(`<b>${sl.label}</b>`, '')}`;
 
-  const inSlot = code => z.people.filter(p => p.cells[k] && p.cells[k].code === code);
-  const fieldCount = z.people.filter(p => p.cells[k] && p.cells[k].code && p.cells[k].code !== 'D').length;
   const onPause = p => today && !before && !after && p.pause && m >= toMin(p.pause.start) && m < toMin(p.pause.end);
-  const person = p => {
-    const pause = onPause(p);
-    const role = z.plan && z.plan.roleOf[p.id];
-    return `<button class="znow-person ${pause ? 'pause' : ''}" data-person="${p.id}">${esc(p.name)}${role ? ` <i class="znow-role">${esc(role)}</i>` : ''}${pause ? ` <small>☕ pause jusqu'à ${p.pause.end}</small>` : ''}</button>`;
-  };
-  const card = (code, people) => {
-    const there = people.filter(p => !onPause(p));
-    // Zone vide parce qu'il n'y a pas assez de monde dans ce créneau : en orange ; sinon (absent, pause) : en rouge.
-    const short = !people.length && code !== 'D' && fieldCount < 3;
-    const state = short ? 'short' : !people.length ? 'empty' : !there.length ? 'pauseonly' : '';
-    const warn = short ? '<p class="znow-warn">Pas assez de monde : zone pas couverte</p>' : !people.length ? '<p class="znow-warn">⚠️ Personne dans cette zone</p>' : !there.length ? '<p class="znow-warn">⚠️ Zone vide pendant la pause</p>' : '';
-    return `<div class="znow-card z-${code} ${state}"><div class="znow-zone"><b>${Z_LABEL[code]}</b><small>${Z_PLACE[code]}</small></div>
-      <div class="znow-people">${people.map(person).join('')}</div>${warn}</div>`;
-  };
-  const alone = inSlot('T');
-  const cards = (alone.length ? [card('T', alone)] : ['Z1', 'Z2', 'Z3'].map(c => card(c, inSlot(c)))).concat(card('D', inSlot('D'))).join('');
 
   // Prochain créneau : qui change de place, qui arrive, qui part.
   let next = '';
@@ -2638,9 +2734,13 @@ function renderNow() {
     ${pNext.length ? `<p><b>${today ? 'Ensuite' : 'Pauses du jour'} :</b> ${pNext.map(p => `${p.pause.start} ${esc(p.name)}`).join(' · ')}</p>` : (pNow.length ? '' : '<p class="muted">Plus de pause aujourd\'hui.</p>')}
   </div>`;
   const sheetInfo = isEmpView() ? '' : z.plan ? `<p class="znow-plan">📋 Feuille <b>« ${esc(z.plan.title)} »</b> de l'horaire fixe</p>` : '<p class="znow-plan muted">Pas de feuille de l\'horaire fixe pour cette équipe : tournantes calculées pour le jour.</p>';
-  box.innerHTML = `<div class="znow-head">${head}</div>${sheetInfo}${tools}<div class="znow-grid ${alone.length ? 'alone' : ''}">${cards}</div>
-    <div class="znow-side">${next}${pauseCard}</div>
-    ${isAdmin() ? '<p class="muted small">Touche un nom pour faire une remarque.</p>' : ''}`;
+  // Carte : l'heure en direct (pause d'après l'heure réelle) ou l'heure choisie (pause sur son créneau).
+  const live = today && picked === null && !before && !after;
+  parts.top.innerHTML = `<div class="znow-head">${head}</div>${sheetInfo}${tools}`;
+  parts.map.hidden = false;
+  zmUpdate(parts.map, z, k, p => live ? onPause(p) : !!(p.pause && p.pause.slot === k));
+  parts.rest.innerHTML = `<div class="znow-side">${next}${pauseCard}</div>
+    ${isAdmin() ? '<p class="muted small">Touche une pastille pour faire une remarque.</p>' : ''}`;
 }
 const fmtDelay = n => n >= 60 ? `${Math.floor(n / 60)} h ${String(n % 60).padStart(2, '0')}` : `${n} min`;
 // Mise à jour de l'heure toutes les 20 secondes quand l'onglet « Maintenant » est ouvert.
@@ -2664,8 +2764,9 @@ $('#zNow').addEventListener('click', e => {
   if (e.target.closest('#znEvent')) return openEventSheet();
   if (e.target.closest('#znRemark')) return openRemarkSheet(null);
   if (e.target.closest('#znMsg')) return shareDayMessage();
-  const p = e.target.closest('.znow-person');
-  if (p) openRemarkSheet(p.dataset.person);
+  // Pastille de la carte : remarque (administrateurs) ; sinon rien (le nom et la zone sont dans l'info-bulle).
+  const p = e.target.closest('.znow-person, .zm-dot');
+  if (p && isAdmin()) openRemarkSheet(p.dataset.person);
 });
 async function clearEvent(id) {
   const name = (zData.absent || []).concat(zData.people).find(p => p.id === id)?.name || id;
@@ -2892,7 +2993,8 @@ async function fixedCell(body) {
   const j = await api('/api/fixed/cell', { plan: fxType, ...body });
   fxData = j.fixed; renderFixed();
 }
-$('#fixedOpen').onclick = () => { go('fixed'); renderFixed(); loadFixed(); };
+// Horaire fixe : fusionné dans Zones (onglet « Feuilles à imprimer »).
+$('#fixedOpen').onclick = () => { go('zones'); setZTab('fix'); renderZones(); renderFixed(); loadFixed(); loadZones(); };
 $('#fxTypes').addEventListener('click', e => {
   const b = e.target.closest('[data-fx]'); if (!b) return;
   fxType = b.dataset.fx; try { localStorage.setItem('fxType', fxType); } catch {}
