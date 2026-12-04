@@ -2604,7 +2604,8 @@ function zmBase(z) {
     <p class="zm-off muted small"></p>`;
 }
 // Place chaque pastille : dans sa zone, en pause, ou hors du plan (pas là à cette heure).
-function zmUpdate(wrap, z, k, pausedNow) {
+// pausedNow(p) : en pause à cet instant (vraie demi-heure) ; pauseAt(p) : heure de sa pause dans ce créneau, affichée sous la pastille.
+function zmUpdate(wrap, z, k, pausedNow, pauseAt = () => '') {
   if (wrap.dataset.date !== z.date || wrap.dataset.n !== String(z.slots.length)) {
     wrap.innerHTML = zmBase(z); wrap.dataset.date = z.date; wrap.dataset.n = String(z.slots.length);
   }
@@ -2636,7 +2637,8 @@ function zmUpdate(wrap, z, k, pausedNow) {
     const ri = groups.T.indexOf(p);
     el.className = `zm-dot${p.id === me ? ' me' : ''}${at ? '' : ' gone'}${groups.P.includes(p) ? ' paused' : ''}${ri >= 0 ? ' ronde' : ''}`;
     if (ri >= 0) el.dataset.ri = ri; else delete el.dataset.ri;
-    el.innerHTML = `<i class="c-${zmKey(p.raw || p.shift)}">${esc(initials(p.name))}</i><span>${p.id === me ? 'Toi' : esc(String(p.name).split(' ')[0])}</span>`;
+    const pt = groups.P.includes(p) ? '' : pauseAt(p);
+    el.innerHTML = `<i class="c-${zmKey(p.raw || p.shift)}">${esc(initials(p.name))}</i><span>${p.id === me ? 'Toi' : esc(String(p.name).split(' ')[0])}</span>${pt ? `<em class="zm-pt">☕ ${esc(pt)}</em>` : ''}`;
     el.title = `${p.name} · ${p.raw || p.shift || ''}${c && c.code ? ' · ' + zoneName(c.code, z) : ''}`;
     el.setAttribute('aria-label', el.title);
     el.style.left = (at ? at.x : ZM_IN.x) + '%'; el.style.top = (at ? at.y : ZM_IN.y) + '%';
@@ -2752,11 +2754,13 @@ function renderNow() {
     ${pNext.length ? `<p><b>${today ? 'Ensuite' : 'Pauses du jour'} :</b> ${pNext.map(p => `${p.pause.start} ${esc(p.name)}`).join(' · ')}</p>` : (pNow.length ? '' : '<p class="muted">Plus de pause aujourd\'hui.</p>')}
   </div>`;
   const sheetInfo = isEmpView() ? '' : z.plan ? `<p class="znow-plan">📋 Feuille <b>« ${esc(z.plan.title)} »</b> de l'horaire fixe</p>` : '<p class="znow-plan muted">Pas de feuille de l\'horaire fixe pour cette équipe : tournantes calculées pour le jour.</p>';
-  // Carte : l'heure en direct (pause d'après l'heure réelle) ou l'heure choisie (pause sur son créneau).
+  // Carte : en direct, la case Pause montre qui est en pause à cette minute (vraie demi-heure). Pour une heure choisie
+  // (curseur, ▶), chacun reste dans sa zone avec l'heure de sa pause sous sa pastille : deux pauses de la même heure
+  // (16:00 et 16:30) ne se chevauchent pas, la zone n'est pas vide.
   const live = today && picked === null && !before && !after;
   parts.top.innerHTML = `<div class="znow-head">${head}</div>${sheetInfo}${tools}`;
   parts.map.hidden = false;
-  zmUpdate(parts.map, z, k, p => live ? onPause(p) : !!(p.pause && p.pause.slot === k));
+  zmUpdate(parts.map, z, k, p => live && !!onPause(p), p => p.pause && p.pause.slot === k && !(live && toMin(p.pause.end) <= m) ? p.pause.start : '');
   parts.rest.innerHTML = `<div class="znow-side">${next}${pauseCard}</div>
     ${isAdmin() ? '<p class="muted small">Touche une pastille pour faire une remarque.</p>' : ''}`;
 }
