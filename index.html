@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Ancienne adresse GitHub Pages (décembre 2026) : l'outil n'est plus ici, tout renvoie vers app.lintel.be/interparking.
+     Le morceau après # (invitation, pointage, lien du rapport RH…) est gardé. -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Planning Interparking a déménagé</title>
+  <script>
+    (function () {
+      var dest = 'https://app.lintel.be/interparking' + location.hash;
+      // Ancienne version installée : son service worker est retiré pour ne plus servir l'ancien outil.
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
+      }
+      location.replace(dest);
+    })();
+  </script>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.5 system-ui, sans-serif; background: #f4f4ec; color: #151814; }
+    main { max-width: 420px; padding: 24px; text-align: center; }
+    a { display: inline-block; margin-top: 12px; padding: 12px 20px; border-radius: 8px; background: #22e58a; color: #151814; font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Le planning a changé d'adresse</h1>
+    <p>Il est maintenant sur app.lintel.be/interparking. Si la page ne s'ouvre pas toute seule :</p>
+    <a href="https://app.lintel.be/interparking">Ouvrir le planning</a>
+  </main>
+</body>
+</html>

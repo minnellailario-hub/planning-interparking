@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Ancienne adresse de la tablette du pointage (GitHub Pages) : renvoie vers app.lintel.be/pointage
+     en emportant le jeton gardé dans la tablette, pour qu'elle continue de marcher sans être réinstallée. -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Pointage</title>
+  <script>
+    (function () {
+      var token = null;
+      try { token = localStorage.getItem('kioskToken'); } catch (e) {}
+      var m = location.hash.match(/t=([0-9a-f]{20,})/);
+      if (m) token = m[1];
+      var app = encodeURIComponent('https://app.lintel.be/interparking');
+      var dest = 'https://app.lintel.be/pointage' + (token && /^[0-9a-f]{20,}$/.test(token) ? '#t=' + token + '&app=' + app : '');
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
+      }
+      location.replace(dest);
+    })();
+  </script>
+</head>
+<body style="font: 18px system-ui, sans-serif; padding: 24px">
+  <p>La tablette du pointage a changé d'adresse. <a href="https://app.lintel.be/pointage">Ouvrir la nouvelle page</a></p>
+</body>
+</html>
