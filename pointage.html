@@ -13,7 +13,7 @@
       try { token = localStorage.getItem('kioskToken'); } catch (e) {}
       var m = location.hash.match(/t=([0-9a-f]{20,})/);
       if (m) token = m[1];
-      var app = encodeURIComponent('https://app.lintel.be/interparking');
+      var app = encodeURIComponent('https://app.lintel.be/interparking-westland');
       var dest = 'https://app.lintel.be/pointage' + (token && /^[0-9a-f]{20,}$/.test(token) ? '#t=' + token + '&app=' + app : '');
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
         navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
